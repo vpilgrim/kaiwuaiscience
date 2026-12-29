@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声音是怎样产生的</title>
+<style>
+/* ============ 全局：一屏固定，禁止滚动（大屏白板规范） ============ */
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; }
+body {
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#171d28 0%,#1e2634 55%,#1a2230 100%);
+  color:#e8edf4; display:flex; flex-direction:column;
+}
+button { font-family:inherit; cursor:pointer; border:none; outline:none; }
+/* ============ 顶部标题栏 ============ */
+#topbar {
+  height:66px; flex:none; display:flex; align-items:center; gap:18px; position:relative;
+  padding:0 22px; background:rgba(14,18,26,.72);
+  border-bottom:1px solid rgba(110,150,200,.22);
+}
+#topbar h1 { font-size:27px; font-weight:700; color:#f5f8fc; letter-spacing:2px; }
+#topbar .spacer { flex:1; }
+.tbtn {
+  height:46px; min-width:46px; padding:0 16px; border-radius:23px;
+  background:#2a3548; color:#dbe6f3; font-size:17px; font-weight:600;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  border:1px solid rgba(120,160,210,.28); transition:background .15s, transform .1s;
+}
+.tbtn:hover { background:#354359; }
+.tbtn:active { transform:scale(.96); }
+.tbtn.off { color:#7c8aa0; }
+/* ============ 主体两栏 58:42 ============ */
+#main { flex:1; display:flex; gap:14px; padding:12px 14px; min-height:0; }
+#left { flex:0 0 58%; display:flex; flex-direction:column; min-width:0; position:relative; }
+#right { flex:1; display:flex; flex-direction:column; gap:12px; min-width:0; }
+/* ---- 左栏：实验台 ---- */
+#stage {
+  flex:1; min-height:0; position:relative; border-radius:14px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 30%,#26303f 0%,#1b2330 70%);
+  border:1px solid rgba(110,150,200,.20);
+}
+#labCanvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+#fsBtn {
+  position:absolute; right:14px; bottom:14px; height:46px; padding:0 18px;
+  border-radius:23px; background:rgba(30,40,56,.85); color:#dce6f2; font-size:17px; font-weight:600;
+  border:1px solid rgba(120,160,210,.35); z-index:5;
+}
+#fsBtn:hover { background:rgba(48,62,86,.92); }
+/* ---- 实验台标签 ---- */
+#tabs { flex:none; display:flex; gap:10px; margin-bottom:10px; }
+.tab {
+  height:52px; flex:1; border-radius:12px; background:#242e3e; color:#9fb3cc;
+  font-size:19px; font-weight:700; border:1px solid rgba(110,150,200,.20);
+  transition:background .15s,color .15s;
+}
+.tab:hover { background:#2c3849; }
+.tab.active { background:linear-gradient(135deg,#2f5f9e,#3d76c4); color:#fff; border-color:#5f97d8; }
+/* ---- 控制栏（直接交互版：提示行 + 按钮行 + 读数） ---- */
+#controls {
+  flex:none; margin-top:10px; border-radius:14px;
+  background:rgba(24,31,44,.88); border:1px solid rgba(110,150,200,.20);
+  display:flex; flex-direction:column; gap:9px; padding:11px 16px 13px;
+}
+.ctl-hint { font-size:17px; color:#8fb4d8; font-weight:600; letter-spacing:.4px; line-height:1.4; }
+.ctl-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:52px; }
+.mode-btn {
+  height:52px; min-width:120px; padding:0 14px; border-radius:12px; font-size:19px; font-weight:700;
+  background:#2a3548; color:#c7d6e8; border:2px solid rgba(110,150,200,.25);
+  transition:all .15s;
+}
+.mode-btn.active { background:linear-gradient(135deg,#c77f1e,#e8963a); color:#fff; border-color:#f0b25e; }
+/* 轻提示胶囊（pointer-events:none，不挡任何操作） */
+#toast {
+  position:fixed; left:50%; bottom:118px; transform:translateX(-50%) translateY(10px);
+  background:rgba(12,17,26,.94); color:#ffd9a0; font-size:18px; font-weight:600;
+  padding:12px 26px; border-radius:999px; border:1px solid rgba(240,178,94,.45);
+  z-index:90; pointer-events:none; opacity:0; max-width:72vw; text-align:center;
+  transition:opacity .18s, transform .18s;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.readout {
+  text-align:center; padding:6px 14px; border-radius:10px;
+  background:rgba(14,20,30,.7); border:1px solid rgba(110,150,200,.18); flex:none;
+}
+.readout .rk { font-size:15px; color:#8fa8c8; }
+.readout .rv { font-size:19px; font-weight:700; color:#f0b25e; }
+.readout-duo { margin-left:auto; display:flex; gap:10px; flex:none; }
+/* ---- 右栏：面板 ---- */
+.panel {
+  background:rgba(24,31,44,.88); border:1px solid rgba(110,150,200,.20);
+  border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; min-height:0;
+}
+.panel-head { display:flex; align-items:center; margin-bottom:10px; flex:none; }
+.panel-head h2 { font-size:20px; font-weight:700; color:#cfe0f2; }
+.panel-head .spacer { flex:1; }
+.panel-fs {
+  width:38px; height:38px; border-radius:9px; background:#2a3548; color:#c7d6e8;
+  font-size:18px; display:flex; align-items:center; justify-content:center;
+  border:1px solid rgba(120,160,210,.28);
+}
+.panel-fs:hover { background:#354359; }
+#recPanel { flex:0 0 auto; }   /* 高度贴合内容，消除表下空白 */
+#bottomPanel { flex:1; }        /* 占满剩余高度：科学原理少滚动、多显示 */
+/* 记录表 */
+#recScroll { flex:0 0 auto; max-height:56vh; overflow:hidden; overflow-y:auto; display:flex; flex-direction:column; }
+table#recTable { width:100%; border-collapse:collapse; table-layout:fixed; }
+#recTable th, #recTable td {
+  border:1px solid rgba(110,150,200,.30); text-align:center; padding:6px 4px;
+  font-size:19px; font-weight:600; color:#dbe6f3; height:50px;
+}
+#recTable th { background:rgba(47,95,158,.30); color:#eaf2fb; font-size:18px; font-weight:700; }
+#recTable td.obj { color:#f0b25e; font-size:19px; }
+.pick { display:flex; gap:6px; justify-content:center; }
+.pick button {
+  min-width:52px; height:36px; border-radius:8px; font-size:16px; font-weight:700;
+  background:#242e3e; color:#9fb3cc; border:1px solid rgba(110,150,200,.25);
+}
+.pick button:hover { background:#2c3849; }
+.pick button.sel { background:linear-gradient(135deg,#2f7d46,#3a9d57); color:#fff; border-color:#57b873; }
+.td-dash { color:#5b6b82; font-size:18px; }
+.empty-tip { color:#7c8aa0; font-size:18px; text-align:center; padding:14px 6px; line-height:1.5; }
+/* 记录表结论（三行选完后出现） */
+#recConcl {
+  display:none; margin-top:10px;
+  font-size:19px; line-height:1.55; font-weight:700; color:#ffd28a;
+  background:rgba(200,127,30,.14); border-left:5px solid #e8963a;
+  padding:10px 12px; border-radius:0 10px 10px 0;
+}
+#recConcl.show { display:block; }
+/* 底部：科学原理面板（点按钮后显示当前实验台原理） */
+#prBody { flex:1; min-height:0; overflow:hidden; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; }
+.pr-tip { color:#7c8aa0; font-size:18px; text-align:center; padding:10px 6px; line-height:1.6; }
+#prContent { display:none; flex-direction:column; gap:10px; }
+#prContent.show { display:flex; }
+.pr-p {
+  font-size:17.5px; line-height:1.62; color:#dbe6f3;
+  background:rgba(47,95,158,.14); border-left:4px solid #3d76c4;
+  padding:10px 13px; border-radius:0 9px 9px 0;
+}
+.pr-p b { color:#ffd28a; }
+/* ============ 全屏态 ============ */
+body.fs-active #left { position:fixed; inset:0; z-index:50; border-radius:0; }
+body.fs-active #controls {
+  position:fixed; right:18px; bottom:18px; z-index:51; width:348px;
+  flex-direction:column; align-items:stretch; min-height:0;
+}
+body.fs-active #controls .readout-duo { margin-left:0; }
+body.fs-active #fsBtn { position:fixed; left:auto; right:384px; bottom:18px; z-index:51; }  /* 右下角，紧邻「重置」控制栏左侧 */
+body.fs-active #tabs { position:fixed; top:14px; left:14px; right:14px; z-index:51; margin:0; }
+body.fs-pseudo #left { position:fixed; inset:0; z-index:50; }
+body.fs-pseudo #controls {
+  position:fixed; right:18px; bottom:18px; z-index:51; width:348px;
+  flex-direction:column; align-items:stretch; min-height:0;
+}
+body.fs-pseudo #controls .readout-duo { margin-left:0; }
+body.fs-pseudo #fsBtn { position:fixed; left:auto; right:384px; bottom:18px; z-index:51; }  /* 右下角，紧邻「重置」控制栏左侧 */
+body.fs-pseudo #tabs { position:fixed; top:14px; left:14px; right:14px; z-index:51; margin:0; }
+/* 记录表面板全屏 */
+.panel.panel-fullscreen { position:fixed; inset:0; z-index:60; border-radius:0; padding:26px 34px;
+  background:#1d2736; box-shadow:0 0 0 2px rgba(110,150,200,.22), 0 18px 60px rgba(0,0,0,.55); }
+.panel.panel-fullscreen h2 { font-size:30px; }
+.panel.panel-fullscreen #recTable th, .panel.panel-fullscreen #recTable td { font-size:26px; height:68px; }
+.panel.panel-fullscreen .pick button { min-width:72px; height:52px; font-size:22px; }
+.panel.panel-fullscreen .empty-tip { font-size:25px; }
+.panel.panel-fullscreen #recConcl { font-size:26px; padding:16px 18px; }
+.panel.panel-fullscreen #recScroll { flex:1 1 auto; max-height:none; }  /* 记录表全屏时恢复撑满 */
+.panel-exit {
+  position:fixed; right:26px; bottom:26px; z-index:61; height:50px; padding:0 22px;
+  border-radius:25px; background:rgba(30,40,56,.92); color:#dce6f2; font-size:18px; font-weight:600;
+  border:1px solid rgba(120,160,210,.35); display:none;
+}
+body.panel-fs-on .panel-exit { display:block; }
+
+/* ============ 开物AI科学版权标识 ============ */
+/* 条子放在顶栏标题与右侧按钮之间的空档里（位置由脚本按实际空隙居中），
+   不压实验区画布、不压观察记录表和科学原理面板，也不挡任何按钮。 */
+#kaiming-copyright {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none; z-index:9999;
+  transition:opacity .5s ease;
+  opacity:0;
+}
+#kaiming-copyright .inner {
+  display:inline-block; white-space:nowrap;
+  background:rgba(0,0,0,.8); backdrop-filter:blur(8px);
+  color:#eafaf2; padding:8px 24px; border-radius:60px;
+  font-size:clamp(12px,1.55vh,19px); font-weight:500; letter-spacing:.6px;
+  border:1px solid rgba(255,245,210,.3);
+  box-shadow:0 8px 22px rgba(0,0,0,.35);
+  font-family:'Noto Serif SC', 'Songti SC', serif;
+}
+/* 标题：单击显示版权 / 双击访问官网 */
+#topbar h1#main-title {
+  cursor:pointer; transition:color .25s ease, text-shadow .25s ease, transform .25s ease;
+}
+#topbar h1#main-title:hover {
+  color:#ffd54f;
+  text-shadow:0 0 16px rgba(255,213,79,.85);
+  transform:scale(1.02);
+}
+#topbar h1#main-title:active { transform:scale(.99); }
+</style>
+</head>
+<body>
+
+<!-- ============ 标题栏 ============ -->
+<div id="topbar">
+  <h1 id="main-title" title="单击显示版权 · 双击访问官网">声音是怎样产生的</h1>
+  <span class="spacer"></span>
+  <button class="tbtn" id="btnSound" title="声音开关">🔊 声音开</button>
+  <div id="kaiming-copyright"><div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div></div>
+</div>
+
+<div id="main">
+  <!-- ============ 左栏：实验台 ============ -->
+  <div id="left">
+    <div id="tabs">
+      <button class="tab active" data-tab="fork">🎵 音叉入水</button>
+      <button class="tab" data-tab="drum">🥁 小鼓与豆子</button>
+      <button class="tab" data-tab="band">🧵 橡皮筋发声</button>
+      <button class="tab" data-tab="ruler">📏 观察振动</button>
+    </div>
+    <div id="stage">
+      <canvas id="labCanvas"></canvas>
+      <button id="fsBtn">⛶ 实验区全屏</button>
+    </div>
+    <div id="controls"><!-- 控制栏内容由 JS 按当前实验台生成 --></div>
+  </div>
+
+  <!-- ============ 右栏：观察记录表 + 科学原理面板 ============ -->
+  <div id="right">
+    <!-- 观察记录表（常驻，跨实验台累计） -->
+    <div class="panel" id="recPanel">
+      <div class="panel-head">
+        <h2>观察记录表</h2>
+        <span class="spacer"></span>
+        <button class="panel-fs" id="recFs" title="记录表全屏">⛶</button>
+      </div>
+      <div id="recScroll">
+        <table id="recTable">
+          <thead>
+            <tr>
+              <th style="width:28%">物体</th>
+              <th style="width:36%">发声时</th>
+              <th style="width:36%">振动停止后</th>
+            </tr>
+          </thead>
+          <tbody id="recBody"></tbody>
+        </table>
+        <div class="empty-tip" id="recEmpty">还没有数据。</div>
+        <div id="recConcl">大量事实证明：声音因物体振动而产生。振动停止，发声停止。</div>
+      </div>
+    </div>
+
+    <!-- 底部：科学原理（点控制栏「科学原理」按钮后显示当前实验台对应内容） -->
+    <div class="panel" id="bottomPanel">
+      <div class="panel-head"><h2>📖 科学原理</h2></div>
+      <div id="prBody">
+        <div class="pr-tip" id="prTip">点击控制栏的「📖 科学原理」按钮，<br>查看当前实验台对应的科学原理。</div>
+        <div id="prContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="panel-exit" id="panelExit">⤡ 退出全屏</button>
+
+<!-- 轻提示胶囊 -->
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+ * 声音是怎样产生的 —— 四上四·3 互动实验台（v3 画布直接交互版）
+ * 引擎：E4 模拟实验数据采集（左装置右记录 58:42）
+ * 教材口径：大象版四上 P70~P73，问题句、结论、记录表逐字对齐教材。
+ * ---------------------------------------------------------------------
+ * v3（2026-10-10）按教师反馈整体升级：
+ * 1) 音叉共鸣箱：顶部插槽画成醒目金属座（缝与叉柄对准），
+ *    正面出音口保留并加「发声时声波弧 + 出音口」小字，消除误读。
+ * 2) 四个实验台全部改为画布内直接交互（Pointer Events，鼠标+触摸）：
+ *    - 音叉入水：木棒自由拖动敲叉（两支各自独立敲/入水）；
+ *      音叉拖起到水槽上空松手入水，按松手时余振强弱溅水花；
+ *      水面波动约5s未平息不允许再次入水（轻提示）；引导句画布内保留。
+ *    - 小鼓：鼓槌拖动敲面；指针按住鼓面＝振动立即停止、豆子落定。
+ *    - 橡皮筋：跟随指针拉拽变形，松手往复振动＋发声。
+ *    - 钢尺：伸出端上下拨动（跟随指针），松手往复振动；
+ *      压尺的「手」改为厚书；慢速观察保留。
+ *    - 指针命中优先级：先道具（木棒/鼓槌/音叉/橡皮筋/钢尺）后装置（鼓面）。
+ * 3) 控制栏：删除六个操作大按钮，保留重置/科学原理/慢速观察/声音开关/
+ *    状态读数，新增一行当前实验台操作提示。
+ *    右下角：删除「问题与假设」「反思与评价」（含SOS），科学原理改为
+ *    面板内按实验台显示（不再弹窗）；钢尺台并入
+ *    「振动＝以某一空间位置为中心不断做往复运动」表述。
+ * 4) 记录表：三行现象选完后在表下方亮出结论，不再自动跳回音叉页。
+ * 约束：单文件零外部依赖、一屏不滚动、大屏触控友好。
+ * ---------------------------------------------------------------------
+ * v3.1（2026-10-16）按教师反馈修复4点：
+ * 1) 音叉入水：未击打过（无余振）的音叉入水，水面完全平静——不设 surfT0、
+ *    不生成任何水花/涟漪；只有正在振动的音叉入水才溅水花、起波动（状态标注同步更新）。
+ * 2) 小鼓豆子：落定物理不再受发声窗口限制，空中豆子振动停止后必落回鼓面静止；
+ *    重复敲击只震起停在鼓面上的豆子，杜绝半空豆子被反复加速越弹越高飞出画面。
+ * 3) 右栏布局：观察记录表高度贴合内容（flex:auto + 56vh 上限），消除表下空白；
+ *    科学原理面板占满剩余高度，显示更多内容、少滚动（记录表全屏态恢复撑满不受影响）。
+ * 4) 全屏态退出按钮：修复 left+right 同时约束导致按钮被横向拉伸成通栏
+ *    （文字视觉上落在底部中间），现固定于右下角、紧邻「重置」控制栏左侧。
+ * ===================================================================== */
+
+/* ---------- 工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function now(){ return performance.now(); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,k){ return a+(b-a)*k; }
+function dist2(ax,ay,bx,by){ var dx=ax-bx,dy=ay-by; return dx*dx+dy*dy; }
+function distToSeg(px,py,ax,ay,bx,by){
+  var dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy;
+  var t = L2>0 ? ((px-ax)*dx+(py-ay)*dy)/L2 : 0;
+  t = clamp(t,0,1);
+  return Math.sqrt(dist2(px,py,ax+t*dx,ay+t*dy));
+}
+
+/* ---------- Web Audio：合成发声（零外部音频） ---------- */
+var audioCtx = null, masterGain = null, soundOn = true;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.25;
+    masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return true;
+}
+function tone(freq, dur, type, vol){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = type || "sine";
+  var g = audioCtx.createGain();
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol || 0.8, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + dur);
+}
+/* 音叉长音：两支各自独立，余振约10s自然衰减（与画面振动同步） */
+var forkVoices = [null, null];
+function forkAmpK(i){
+  var f = state.fork[i];
+  if(!f || f.strikeT0 < 0) return 0;
+  var el = (now() - f.strikeT0) / 1000;
+  return el >= 10 ? 0 : Math.exp(-el / 3.4);
+}
+function playForkVoice(i){
+  if(!soundOn || !ensureAudio()) return;
+  stopForkVoice(i);
+  var k = forkAmpK(i);
+  if(k <= 0.02) return;
+  var el = (state.fork[i].strikeT0 >= 0) ? (now() - state.fork[i].strikeT0) / 1000 : 0;
+  var remain = 10 - el;
+  if(remain <= 0.2) return;
+  var t0 = audioCtx.currentTime;
+  var o1 = audioCtx.createOscillator(); o1.type = "sine"; o1.frequency.value = 440;
+  var o2 = audioCtx.createOscillator(); o2.type = "sine"; o2.frequency.value = 880;
+  var g  = audioCtx.createGain(); var g2 = audioCtx.createGain(); g2.gain.value = 0.22;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.55 * k, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + remain);
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(masterGain);
+  o1.start(t0); o2.start(t0);
+  o1.stop(t0 + remain + 0.1); o2.stop(t0 + remain + 0.1);
+  forkVoices[i] = { g:g, o1:o1, o2:o2 };
+}
+function stopForkVoice(i){
+  var v = forkVoices[i];
+  if(!v || !audioCtx) { forkVoices[i] = null; return; }
+  var t0 = audioCtx.currentTime;
+  try {
+    v.g.gain.cancelScheduledValues(t0);
+    v.g.gain.setValueAtTime(Math.max(v.g.gain.value, 0.0001), t0);
+    v.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+    v.o1.stop(t0 + 0.2); v.o2.stop(t0 + 0.2);
+  } catch(e){}
+  forkVoices[i] = null;
+}
+function stopAllForks(){ stopForkVoice(0); stopForkVoice(1); }
+/* 噪声缓冲（鼓身冲击 / 水花） */
+var _noiseBuf = null;
+function noiseBuffer(){
+  if(_noiseBuf) return _noiseBuf;
+  var len = audioCtx.sampleRate * 0.4;
+  var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  var d = buf.getChannelData(0);
+  for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  _noiseBuf = buf; return buf;
+}
+function playDrum(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = "sine";
+  osc.frequency.setValueAtTime(150, t0);
+  osc.frequency.exponentialRampToValueAtTime(58, t0 + 0.28);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.9, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + 0.45);
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.4, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.10);
+  src.connect(ng); ng.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.12);
+}
+function playSplash(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var f = audioCtx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 900;
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.35, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+  src.connect(f); f.connect(g); g.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.34);
+}
+/* 橡皮筋拨响：基音+泛音的"嘣——"余音，叠加拨响瞬间的短促噪声 */
+function playBand(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 1.2;
+  var ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.30, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  src.connect(bp); bp.connect(ng); ng.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.10);
+  var partials = [ { f:150, a:0.55 }, { f:300, a:0.30 }, { f:450, a:0.16 }, { f:600, a:0.09 } ];
+  partials.forEach(function(p, i){
+    var o = audioCtx.createOscillator(); o.type = (i === 0) ? "triangle" : "sine";
+    o.frequency.value = p.f;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(p.a, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6 - i * 0.18);
+    o.connect(g); g.connect(masterGain);
+    o.start(t0); o.stop(t0 + 1.8);
+  });
+}
+
+/* ---------- 全局状态 ---------- */
+function mkFork(){
+  return {
+    strikeT0: -1,        /* 敲击时刻（-1=从未敲过） */
+    pos: "box",          /* box | held | toBox | dip | water */
+    tank: -1,            /* 入水所在水槽 */
+    tx: 0, ty: 0,        /* 拖拽目标位（像素） */
+    startGeo: null,      /* 拔起时快照 */
+    heldT0: -1,
+    t0: -1,              /* 位置动画起点 */
+    dipFrom: null, fromGeo: null,
+    splashed: false, dipK: 0,
+    stickIn: false       /* 木棒碰撞沿（进入沿触发敲击） */
+  };
+}
+function mkTank(){ return { surfT0:-1, splash:[], ripples:[], occupant:-1 }; }
+var state = {
+  tab: "fork",
+  prOpen: false,
+  /* 音叉入水：两支音叉 + 两个水槽 + 一根木棒 */
+  fork: [ mkFork(), mkFork() ],
+  tanks: [ mkTank(), mkTank() ],
+  stick: { u: 0.50, v: 0.40, },
+  strikeFlash: null,
+  /* 小鼓与豆子 */
+  drum: {
+    hitT0: -1, held: false, press: null,
+    beans: [],
+    mallet: { u: 0.55, v: 0.26, in: false }
+  },
+  /* 橡皮筋 */
+  band: { t0: -1, A0: 0, done: false, grab: null },
+  /* 钢尺 */
+  ruler: { t0: -1, D0: 0, slow: false, grab: null },
+  /* 记录表 */
+  recDone: {}, recArmed: {}
+};
+
+/* ---------- Canvas 基础 ---------- */
+var canvas = $("labCanvas"), ctx = canvas.getContext("2d");
+function fitCanvas(){
+  var r = canvas.parentElement.getBoundingClientRect();
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", function(){ fitCanvas(); });
+
+/* ---------- 实验台标签切换 ---------- */
+var tabBtns = document.querySelectorAll(".tab");
+tabBtns.forEach(function(b){
+  b.addEventListener("click", function(){
+    tabBtns.forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    state.tab = b.dataset.tab;
+    stopAllForks();
+    P.drag = null; P.pressId = null;
+    state.drum.held = false; state.drum.press = null;
+    buildControls(); renderPrinciple();
+    /* 切回音叉台时，余振中的音叉继续发声 */
+    if(state.tab === "fork"){
+      for(var i = 0; i < 2; i++){ if(forkAmpK(i) > 0.05) playForkVoice(i); }
+    }
+  });
+});
+
+/* ---------- 布局（比例化，resize / 全屏自适应） ---------- */
+function fsShiftX(W){
+  var fs = !!document.fullscreenElement ||
+           document.body.classList.contains("fs-active") ||
+           document.body.classList.contains("fs-pseudo");
+  return fs ? -Math.min(W * 0.11, 170) : 0;
+}
+/* 音叉入水：左组（箱0.18 / 槽0.42），右组镜像（槽0.58 / 箱0.82） */
+function layoutFork(W,H){
+  var sh = fsShiftX(W);
+  var fw = W * 0.016, cGap = fw * 2.5, Rb = cGap / 2;
+  var armLen = H * 0.135, handleH = H * 0.075;
+  var slotY = H * 0.44, tankSy = H * 0.70;
+  return {
+    fw:fw, cGap:cGap, Rb:Rb, armLen:armLen, handleH:handleH,
+    slotY:slotY, tankSy:tankSy,
+    oy0: slotY - H * 0.075 * 0.45,
+    oyIn: tankSy + H * 0.03 - (Rb + armLen),
+    boxes: [ { cx: W * 0.18 + sh }, { cx: W * 0.82 + sh } ],
+    tanks: [ { cx: W * 0.42 + sh }, { cx: W * 0.58 + sh } ],
+    tankW: W * 0.17, tankH: H * 0.20,
+    liftY: H * 0.36
+  };
+}
+function layoutDrum(W,H){
+  return { cx: W * 0.46, headY: H * 0.42, rw: W * 0.30, rh: H * 0.19 };
+}
+function layoutBand(W,H){
+  return { x1: W * 0.16, x2: W * 0.84, cy: H * 0.46, maxPull: H * 0.13 };
+}
+function layoutRuler(W,H){
+  var deskX = W * 0.32, x0 = W * 0.10, lenPx = W * 0.56;
+  return {
+    deskX:deskX, x0:x0, tipX:x0 + lenPx, span: lenPx - deskX + x0 - x0,
+    deskY: H * 0.55, ybase: H * 0.55 - 12,
+    maxA: H * 0.09,
+    visF: state.ruler.slow ? 1.1 : 4.2
+  };
+}
+
+/* ---------- 控制栏（按实验台生成：提示行 + 重置/原理/慢速 + 读数） ---------- */
+var HINTS = {
+  fork:  "🖱 拖动木棒敲击音叉 · 拖起音叉放到水槽里（水面平静后再放入）",
+  drum:  "🖱 拖动鼓槌敲击鼓面 · 在鼓面上按住不放，振动立即停止",
+  band:  "🖱 按住橡皮筋拉拽变形，松手弹拨听声",
+  ruler: "🖱 按住钢尺伸出端向上／向下拨动，松手观察往复运动"
+};
+function mkReadout(k, id, v){
+  var d = document.createElement("div"); d.className = "readout";
+  d.innerHTML = '<div class="rk">' + k + '</div><div class="rv" id="' + id + '">' + v + '</div>';
+  return d;
+}
+function buildControls(){
+  var c = $("controls");
+  c.innerHTML = "";
+  var hint = document.createElement("div");
+  hint.className = "ctl-hint";
+  hint.textContent = HINTS[state.tab];
+  c.appendChild(hint);
+  var row = document.createElement("div");
+  row.className = "ctl-row";
+  var rb = document.createElement("button");
+  rb.className = "mode-btn"; rb.id = "btnResetCtl";
+  rb.textContent = "🔄 重置";
+  rb.addEventListener("click", resetAll);
+  row.appendChild(rb);
+  var pb = document.createElement("button");
+  pb.className = "mode-btn" + (state.prOpen ? " active" : "");
+  pb.id = "btnPrincipleCtl";
+  pb.textContent = state.prOpen ? "📖 收起原理" : "📖 科学原理";
+  pb.addEventListener("click", function(){
+    state.prOpen = !state.prOpen;
+    buildControls(); renderPrinciple();
+  });
+  row.appendChild(pb);
+  if(state.tab === "ruler"){
+    var sb = document.createElement("button");
+    sb.className = "mode-btn" + (state.ruler.slow ? " active" : "");
+    sb.id = "btnSlow";
+    sb.textContent = state.ruler.slow ? "▶ 正常速度" : "🐢 慢速观察";
+    sb.addEventListener("click", function(){
+      state.ruler.slow = !state.ruler.slow;
+      buildControls();
+    });
+    row.appendChild(sb);
+  }
+  var duo = document.createElement("div");
+  duo.className = "readout-duo";
+  if(state.tab === "fork"){
+    duo.appendChild(mkReadout("左音叉", "roFork0", forkWord(0)));
+    duo.appendChild(mkReadout("右音叉", "roFork1", forkWord(1)));
+  } else if(state.tab === "drum"){
+    duo.appendChild(mkReadout("小鼓", "roDrum", drumWord()));
+  } else if(state.tab === "band"){
+    duo.appendChild(mkReadout("橡皮筋", "roBand", bandWord()));
+  } else {
+    duo.appendChild(mkReadout("钢尺", "roRuler", rulerWord()));
+  }
+  row.appendChild(duo);
+  c.appendChild(row);
+}
+function forkWord(i){
+  var f = state.fork[i];
+  if(f.pos === "dip") return "正在入水";
+  if(f.pos === "water") return "已放入水中";
+  if(f.pos === "held" || f.pos === "toBox"){
+    if(f.strikeT0 >= 0 && (now() - f.strikeT0) / 1000 < 10) return "手持·发声中";
+    return "手持中";
+  }
+  if(f.strikeT0 < 0) return "未敲击";
+  return (now() - f.strikeT0) / 1000 < 10 ? "正在发声" : "振动停止";
+}
+function drumWord(){
+  var d = state.drum;
+  if(d.held) return "已按住";
+  if(d.hitT0 >= 0 && now() - d.hitT0 < 1200) return "正在发声";
+  return d.hitT0 >= 0 ? "振动停止" : "静止";
+}
+function bandWord(){
+  var b = state.band;
+  if(b.grab) return "拉拽中";
+  if(b.t0 >= 0 && now() - b.t0 < 1500) return "正在发声";
+  return b.done ? "振动停止" : "静止";
+}
+function rulerWord(){
+  var r = state.ruler;
+  if(r.grab) return "拨动中";
+  var el = r.t0 >= 0 ? (now() - r.t0) / 1000 : -1;
+  return (el >= 0 && el < (r.slow ? 9 : 6)) ? "往复运动" : "静止";
+}
+function refreshReadouts(){
+  var el;
+  if(state.tab === "fork"){
+    el = $("roFork0"); if(el){ var w0 = forkWord(0); if(el.textContent !== w0) el.textContent = w0; }
+    el = $("roFork1"); if(el){ var w1 = forkWord(1); if(el.textContent !== w1) el.textContent = w1; }
+  } else if(state.tab === "drum"){
+    el = $("roDrum"); if(el){ var wd = drumWord(); if(el.textContent !== wd) el.textContent = wd; }
+  } else if(state.tab === "band"){
+    el = $("roBand"); if(el){ var wb = bandWord(); if(el.textContent !== wb) el.textContent = wb; }
+  } else {
+    el = $("roRuler"); if(el){ var wr = rulerWord(); if(el.textContent !== wr) el.textContent = wr; }
+  }
+}
+
+/* ---------- 科学原理面板 ---------- */
+var PRINCIPLES = {
+  fork: [
+    "<b>音叉因振动而发声。</b>用木棒敲击音叉，两根叉臂快速振动，我们便听到“嗡——”的声音；余振约10秒越来越弱，声音也随之消失。叉柄插在共鸣箱顶部的插槽里，把振动传进箱内，声波从正面的<b>出音口</b>送出，声音变得更响。",
+    "<b>把音叉轻轻放入水里：</b>正在振动的音叉会把振动传给水，溅起水花、水面波动；未击打过（无余振）的音叉放入水里，水面完全平静。看不见的振动，就这样变成了看得见的水花。",
+    "这是一次<b>对比实验</b>：两支音叉其他条件完全相同，唯一不同的是“是否正在振动”——结果一支溅起水花、一支水面平静，说明水花来自振动。"
+  ],
+  drum: [
+    "<b>鼓声来自鼓面的振动。</b>用鼓槌敲击鼓面，鼓面振动并发声，放在鼓面上的豆子被震得跳起来——豆子把看不见的振动“放大”成看得见的现象。",
+    "<b>用手按住鼓面</b>，振动立刻停止，豆子落回鼓面，鼓声也立刻消失。可见：<b>声音因物体振动而产生，振动停止，发声停止。</b>"
+  ],
+  band: [
+    "<b>橡皮筋因来回振动而发声。</b>把橡皮筋拉偏再松手，它会以原来绷直的位置为中心来回振动，同时发出“嘣嘣”声；振动逐渐减弱，声音也随之减弱直至消失。",
+    "把橡皮筋拉得开一些再松手：振动更明显，声音也更响。设法让不同的物体发出声音，会发现它们发声时都在<b>振动</b>。"
+  ],
+  ruler: [
+    "<b>拨动钢尺，尺子发声时正在振动。</b>松手后，伸出的一端不断做往复运动，同时发出“嗡嗡”声；幅度越来越小，最终回到中心位置静止，声音也消失。",
+    "<b>振动＝以某一空间位置为中心不断做往复运动。</b>打开“慢速观察”，能清楚看到钢尺在两条虚线（振动幅度范围）之间围绕中心位置往复运动。"
+  ]
+};
+function renderPrinciple(){
+  var c = $("prContent"), tip = $("prTip");
+  if(!state.prOpen){
+    c.classList.remove("show");
+    c.innerHTML = "";
+    tip.style.display = "";
+    return;
+  }
+  tip.style.display = "none";
+  var html = "";
+  PRINCIPLES[state.tab].forEach(function(p){ html += '<p class="pr-p">' + p + '</p>'; });
+  c.innerHTML = html;
+  c.classList.add("show");
+}
+
+/* ---------- 观察记录表 ---------- */
+var REC_ROWS = [
+  { kind:"fork",  name:"音叉" },
+  { kind:"drum",  name:"鼓面上的豆子" },
+  { kind:"band",  name:"橡皮筋" }
+];
+function rowOf(kind){
+  var r = null;
+  REC_ROWS.forEach(function(x){ if(x.kind === kind) r = x; });
+  return r;
+}
+function buildRecTable(){
+  var tb = $("recBody");
+  tb.innerHTML = "";
+  REC_ROWS.forEach(function(r){
+    var tr = document.createElement("tr");
+    var td1 = document.createElement("td"); td1.className = "obj"; td1.textContent = r.name;
+    var td2 = document.createElement("td");
+    var td3 = document.createElement("td");
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+    tb.appendChild(tr);
+    r.cellV = td2; r.cellS = td3;
+    fillRow(r);
+  });
+}
+function armRow(kind){
+  var r = rowOf(kind);
+  if(!r || state.recArmed[kind]) return;
+  state.recArmed[kind] = true;
+  $("recEmpty").style.display = "none";
+  fillRow(r);
+}
+function fillRow(r){
+  var armed = !!state.recArmed[r.kind];
+  var done = state.recDone[r.kind] || {};
+  [r.cellV, r.cellS].forEach(function(td, idx){
+    var slot = (idx === 0) ? "V" : "S";
+    td.innerHTML = "";
+    if(!armed){ td.innerHTML = '<span class="td-dash">—</span>'; return; }
+    var box = document.createElement("div"); box.className = "pick";
+    var words = (slot === "V") ? ["在振动","不在振动"] : ["在发声","不在发声"];
+    words.forEach(function(w){
+      var b = document.createElement("button");
+      b.textContent = w;
+      if(done[slot] === w) b.classList.add("sel");
+      b.addEventListener("click", function(){
+        box.querySelectorAll("button").forEach(function(x){ x.classList.remove("sel"); });
+        b.classList.add("sel");
+        state.recDone[r.kind] = state.recDone[r.kind] || {};
+        state.recDone[r.kind][slot] = w;
+        checkConclusion();
+      });
+      box.appendChild(b);
+    });
+    td.appendChild(box);
+  });
+}
+function recComplete(){
+  return REC_ROWS.every(function(r){
+    var d = state.recDone[r.kind];
+    return d && d.V && d.S;
+  });
+}
+/* 三行都记录完 → 记录表下方亮出结论（教材结论原话，不跳页） */
+function checkConclusion(){
+  if(recComplete()) $("recConcl").classList.add("show");
+}
+function refreshConclusion(){
+  $("recConcl").classList.toggle("show", recComplete());
+}
+function disarmRow(kind){
+  var r = rowOf(kind);
+  if(!r) return;
+  state.recDone[kind] = {};
+  state.recArmed[kind] = false;
+  fillRow(r);
+  if(REC_ROWS.every(function(x){ return !state.recArmed[x.kind]; })){
+    $("recEmpty").style.display = "";
+  }
+}
+
+/* ---------- 指针交互（鼠标 + 触摸，道具优先于装置） ---------- */
+var P = { drag: null, pressId: null };
+function ptrPos(e){
+  var r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+/* —— 音叉几何（含位置动画推进） —— */
+function forkGeo(i, L, t){
+  var f = state.fork[i], g = { x:0, y:0, ang:0 };
+  if(f.pos === "box"){
+    g.x = L.boxes[i].cx; g.y = L.oy0; g.ang = 0;
+    return g;
+  }
+  if(f.pos === "held"){
+    var el = (t - f.heldT0) / 1000;
+    if(el < 0.22 && f.startGeo){
+      var k = clamp(el / 0.22, 0, 1), e = k * k * (3 - 2 * k);
+      g.x = lerp(f.startGeo.x, f.tx, e);
+      g.y = lerp(f.startGeo.y, f.ty, e);
+      g.ang = lerp(f.startGeo.ang, Math.PI, e);
+    } else { g.x = f.tx; g.y = f.ty; g.ang = Math.PI; }
+    return g;
+  }
+  if(f.pos === "toBox"){
+    var el2 = (t - f.t0) / 1000;
+    if(el2 >= 0.28){ f.pos = "box"; g.x = L.boxes[i].cx; g.y = L.oy0; g.ang = 0; return g; }
+    var k2 = clamp(el2 / 0.28, 0, 1), e2 = 1 - (1 - k2) * (1 - k2);
+    var fg = f.fromGeo || { x: L.boxes[i].cx, y: L.oy0, ang: 0 };
+    g.x = lerp(fg.x, L.boxes[i].cx, e2);
+    g.y = lerp(fg.y, L.oy0, e2);
+    g.ang = lerp(fg.ang, 0, e2);
+    return g;
+  }
+  if(f.pos === "dip"){
+    var el3 = (t - f.t0) / 1000;
+    var tk = L.tanks[f.tank] || L.tanks[0];
+    var lift = { x: tk.cx, y: L.liftY };
+    var inw  = { x: tk.cx, y: L.oyIn };
+    if(el3 < 0.25){
+      var k3 = clamp(el3 / 0.25, 0, 1), e3 = k3 * k3;
+      var df = f.dipFrom || lift;
+      g.x = lerp(df.x, lift.x, e3); g.y = lerp(df.y, lift.y, e3);
+    } else {
+      var k4 = clamp((el3 - 0.25) / 0.45, 0, 1), e4 = k4 * k4;
+      g.x = tk.cx; g.y = lerp(lift.y, inw.y, e4);
+      if(el3 >= 0.70 && !f.splashed){ f.splashed = true; spawnDip(i, L); }
+    }
+    g.ang = Math.PI;
+    return g;
+  }
+  if(f.pos === "water"){
+    var tk2 = L.tanks[f.tank] || L.tanks[0];
+    g.x = tk2.cx; g.y = L.oyIn; g.ang = Math.PI;
+    return g;
+  }
+  return g;
+}
+function forkHitBox(i, L){
+  var g = forkGeo(i, L, now());
+  var pad = 26;
+  var hw = L.cGap / 2 + L.fw + pad;
+  var y0, y1;
+  if(Math.abs(g.ang) < 0.5){ y0 = g.y - L.armLen - L.Rb - pad; y1 = g.y + L.handleH + L.Rb + pad; }
+  else { y0 = g.y - L.handleH - L.Rb - pad; y1 = g.y + L.armLen + L.Rb + pad; }
+  return { x0: g.x - hw, x1: g.x + hw, y0: y0, y1: y1 };
+}
+/* —— 各台命中检测（道具优先） —— */
+function hitForkBench(p, W, H){
+  var L = layoutFork(W, H);
+  var s = state.stick;
+  var hx = s.u * W, hy = s.v * H;
+  var px = hx + W * 0.062, py = hy + H * 0.052;
+  if(distToSeg(p.x, p.y, px, py, hx, hy) < 26) return { type: "stick" };
+  for(var i = 0; i < 2; i++){
+    if(state.fork[i].pos === "dip") continue;         /* 入水动画中不可抓 */
+    var bx = forkHitBox(i, L);
+    if(p.x > bx.x0 && p.x < bx.x1 && p.y > bx.y0 && p.y < bx.y1) return { type: "fork", idx: i };
+  }
+  return null;
+}
+function hitDrumBench(p, W, H){
+  var L = layoutDrum(W, H);
+  var m = state.drum.mallet;
+  var hx = m.u * W, hy = m.v * H;
+  var px = hx + W * 0.055, py = hy + H * 0.062;
+  if(distToSeg(p.x, p.y, px, py, hx, hy) < 26) return { type: "mallet" };
+  var dx = (p.x - L.cx) / (L.rw * 0.47);
+  var dy = (p.y - (L.headY + 2)) / (L.rh * 0.30);
+  if(dx * dx + dy * dy < 1) return { type: "drumHead" };
+  return null;
+}
+function hitBandBench(p, W, H){
+  var L = layoutBand(W, H);
+  if(p.x > L.x1 - 30 && p.x < L.x2 + 30 && Math.abs(p.y - L.cy) < 38) return { type: "band" };
+  return null;
+}
+function rulerDisp(L, t){
+  var r = state.ruler;
+  if(r.grab) return r.grab.disp;
+  var el = r.t0 >= 0 ? (t - r.t0) / 1000 : -1;
+  var dur = r.slow ? 9 : 6;
+  if(el >= 0 && el < dur) return r.D0 * Math.sin(2 * Math.PI * L.visF * el) * Math.exp(-0.16 * el);
+  return 0;
+}
+function hitRulerBench(p, W, H){
+  var L = layoutRuler(W, H);
+  var disp = rulerDisp(L, now());
+  if(p.x > L.deskX - 12 && p.x < L.tipX + 42 && Math.abs(p.y - (L.ybase + disp)) < 38) return { type: "ruler" };
+  return null;
+}
+/* —— 事件 —— */
+canvas.addEventListener("pointerdown", function(e){
+  if(P.drag) return;                                  /* 同时只处理一个拖拽 */
+  ensureAudio();
+  var p = ptrPos(e);
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  var hit = null;
+  if(state.tab === "fork") hit = hitForkBench(p, W, H);
+  else if(state.tab === "drum") hit = hitDrumBench(p, W, H);
+  else if(state.tab === "band") hit = hitBandBench(p, W, H);
+  else hit = hitRulerBench(p, W, H);
+  if(!hit) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+  var L;
+  if(hit.type === "fork"){
+    L = layoutFork(W, H);
+    var f = state.fork[hit.idx];
+    if(f.tank >= 0){ state.tanks[f.tank].occupant = -1; f.tank = -1; }
+    var g = forkGeo(hit.idx, L, now());
+    f.pos = "held"; f.heldT0 = now();
+    f.startGeo = { x: g.x, y: g.y, ang: g.ang };
+    f.tx = g.x; f.ty = g.y;
+    if(forkAmpK(hit.idx) > 0.05) playForkVoice(hit.idx);   /* 水中捞起后余振续响 */
+    P.drag = { type: "fork", idx: hit.idx, pid: e.pointerId, ox: p.x - g.x, oy: p.y - g.y };
+  } else if(hit.type === "stick"){
+    state.fork[0].stickIn = false; state.fork[1].stickIn = false;   /* 抓起＝离开，重置敲击沿 */
+    P.drag = { type: "stick", pid: e.pointerId, ox: p.x - state.stick.u * W, oy: p.y - state.stick.v * H };
+  } else if(hit.type === "mallet"){
+    var m = state.drum.mallet;
+    m.in = false;                                                   /* 抓起＝离开，重置敲击沿 */
+    P.drag = { type: "mallet", pid: e.pointerId, ox: p.x - m.u * W, oy: p.y - m.v * H };
+  } else if(hit.type === "drumHead"){
+    state.drum.held = true;
+    state.drum.press = { x: p.x, y: p.y };
+    state.drum.beans.forEach(function(b){ b.vy = 0; b.y = 0; });
+    P.pressId = e.pointerId;
+  } else if(hit.type === "band"){
+    L = layoutBand(W, H);
+    state.band.grab = {
+      x: clamp(p.x, L.x1 + 8, L.x2 - 8),
+      y: clamp(p.y, L.cy - L.maxPull, L.cy + L.maxPull)
+    };
+    P.drag = { type: "band", pid: e.pointerId };
+  } else if(hit.type === "ruler"){
+    L = layoutRuler(W, H);
+    state.ruler.grab = { disp: clamp(p.y - L.ybase, -L.maxA * 1.25, L.maxA * 1.25) };
+    P.drag = { type: "ruler", pid: e.pointerId };
+  }
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  var p = ptrPos(e);
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  if(P.drag && e.pointerId === P.drag.pid){
+    var d = P.drag;
+    if(d.type === "stick"){
+      state.stick.u = clamp((p.x - d.ox) / W, 0.03, 0.97);
+      state.stick.v = clamp((p.y - d.oy) / H, 0.06, 0.94);
+      checkStickHit(W, H);
+    } else if(d.type === "fork"){
+      var f = state.fork[d.idx];
+      f.tx = clamp(p.x - d.ox, 26, W - 26);
+      f.ty = clamp(p.y - d.oy, 30, H - 30);
+    } else if(d.type === "mallet"){
+      var m = state.drum.mallet;
+      m.u = clamp((p.x - d.ox) / W, 0.03, 0.97);
+      m.v = clamp((p.y - d.oy) / H, 0.06, 0.94);
+      checkMalletHit(W, H);
+    } else if(d.type === "band"){
+      var L = layoutBand(W, H);
+      state.band.grab.x = clamp(p.x, L.x1 + 8, L.x2 - 8);
+      state.band.grab.y = clamp(p.y, L.cy - L.maxPull, L.cy + L.maxPull);
+    } else if(d.type === "ruler"){
+      var LR = layoutRuler(W, H);
+      state.ruler.grab.disp = clamp(p.y - LR.ybase, -LR.maxA * 1.25, LR.maxA * 1.25);
+    }
+    canvas.style.cursor = "grabbing";
+    e.preventDefault();
+  } else if(!P.drag && !P.pressId){
+    /* 悬停光标提示 */
+    var hit = null;
+    if(state.tab === "fork") hit = hitForkBench(p, W, H);
+    else if(state.tab === "drum") hit = hitDrumBench(p, W, H);
+    else if(state.tab === "band") hit = hitBandBench(p, W, H);
+    else hit = hitRulerBench(p, W, H);
+    canvas.style.cursor = hit ? "grab" : "default";
+  }
+  if(P.pressId === e.pointerId && state.drum.press){
+    state.drum.press = { x: p.x, y: p.y };
+    var LD = layoutDrum(W, H);
+    var dx = (p.x - LD.cx) / (LD.rw * 0.47 * 1.35);
+    var dy = (p.y - (LD.headY + 2)) / (LD.rh * 0.30 * 1.35);
+    if(dx * dx + dy * dy > 1){                        /* 手指滑出鼓面＝松开 */
+      state.drum.held = false; state.drum.press = null; P.pressId = null;
+    }
+  }
+});
+function onPtrUp(e){
+  if(P.drag && e.pointerId === P.drag.pid){
+    var d = P.drag; P.drag = null;
+    if(d.type === "fork") forkRelease(d.idx);
+    else if(d.type === "band") bandRelease();
+    else if(d.type === "ruler") rulerRelease();
+    /* 木棒 / 鼓槌：位置留在原地 */
+  }
+  if(P.pressId === e.pointerId){
+    P.pressId = null;
+    state.drum.held = false; state.drum.press = null;
+  }
+}
+window.addEventListener("pointerup", onPtrUp);
+window.addEventListener("pointercancel", onPtrUp);
+
+/* —— 碰撞（沿触发）：木棒敲音叉 —— */
+function checkStickHit(W, H){
+  var L = layoutFork(W, H);
+  var hx = state.stick.u * W, hy = state.stick.v * H;
+  for(var i = 0; i < 2; i++){
+    var f = state.fork[i];
+    var bx = forkHitBox(i, L);
+    var inside = (hx > bx.x0 && hx < bx.x1 && hy > bx.y0 && hy < bx.y1);
+    if(inside && !f.stickIn){
+      if(f.pos === "box" || f.pos === "held" || f.pos === "toBox") strikeFork(i, hx, hy);
+    }
+    f.stickIn = inside;
+  }
+}
+function strikeFork(i, hx, hy){
+  var f = state.fork[i];
+  f.strikeT0 = now();
+  state.strikeFlash = { x: hx, y: hy, t0: now() };
+  playForkVoice(i);
+  tone(2300, 0.05, "square", 0.12);                   /* 敲击瞬态“嗒” */
+}
+/* —— 鼓槌敲鼓面（沿触发） —— */
+function checkMalletHit(W, H){
+  var d = state.drum, m = d.mallet;
+  var L = layoutDrum(W, H);
+  var hx = m.u * W, hy = m.v * H;
+  var dx = (hx - L.cx) / (L.rw * 0.47);
+  var dy = (hy - (L.headY + 2)) / (L.rh * 0.30);
+  var inside = (dx * dx + dy * dy) < 1.15;
+  if(inside && !m.in && !d.held){
+    d.hitT0 = now();
+    playDrum();
+    state.strikeFlash = { x: hx, y: hy, t0: now() };
+    d.beans.forEach(function(b){ if(b.y >= 0) b.vy = -(180 + Math.random() * 160); });  /* 只震起停在鼓面上的豆子；半空中的按原轨迹落回，避免越弹越高 */
+    armRow("drum");
+  }
+  m.in = inside;
+}
+/* —— 音叉松手：入水 / 回箱 —— */
+function forkRelease(i){
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  var L = layoutFork(W, H);
+  var f = state.fork[i];
+  var fx = f.tx, fy = f.ty;
+  var back = function(){
+    f.pos = "toBox"; f.t0 = now();
+    f.fromGeo = { x: fx, y: fy, ang: Math.PI };
+  };
+  var hitTank = -1;
+  for(var ti = 0; ti < 2; ti++){
+    if(Math.abs(fx - L.tanks[ti].cx) < L.tankW * 0.55){ hitTank = ti; break; }
+  }
+  if(hitTank >= 0 && fy < L.tankSy + H * 0.05){
+    var tk = state.tanks[hitTank];
+    if(tk.occupant >= 0 && tk.occupant !== i){
+      showToast("这个水槽里已经有一支音叉了，请放入另一个水槽");
+      back();
+    } else if(!waterStill(tk)){
+      showToast("水面还在波动，请等水面静止后再放入水中");
+      back();
+    } else {
+      f.pos = "dip"; f.t0 = now();
+      f.dipFrom = { x: fx, y: fy };
+      f.tank = hitTank; f.splashed = false;
+      stopForkVoice(i);
+    }
+  } else {
+    back();
+  }
+}
+/* —— 入水末端：按余振强弱生成水花（无余振＝水面完全平静，无任何波动/涟漪） —— */
+function spawnDip(i, L){
+  var f = state.fork[i];
+  var ti = f.tank, tk = state.tanks[ti], tkg = L.tanks[ti];
+  var k = forkAmpK(i);
+  f.dipK = k;
+  tk.occupant = i;
+  if(k > 0.02){
+    /* 只有正在振动的音叉入水才溅水花、起波动；未击打过（无余振）的音叉入水不设 surfT0、不生成水花与涟漪 */
+    tk.surfT0 = now();
+    var n = Math.round(26 * k);
+    for(var a = 0; a < n; a++){
+      tk.splash.push({
+        x: tkg.cx + (Math.random() - 0.5) * L.tankW * 0.55,
+        y: L.tankSy,
+        vx: (Math.random() - 0.5) * 260,
+        vy: -(160 + Math.random() * 300),
+        r: 2.5 + Math.random() * 3.5,
+        big: true
+      });
+    }
+    var ns = 3 + Math.round(2 * k);                     /* 轻放本身的小扰动 */
+    for(var b = 0; b < ns; b++){
+      tk.splash.push({
+        x: tkg.cx + (Math.random() - 0.5) * L.tankW * 0.40,
+        y: L.tankSy,
+        vx: (Math.random() - 0.5) * 50,
+        vy: -(30 + Math.random() * 50),
+        r: 1.4 + Math.random() * 1.8,
+        big: false
+      });
+    }
+    tk.ripples.push({ x: tkg.cx, y: L.tankSy, r: 5, max: L.tankW * (k > 0.12 ? 0.5 : 0.18), a: 0.9 });
+    if(k > 0.12) playSplash();
+  }
+  armRow("fork");
+  f.pos = "water";
+}
+/* 水面扰动：入水后约5s归于静止；未静止不允许再次放入 */
+function surfKOf(tk){
+  if(tk.surfT0 < 0) return 0;
+  var el = (now() - tk.surfT0) / 1000;
+  return el >= 5 ? 0 : Math.max(0, 1 - el / 5);
+}
+function waterStill(tk){
+  return surfKOf(tk) <= 0.02 && tk.splash.length === 0 && tk.ripples.length === 0;
+}
+/* —— 橡皮筋松手：弹拨 —— */
+function bandRelease(){
+  var b = state.band;
+  if(!b.grab) return;
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  var L = layoutBand(W, H);
+  var A0 = Math.abs(b.grab.y - L.cy) + Math.abs(b.grab.x - (L.x1 + L.x2) / 2) * 0.25;
+  b.grab = null;
+  if(A0 > 10){
+    b.t0 = now();
+    b.A0 = Math.min(A0, L.maxPull * 1.15);
+    b.done = true;
+    playBand();
+    armRow("band");
+  }
+}
+/* —— 钢尺松手：往复振动 —— */
+function rulerRelease(){
+  var r = state.ruler;
+  if(!r.grab) return;
+  var D0 = r.grab.disp;
+  r.grab = null;
+  if(Math.abs(D0) > 5){
+    r.t0 = now();
+    r.D0 = D0;
+    tone(r.slow ? 180 : 300, 1.6, "triangle", 0.55);
+  }
+}
+
+/* ---------- 绘制 ---------- */
+function draw(t, dt){
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+  if(state.tab === "fork") drawFork(W, H, t, dt);
+  else if(state.tab === "drum") drawDrum(W, H, t, dt);
+  else if(state.tab === "band") drawBand(W, H, t);
+  else drawRuler(W, H, t);
+}
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ============ 音叉入水 ============ */
+function ampOf(i, t, W){
+  var f = state.fork[i];
+  if(f.strikeT0 < 0) return 0;
+  if(f.pos === "water") return 0;
+  var el = (t - f.strikeT0) / 1000;
+  if(el >= 10) return 0;
+  return Math.min(W * 0.013, 15) * Math.exp(-el / 3.4) * Math.sin(2 * Math.PI * 14 * Math.max(0, el - 0.12));
+}
+function soundKOf(i, t){
+  var f = state.fork[i];
+  if(f.pos !== "box" && f.pos !== "toBox") return 0;
+  if(f.strikeT0 < 0) return 0;
+  var el = (t - f.strikeT0) / 1000;
+  return el >= 10 ? 0 : Math.exp(-el / 3.4);
+}
+function drawFork(W, H, t, dt){
+  var L = layoutFork(W, H);
+  /* 任务引导句（画布内保留） */
+  ctx.textAlign = "center";
+  ctx.font = "600 17px sans-serif"; ctx.fillStyle = "#9fb3cc";
+  ctx.fillText("将刚击打过的音叉和未击打过的音叉同时轻轻放入水里，", W / 2, H * 0.055);
+  ctx.fillText("观察水面有什么不同。", W / 2, H * 0.055 + 23);
+  ctx.textAlign = "start";
+  /* 水槽（槽体） */
+  drawTankBody(0, L); drawTankBody(1, L);
+  /* 两支音叉（先画，柄下端随后被共鸣箱盖住＝插入效果） */
+  for(var i = 0; i < 2; i++){
+    var g = forkGeo(i, L, t);
+    drawTuningFork(g, ampOf(i, t, W), L);
+  }
+  /* 共鸣箱（顶插槽金属座醒目，柄插在缝中；发声时出音口出声波弧） */
+  for(var j = 0; j < 2; j++){
+    drawResBox(L.boxes[j].cx, L.slotY, W, H, L, soundKOf(j, t), t);
+  }
+  /* 水体+水面（盖住水下叉臂，呈浸入感） */
+  drawWater(0, L, t); drawWater(1, L, t);
+  /* 水花 / 涟漪 */
+  drawTankFx(0, L, t, dt); drawTankFx(1, L, t, dt);
+  /* 木棒 */
+  drawStick(W, H);
+  /* 敲击闪光 */
+  drawFlash(t);
+  /* 台位状态标注（音叉不在水中时显示） */
+  ctx.textAlign = "center";
+  ctx.font = "700 18px sans-serif";
+  for(var m = 0; m < 2; m++){
+    var f = state.fork[m];
+    if(f.pos === "dip" || f.pos === "water") continue;
+    var txt, col;
+    if(f.strikeT0 < 0){ txt = "未击打过"; col = "#8fa8c8"; }
+    else if((t - f.strikeT0) / 1000 < 10){ txt = "刚击打过"; col = "#ffd28a"; }
+    else { txt = "振动已停止"; col = "#8fa8c8"; }
+    ctx.fillStyle = col;
+    ctx.fillText(txt, L.boxes[m].cx, H * 0.185);
+  }
+  /* 入水现象标注（槽内有音叉时） */
+  for(var q = 0; q < 2; q++){
+    var occ = state.tanks[q].occupant;
+    if(occ < 0) continue;
+    var fo = state.fork[occ];
+    ctx.font = "700 18px sans-serif";
+    var still = (t - fo.strikeT0) / 1000;
+    if(fo.dipK > 0.12){ ctx.fillStyle = "#ffd28a"; ctx.fillText("溅起水花", L.tanks[q].cx, H * 0.955); }
+    else if(fo.strikeT0 >= 0 && still < 10){ ctx.fillStyle = "#8fa8c8"; ctx.fillText("振动很弱，水花很小", L.tanks[q].cx, H * 0.955); }
+    else if(fo.strikeT0 >= 0){ ctx.fillStyle = "#8fa8c8"; ctx.fillText("振动已停止，水面平静", L.tanks[q].cx, H * 0.955); }
+    else { ctx.fillStyle = "#8fa8c8"; ctx.fillText("水面平静", L.tanks[q].cx, H * 0.955); }
+  }
+  ctx.textAlign = "start";
+}
+function drawTankBody(ti, L){
+  var tk = L.tanks[ti];
+  ctx.fillStyle = "rgba(150,190,230,.14)";
+  ctx.fillRect(tk.cx - L.tankW / 2, L.tankSy, L.tankW, L.tankH);
+  ctx.strokeStyle = "rgba(140,180,220,.5)"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(tk.cx - L.tankW / 2, L.tankSy - 4); ctx.lineTo(tk.cx - L.tankW / 2, L.tankSy + L.tankH);
+  ctx.lineTo(tk.cx + L.tankW / 2, L.tankSy + L.tankH); ctx.lineTo(tk.cx + L.tankW / 2, L.tankSy - 4);
+  ctx.stroke();
+}
+function drawWater(ti, L, t){
+  var tkg = L.tanks[ti], tk = state.tanks[ti];
+  var tint = tk.occupant >= 0;
+  ctx.fillStyle = tint ? "rgba(70,150,210,.30)" : "rgba(70,140,200,.22)";
+  ctx.fillRect(tkg.cx - L.tankW / 2 + 3, L.tankSy + 2, L.tankW - 6, L.tankH - 5);
+  var surf = surfKOf(tk);
+  ctx.strokeStyle = "rgba(170,215,245,.75)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if(surf > 0.02){
+    for(var x = 0; x <= L.tankW - 6; x += 6){
+      var yy = L.tankSy + 2 + Math.sin(t / 420 + x / 26) * 2.6 * surf;
+      if(x === 0) ctx.moveTo(tkg.cx - L.tankW / 2 + 3 + x, yy); else ctx.lineTo(tkg.cx - L.tankW / 2 + 3 + x, yy);
+    }
+  } else {
+    ctx.moveTo(tkg.cx - L.tankW / 2 + 3, L.tankSy + 2);
+    ctx.lineTo(tkg.cx + L.tankW / 2 - 3, L.tankSy + 2);
+  }
+  ctx.stroke();
+}
+function drawTankFx(ti, L, t, dt){
+  var tk = state.tanks[ti];
+  var sy = L.tankSy;
+  for(var i = tk.splash.length - 1; i >= 0; i--){
+    var p = tk.splash[i];
+    p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if(p.y > sy + 6){ tk.splash.splice(i, 1); continue; }
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = p.big ? "#9fd4f2" : "#7fb6d8";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for(var j = tk.ripples.length - 1; j >= 0; j--){
+    var rp = tk.ripples[j];
+    rp.r += (rp.max - rp.r) * 0.035 * dt * 60;
+    rp.a -= 0.004 * dt * 60;
+    if(rp.a <= 0){ tk.ripples.splice(j, 1); continue; }
+    ctx.strokeStyle = "rgba(160,210,240," + rp.a.toFixed(3) + ")";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.22, 0, 0, 7); ctx.stroke();
+  }
+}
+/* 音叉 U 形叉臂中心线路径（两臂反相弯曲 + 底部 U 弯，一体） */
+function forkUPath(c, cGap, yBendC, yTop, offL, offR){
+  var Rb = cGap / 2;
+  c.beginPath();
+  c.moveTo(-cGap / 2 + offL, yTop);
+  c.quadraticCurveTo(-cGap / 2 + offL * 0.35, yBendC - (yBendC - yTop) * 0.5, -cGap / 2, yBendC);
+  c.arc(0, yBendC, Rb, Math.PI, 0, true);
+  c.quadraticCurveTo(cGap / 2 + offR * 0.35, yBendC - (yBendC - yTop) * 0.5, cGap / 2 + offR, yTop);
+}
+/* 音叉造型：叉柄 + U 形两叉臂（粗描边一体，金属渐变+高光+振动残影）
+   局部坐标原点 = U 弯底部；柄向下（立姿）或向上（手持/入水，ang=PI） */
+function drawTuningFork(g, amp, L){
+  var fw = L.fw, cGap = L.cGap, handleH = L.handleH, armLen = L.armLen, Rb = L.Rb;
+  var yBendC = -Rb, yTop = yBendC - armLen;
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.rotate(g.ang);
+  if(Math.abs(amp) > 2.5){
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = "#dfeaf5"; ctx.lineWidth = fw; ctx.lineCap = "round";
+    forkUPath(ctx, cGap, yBendC, yTop, -amp, amp);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  var hg = ctx.createLinearGradient(-fw * 0.55, 0, fw * 0.55, 0);
+  hg.addColorStop(0, "#eef3f8"); hg.addColorStop(0.45, "#bccbdb"); hg.addColorStop(1, "#7f93a8");
+  ctx.fillStyle = hg;
+  roundRect(-fw * 0.55, -Rb, fw * 1.1, handleH + Rb, fw * 0.3); ctx.fill();
+  ctx.fillStyle = "#cbd7e6";
+  ctx.beginPath(); ctx.arc(0, handleH - fw * 0.25, fw * 0.62, 0, 7); ctx.fill();
+  var gg = ctx.createLinearGradient(-cGap / 2, 0, cGap / 2, 0);
+  gg.addColorStop(0, "#f3f7fb"); gg.addColorStop(0.42, "#c2d0e0"); gg.addColorStop(1, "#8499ad");
+  ctx.strokeStyle = gg; ctx.lineWidth = fw; ctx.lineCap = "round";
+  if(Math.abs(amp) > 1){ ctx.shadowColor = "rgba(255,205,120,.55)"; ctx.shadowBlur = 14; }
+  forkUPath(ctx, cGap, yBendC, yTop, -amp, amp);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.save();
+  ctx.translate(-fw * 0.24, 0);
+  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = fw * 0.22;
+  forkUPath(ctx, cGap, yBendC, yTop, -amp, amp);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+/* 共鸣底座：木质梯形箱 + 顶部醒目金属插槽（叉柄插在缝中）+ 正面出音口（发声时声波弧） */
+function drawResBox(cx, slotY, W, H, L, k, t){
+  var bw = W * 0.10, bh = H * 0.075;
+  ctx.fillStyle = "rgba(0,0,0,.28)";
+  ctx.beginPath(); ctx.ellipse(cx, slotY + bh + 6, bw * 0.62, 8, 0, 0, 7); ctx.fill();
+  var x1 = cx - bw * 0.44, x2 = cx + bw * 0.44;
+  var x3 = cx - bw * 0.52, x4 = cx + bw * 0.52;
+  var g = ctx.createLinearGradient(x1, 0, x4, 0);
+  g.addColorStop(0, "#b07a42"); g.addColorStop(0.5, "#d09a5c"); g.addColorStop(1, "#96662f");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x1, slotY); ctx.lineTo(x2, slotY); ctx.lineTo(x4, slotY + bh); ctx.lineTo(x3, slotY + bh);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#6e4415"; ctx.lineWidth = 2.5; ctx.stroke();
+  /* 正面出音口（偏右侧，与顶部插槽明确区分） */
+  var ow = bw * 0.22, oh = bh * 0.36, ox = cx + bw * 0.18, oy = slotY + bh * 0.18;
+  ctx.fillStyle = "#2a1808";
+  roundRect(ox - ow / 2, oy, ow, oh, 4); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2;
+  roundRect(ox - ow / 2, oy, ow, oh, 4); ctx.stroke();
+  ctx.font = "600 11px sans-serif"; ctx.fillStyle = "rgba(255,235,205,.7)";
+  ctx.textAlign = "center"; ctx.fillText("出音口", ox, slotY + bh * 0.90); ctx.textAlign = "start";
+  /* 发声时：从出音口发出声波弧（功能感，消除“孔是多余的”误读） */
+  if(k > 0.03){
+    var px = ox, py = oy + oh / 2;
+    for(var i = 0; i < 3; i++){
+      var rr = ((t * 44) % 44) + 7 + i * 15;
+      ctx.strokeStyle = "rgba(240,190,110," + ((0.55 - i * 0.15) * k).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(px, py, rr, -0.85, 0.85); ctx.stroke();
+    }
+  }
+  /* 木纹 */
+  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x1 + 4, slotY + bh * 0.62); ctx.lineTo(x3 + 6, slotY + bh * 0.64); ctx.stroke();
+  /* 顶部金属插槽座（醒目：法兰座 + 螺栓 + 中央插缝） */
+  var mw = bw * 0.42, mh = H * 0.024;
+  var mg = ctx.createLinearGradient(0, slotY - mh, 0, slotY);
+  mg.addColorStop(0, "#e8eff6"); mg.addColorStop(0.5, "#b8c6d6"); mg.addColorStop(1, "#8496a9");
+  ctx.fillStyle = mg;
+  roundRect(cx - mw / 2, slotY - mh, mw, mh, 3); ctx.fill();
+  ctx.strokeStyle = "#5c6c7e"; ctx.lineWidth = 1.5;
+  roundRect(cx - mw / 2, slotY - mh, mw, mh, 3); ctx.stroke();
+  ctx.fillStyle = "#5a6b7d";
+  ctx.beginPath(); ctx.arc(cx - mw / 2 + 5, slotY - mh / 2, 2.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + mw / 2 - 5, slotY - mh / 2, 2.5, 0, 7); ctx.fill();
+  /* 中央插缝：宽度略大于叉柄（音叉先画、箱体后画 → 柄下段被盖住＝插入） */
+  var sw = L.fw * 1.35;
+  ctx.fillStyle = "#1d2836";
+  ctx.fillRect(cx - sw / 2, slotY - mh, sw, mh + 3);
+}
+/* 敲击木棒：自由拖动，棒头碰到叉臂即敲击（沿触发） */
+function drawStick(W, H){
+  var s = state.stick;
+  var hx = s.u * W, hy = s.v * H;
+  var px = hx + W * 0.062, py = hy + H * 0.052;
+  var g = ctx.createLinearGradient(px, py, hx, hy);
+  g.addColorStop(0, "#8a5f30"); g.addColorStop(0.5, "#c99a5f"); g.addColorStop(1, "#a87838");
+  ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.fillStyle = "#e3c08c";
+  ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#7c5a2c"; ctx.lineWidth = 2; ctx.stroke();
+}
+function drawFlash(t){
+  var fl = state.strikeFlash;
+  if(!fl) return;
+  var el = (t - fl.t0) / 1000;
+  if(el > 0.22){ state.strikeFlash = null; return; }
+  var r = 10 + el * 95, a = 0.6 * (1 - el / 0.22);
+  ctx.strokeStyle = "rgba(255,240,200," + a.toFixed(2) + ")";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(fl.x, fl.y, r, 0, 7); ctx.stroke();
+}
+
+/* ============ 小鼓与豆子 ============ */
+function initBeans(){
+  state.drum.beans = [];
+  for(var i = 0; i < 4; i++){
+    state.drum.beans.push({ u: 0.28 + i * 0.15, y: 0, vy: 0, phase: Math.random() * 6 });
+  }
+}
+function drawDrum(W, H, t, dt){
+  var d = state.drum;
+  var L = layoutDrum(W, H);
+  var el = d.hitT0 >= 0 ? (t - d.hitT0) / 1000 : -1;
+  var hitting = el >= 0 && el < 1.3 && !d.held;
+  var cx = L.cx, headY = L.headY, rw = L.rw, rh = L.rh;
+  /* 鼓身 */
+  var grad = ctx.createLinearGradient(cx - rw/2, 0, cx + rw/2, 0);
+  grad.addColorStop(0, "#8a3f2a"); grad.addColorStop(0.5, "#b05038"); grad.addColorStop(1, "#7c3524");
+  ctx.fillStyle = grad;
+  roundRect(cx - rw/2, headY, rw, rh, 16); ctx.fill();
+  ctx.strokeStyle = "#5c2418"; ctx.lineWidth = 3.5;
+  roundRect(cx - rw/2, headY, rw, rh, 16); ctx.stroke();
+  ctx.fillStyle = "#e8c05e";
+  for(var i = 1; i <= 7; i++){
+    ctx.beginPath(); ctx.arc(cx - rw/2 + (rw / 8) * i, headY + rh * 0.55, 3.5, 0, 7); ctx.fill();
+  }
+  /* 支架 */
+  ctx.strokeStyle = "#6f7d92"; ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(cx - rw * 0.28, headY + rh); ctx.lineTo(cx - rw * 0.38, headY + rh + H * 0.13);
+  ctx.moveTo(cx + rw * 0.28, headY + rh); ctx.lineTo(cx + rw * 0.38, headY + rh + H * 0.13);
+  ctx.stroke();
+  /* 鼓面：按住时下凹，敲击时微微弹起 */
+  var press = d.held ? rh * 0.10 : 0;
+  var bounce = hitting ? Math.sin(el * 26) * Math.exp(-3.2 * el) * rh * 0.05 : 0;
+  ctx.fillStyle = "#e7d8bc";
+  ctx.beginPath();
+  ctx.ellipse(cx, headY + 2 + press + bounce, rw * 0.47, rh * 0.30, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = "#b09468"; ctx.lineWidth = 3; ctx.stroke();
+  /* 豆子（dt 物理敲起；落定不受发声窗口限制——振动停止后空中豆子也必落回鼓面静止） */
+  d.beans.forEach(function(b){
+    if(b.vy !== 0){
+      b.vy += 560 * dt; b.y += b.vy * dt;
+      if(b.y > 0){ b.y = 0; b.vy = 0; }                 /* 落回鼓面即静止 */
+    }
+    var bx = cx - rw * 0.32 + b.u * rw * 0.64;
+    var by = headY + 2 + press + bounce + b.y - 7;
+    ctx.fillStyle = "#a5682e";
+    ctx.beginPath(); ctx.ellipse(bx, by, 8, 6.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,240,210,.35)";
+    ctx.beginPath(); ctx.ellipse(bx - 2, by - 2, 3, 2, 0, 0, 7); ctx.fill();
+  });
+  /* 按住的手（画在指针处） */
+  if(d.held && d.press){
+    ctx.font = "34px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("✋", d.press.x, d.press.y - 16);
+    ctx.textAlign = "start";
+  }
+  /* 鼓槌：自由拖动，槌头碰到鼓面即敲（沿触发） */
+  drawMallet(W, H);
+  drawFlash(t);
+  /* 声波弧（发声时） */
+  if(hitting){
+    for(var k2 = 0; k2 < 2; k2++){
+      var rr2 = ((el * 40) % 40) + 14 + k2 * 18;
+      ctx.strokeStyle = "rgba(240,190,110," + (0.45 - k2 * 0.15).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(cx, headY + 2, rw * 0.47 + rr2, rh * 0.30 + rr2 * 0.4, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    }
+  }
+  /* 状态标注 */
+  ctx.textAlign = "center";
+  ctx.font = "700 19px sans-serif";
+  if(d.held){
+    ctx.fillStyle = "#8fa8c8";
+    ctx.fillText("按住鼓面：振动停止，豆子落定，不发声", cx, H * 0.90);
+  } else if(hitting){
+    ctx.fillStyle = "#ffd28a";
+    ctx.fillText("豆子被震得跳起来", cx, H * 0.90);
+  }
+  ctx.textAlign = "start";
+}
+function drawMallet(W, H){
+  var m = state.drum.mallet;
+  var hx = m.u * W, hy = m.v * H;
+  var px = hx + W * 0.055, py = hy + H * 0.062;
+  var g = ctx.createLinearGradient(px, py, hx, hy);
+  g.addColorStop(0, "#8a5f30"); g.addColorStop(0.5, "#c7a06a"); g.addColorStop(1, "#a87838");
+  ctx.strokeStyle = g; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.fillStyle = "#f0e2c8";
+  ctx.beginPath(); ctx.arc(hx, hy, 11, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#7c5a2c"; ctx.lineWidth = 2; ctx.stroke();
+}
+
+/* ============ 橡皮筋发声 ============ */
+function drawBand(W, H, t){
+  var b = state.band;
+  var L = layoutBand(W, H);
+  var cy = L.cy, x1 = L.x1, x2 = L.x2;
+  var mid = (x1 + x2) / 2;
+  /* 支架木板与立柱 */
+  ctx.fillStyle = "#4a3a28";
+  ctx.fillRect(x1 - 26, cy - H * 0.30, 22, H * 0.62);
+  ctx.fillRect(x2 + 4, cy - H * 0.30, 22, H * 0.62);
+  ctx.fillStyle = "#5c4932";
+  ctx.fillRect(x1 - 40, cy + H * 0.30, (x2 - x1) + 80, 18);
+  /* 钉子 */
+  ctx.fillStyle = "#cfd8e4";
+  ctx.beginPath(); ctx.arc(x1 - 15, cy, 7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x2 + 15, cy, 7, 0, 7); ctx.fill();
+  /* 橡皮筋 */
+  var amp = 0, el = b.t0 >= 0 ? (t - b.t0) / 1000 : -1;
+  var vib = !b.grab && el >= 0 && el < 1.6;
+  if(vib) amp = b.A0 * Math.sin(2 * Math.PI * 7.5 * el) * Math.exp(-1.8 * el);
+  ctx.strokeStyle = "#d8b86a"; ctx.lineWidth = 8; ctx.lineCap = "round";
+  ctx.beginPath();
+  if(b.grab){
+    /* 拉拽中：两段直线成 V 形 */
+    ctx.moveTo(x1 - 15, cy);
+    ctx.lineTo(b.grab.x, b.grab.y);
+    ctx.lineTo(x2 + 15, cy);
+  } else {
+    ctx.moveTo(x1 - 15, cy);
+    ctx.quadraticCurveTo(mid + amp * 0.8, cy - amp, x2 + 15, cy);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,235,190,.35)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if(b.grab){
+    ctx.moveTo(x1 - 15, cy - 3);
+    ctx.lineTo(b.grab.x, b.grab.y - 3);
+    ctx.lineTo(x2 + 15, cy - 3);
+  } else {
+    ctx.moveTo(x1 - 15, cy - 3);
+    ctx.quadraticCurveTo(mid + amp * 0.8, cy - 3 - amp, x2 + 15, cy - 3);
+  }
+  ctx.stroke();
+  /* 拉拽指示圈 */
+  if(b.grab){
+    ctx.strokeStyle = "rgba(240,178,94,.8)"; ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(b.grab.x, b.grab.y, 17, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* 声波弧 */
+  if(vib){
+    for(var k = 0; k < 2; k++){
+      var rr = ((el * 44) % 44) + 14 + k * 17;
+      ctx.strokeStyle = "rgba(240,190,110," + (0.45 - k * 0.15).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(mid, cy, rr, -2.6, -0.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(mid, cy, rr, 0.5, 2.6); ctx.stroke();
+    }
+  }
+  /* 状态标注 */
+  ctx.textAlign = "center";
+  ctx.font = "700 19px sans-serif";
+  if(b.grab){
+    ctx.fillStyle = "#f0b25e";
+    ctx.fillText("拉拽橡皮筋，松手弹拨", mid, H * 0.86);
+  } else if(vib){
+    ctx.fillStyle = "#ffd28a";
+    ctx.fillText("橡皮筋在来回运动", mid, H * 0.86);
+  } else if(b.done){
+    ctx.fillStyle = "#8fa8c8";
+    ctx.fillText("振动停止", mid, H * 0.86);
+  }
+  ctx.textAlign = "start";
+}
+
+/* ============ 观察振动：钢尺（厚书压住一端） ============ */
+function drawRuler(W, H, t){
+  var r = state.ruler;
+  var L = layoutRuler(W, H);
+  var deskX = L.deskX, deskY = L.deskY;
+  var x0 = L.x0, tipX = L.tipX, ybase = L.ybase;
+  var span = tipX - deskX;
+  var maxA = L.maxA;
+  var disp = rulerDisp(L, t);
+  var el = r.t0 >= 0 ? (t - r.t0) / 1000 : -1;
+  var dur = r.slow ? 9 : 6;
+  var waving = !r.grab && el >= 0 && el < dur;
+  var active = waving || !!r.grab;
+  /* 桌面 */
+  ctx.fillStyle = "#5b4230";
+  ctx.fillRect(0, deskY, deskX, H - deskY);
+  ctx.fillStyle = "#6d5138";
+  ctx.fillRect(0, deskY, deskX, 14);
+  ctx.strokeStyle = "rgba(255,220,170,.25)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(deskX - 2, deskY); ctx.lineTo(deskX - 2, H); ctx.stroke();
+  /* 振幅包络虚线（慢速观察或拨动时显示） */
+  if(r.slow && active){
+    ctx.strokeStyle = "#6fd0c8"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(deskX, ybase);
+    ctx.quadraticCurveTo(deskX + span * 0.6, ybase - maxA * 0.55, tipX, ybase - maxA);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(deskX, ybase);
+    ctx.quadraticCurveTo(deskX + span * 0.6, ybase + maxA * 0.55, tipX, ybase + maxA);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "600 17px sans-serif"; ctx.fillStyle = "#6fd0c8"; ctx.textAlign = "left";
+    ctx.fillText("振动幅度范围", tipX + 34, ybase - maxA - 12);
+  }
+  /* 中心位置虚线 */
+  ctx.strokeStyle = "rgba(240,178,94,.55)";
+  ctx.lineWidth = 2.5; ctx.setLineDash([10, 9]);
+  ctx.beginPath(); ctx.moveTo(deskX + 8, ybase); ctx.lineTo(tipX + 52, ybase); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = "600 17px sans-serif"; ctx.fillStyle = "#c9a05a"; ctx.textAlign = "left";
+  ctx.fillText("中心位置", tipX + 34, ybase + 16);
+  /* 尺身：被压段平直，伸出段振动弯曲 */
+  var ctrlX = deskX + span * 0.6;
+  ctx.lineWidth = 13; ctx.lineCap = "round";
+  ctx.strokeStyle = "#9fb9d8";
+  ctx.beginPath();
+  ctx.moveTo(x0, ybase);
+  ctx.lineTo(deskX, ybase);
+  ctx.quadraticCurveTo(ctrlX, ybase + disp * 0.55, tipX, ybase + disp);
+  ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#d5e4f5";
+  ctx.beginPath();
+  ctx.moveTo(x0, ybase - 2.5);
+  ctx.lineTo(deskX, ybase - 2.5);
+  ctx.quadraticCurveTo(ctrlX, ybase - 2.5 + disp * 0.55, tipX, ybase - 2.5 + disp);
+  ctx.stroke();
+  /* 刻度（跟随弯曲） */
+  ctx.strokeStyle = "rgba(40,60,90,.55)"; ctx.lineWidth = 1.5;
+  for(var ti = 0.18; ti <= 0.92; ti += 0.15){
+    var mt = 1 - ti;
+    var gx = mt * mt * deskX + 2 * mt * ti * ctrlX + ti * ti * tipX;
+    var gy = mt * mt * ybase + 2 * mt * ti * (ybase + disp * 0.55) + ti * ti * (ybase + disp);
+    ctx.beginPath(); ctx.moveTo(gx, gy - 3.5); ctx.lineTo(gx, gy + 3.5); ctx.stroke();
+  }
+  /* 压住钢尺一端的厚书（重物，不画手） */
+  drawBook(L, W, H);
+  /* 拨动指示 */
+  if(r.grab){
+    ctx.strokeStyle = "rgba(240,178,94,.8)"; ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(tipX, ybase + disp, 16, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* 往复双向箭头 */
+  if(active){
+    var ay = ybase + disp;
+    ctx.strokeStyle = "#f0b25e"; ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(tipX + 8, ay - 26); ctx.lineTo(tipX + 8, ay + 26);
+    ctx.moveTo(tipX + 8 - 7, ay - 18); ctx.lineTo(tipX + 8, ay - 27); ctx.lineTo(tipX + 8 + 7, ay - 18);
+    ctx.moveTo(tipX + 8 - 7, ay + 18); ctx.lineTo(tipX + 8, ay + 27); ctx.lineTo(tipX + 8 + 7, ay + 18);
+    ctx.stroke();
+  }
+  /* 状态标注 */
+  ctx.textAlign = "center";
+  ctx.font = "700 19px sans-serif";
+  if(r.grab){
+    ctx.fillStyle = "#f0b25e";
+    ctx.fillText("上下拨动钢尺，松手观察", W * 0.40, H * 0.16);
+  } else if(waving){
+    ctx.fillStyle = "#ffd28a";
+    ctx.fillText("不断做往复运动", W * 0.40, H * 0.16);
+  }
+  ctx.textAlign = "start";
+}
+/* 厚书：压住钢尺一端的重物 */
+function drawBook(L, W, H){
+  var bx0 = L.x0 + 2, bw2 = W * 0.13, bh2 = H * 0.10;
+  var yb = L.ybase - 6.5;
+  var top = yb - bh2;
+  var g = ctx.createLinearGradient(0, top, 0, yb);
+  g.addColorStop(0, "#b8524a"); g.addColorStop(1, "#8e3a34");
+  ctx.fillStyle = g;
+  roundRect(bx0, top, bw2, bh2, 4); ctx.fill();
+  ctx.strokeStyle = "#6e2a26"; ctx.lineWidth = 2;
+  roundRect(bx0, top, bw2, bh2, 4); ctx.stroke();
+  /* 右侧书页 */
+  ctx.fillStyle = "#e8e0cf";
+  ctx.fillRect(bx0 + bw2 - 9, top + 4, 8, bh2 - 8);
+  ctx.strokeStyle = "rgba(120,100,70,.5)"; ctx.lineWidth = 1;
+  for(var i = 0; i < 4; i++){
+    var yy = top + 7 + i * ((bh2 - 14) / 3);
+    ctx.beginPath(); ctx.moveTo(bx0 + bw2 - 9, yy); ctx.lineTo(bx0 + bw2 - 1, yy); ctx.stroke();
+  }
+  /* 书脊高光 */
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx0 + 3, top + 3); ctx.lineTo(bx0 + 3, yb - 3); ctx.stroke();
+  /* 底影 */
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.beginPath(); ctx.ellipse(bx0 + bw2 / 2, yb + 4, bw2 * 0.55, 5, 0, 0, 7); ctx.fill();
+}
+
+/* ---------- 声音开关 / 重置 ---------- */
+$("btnSound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 声音开" : "🔇 声音关";
+  this.classList.toggle("off", !soundOn);
+  if(soundOn) ensureAudio(); else stopAllForks();
+});
+/* 重置：仅复位当前实验台（不切标签、不清记录表其他行） */
+function resetAll(){
+  stopAllForks();
+  P.drag = null; P.pressId = null;
+  state.strikeFlash = null;
+  if(state.tab === "fork"){
+    state.fork = [ mkFork(), mkFork() ];
+    state.tanks = [ mkTank(), mkTank() ];
+    state.stick = { u: 0.50, v: 0.40 };
+    disarmRow("fork");
+  } else if(state.tab === "drum"){
+    state.drum.hitT0 = -1; state.drum.held = false; state.drum.press = null;
+    state.drum.mallet = { u: 0.55, v: 0.26, in: false };
+    initBeans();
+    disarmRow("drum");
+  } else if(state.tab === "band"){
+    state.band = { t0: -1, A0: 0, done: false, grab: null };
+    disarmRow("band");
+  } else {
+    state.ruler = { t0: -1, D0: 0, slow: false, grab: null };
+  }
+  refreshConclusion();
+  buildControls();
+}
+
+/* ---------- 轻提示胶囊 ---------- */
+var toastTimer = null;
+function showToast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+}
+
+/* ---------- 实验区全屏（Fullscreen API + 伪全屏兜底） ---------- */
+var fsBtn = $("fsBtn");
+fsBtn.addEventListener("click", function(){
+  var el = document.getElementById("left");
+  if(document.fullscreenElement){ document.exitFullscreen(); return; }
+  if(document.body.classList.contains("fs-pseudo") && !document.fullscreenElement){
+    document.body.classList.remove("fs-pseudo");
+    fsBtn.textContent = "⛶ 实验区全屏";
+    setTimeout(function(){ fitCanvas(); }, 100);
+    return;
+  }
+  if(el.requestFullscreen){
+    el.requestFullscreen().catch(function(){ pseudoFs(); });
+  } else pseudoFs();
+});
+function pseudoFs(){ document.body.classList.add("fs-pseudo"); fsBtn.textContent = "⤡ 退出全屏"; }
+document.addEventListener("fullscreenchange", function(){
+  var on = !!document.fullscreenElement;
+  document.body.classList.toggle("fs-active", on);
+  fsBtn.textContent = on ? "⤡ 退出全屏" : "⛶ 实验区全屏";
+  setTimeout(function(){ fitCanvas(); }, 120);
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){
+    document.body.classList.remove("fs-pseudo");
+    document.body.classList.remove("panel-fs-on");
+    document.querySelectorAll(".panel-fullscreen").forEach(function(p){ p.classList.remove("panel-fullscreen"); });
+    fsBtn.textContent = "⛶ 实验区全屏";
+    setTimeout(function(){ fitCanvas(); }, 100);
+  }
+});
+
+/* ---------- 记录表面板全屏 ---------- */
+$("recFs").addEventListener("click", function(){
+  $("recPanel").classList.add("panel-fullscreen");
+  document.body.classList.add("panel-fs-on");
+});
+$("panelExit").addEventListener("click", function(){
+  document.body.classList.remove("panel-fs-on");
+  document.querySelectorAll(".panel-fullscreen").forEach(function(p){ p.classList.remove("panel-fullscreen"); });
+});
+
+/* ---------- 开物AI科学版权 ----------
+ * 单击标题 → 顶栏空档处浮现版权条，3.5 秒后自动淡出；
+ * 双击标题（250ms 内两次）→ 收起版权条并新标签页访问官网；
+ * 点页面其它位置 → 立即淡出。
+ * 位置：不写死像素，按「标题右边缘」到「第一个按钮左边缘」的空隙居中，
+ *       窗口缩放时重算，任何分辨率都不会压到标题或右侧按钮。 */
+var crBar = document.getElementById("kaiming-copyright");
+var crTitle = document.getElementById("main-title");
+var crTimer = null;
+var crLastClick = 0;
+
+function crLayout(){
+  if(!crBar) return;
+  var tb = document.getElementById("topbar");
+  var head = tb.querySelector("h1");
+  var first = tb.querySelector(".tbtn");
+  if(!head || !first) return;
+  var r = tb.getBoundingClientRect();
+  var a = head.getBoundingClientRect().right - r.left;   // 空档左边界
+  var b = first.getBoundingClientRect().left - r.left;   // 空档右边界
+  var mid = a + Math.max(b - a, 0) / 2;
+  var half = crBar.offsetWidth / 2;
+  var lo = a + 10 + half, hi = b - 10 - half;                 // 期望：完全落在空档内、两侧留 10px
+  if(lo <= hi) mid = Math.min(Math.max(mid, lo), hi);         // 空档够宽 → 卡在空档内
+  else mid = Math.min(Math.max(mid, half + 6), r.width - half - 6);  // 空档太窄 → 只管不越出顶栏
+  crBar.style.left = mid + "px";
+}
+function crShow(){
+  crLayout();
+  crBar.style.opacity = "1";
+  clearTimeout(crTimer);
+  crTimer = setTimeout(crHide, 3500);
+}
+function crHide(){
+  clearTimeout(crTimer);
+  crBar.style.opacity = "0";
+}
+crTitle.addEventListener("click", function(e){
+  e.stopPropagation();
+  var nowT = Date.now();
+  if(nowT - crLastClick < 250){          // 第二次点击 → 判定为双击
+    crLastClick = 0;
+    crHide();
+    window.open("https://www.kaiwuaiscience.com", "_blank");
+    return;
+  }
+  crLastClick = nowT;
+  crShow();
+});
+document.addEventListener("click", function(e){
+  if(e.target === crTitle || crTitle.contains(e.target)) return;
+  crHide();
+});
+window.addEventListener("resize", crLayout);
+crLayout();
+
+/* ---------- 主循环 ---------- */
+var lastT = now();
+function loop(){
+  var t = now();
+  var dt = clamp((t - lastT) / 1000, 0, 0.05);
+  lastT = t;
+  draw(t, dt);
+  refreshReadouts();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 启动 ---------- */
+fitCanvas();
+initBeans();
+buildRecTable();
+buildControls();
+renderPrinciple();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

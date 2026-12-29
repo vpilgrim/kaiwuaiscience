@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声音怎样传播</title>
+<style>
+/* ============ 全局：一屏固定，禁止滚动（大屏白板规范） ============ */
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; }
+body {
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#171d28 0%,#1e2634 55%,#1a2230 100%);
+  color:#e8edf4; display:flex; flex-direction:column;
+}
+button { font-family:inherit; cursor:pointer; border:none; outline:none; }
+/* ============ 顶部标题栏 ============ */
+#topbar {
+  height:66px; flex:none; display:flex; align-items:center; gap:18px; position:relative;
+  padding:0 22px; background:rgba(14,18,26,.72);
+  border-bottom:1px solid rgba(110,150,200,.22);
+}
+#topbar h1 { font-size:26px; font-weight:800; letter-spacing:1px; }
+#topbar .sub { font-size:18px; color:#9fb3cc; }
+#topbar .spacer { flex:1; }
+.tbtn {
+  height:44px; padding:0 18px; border-radius:10px; font-size:18px; font-weight:700;
+  background:rgba(90,130,190,.16); color:#cfe0f4; border:1px solid rgba(110,150,200,.35);
+}
+.tbtn:active { transform:scale(.97); }
+/* ============ 主区：左装置 58 : 右记录 42 ============ */
+#main { flex:1; display:flex; gap:14px; padding:14px; min-height:0; }
+#left { flex:0 0 58%; display:flex; flex-direction:column; gap:12px; min-width:0; }
+#right { flex:1; display:flex; flex-direction:column; gap:12px; min-width:0; }
+/* 实验台标签 */
+#tabs { flex:none; display:flex; gap:10px; }
+.tab {
+  flex:1; height:50px; border-radius:12px; font-size:19px; font-weight:700;
+  background:rgba(90,130,190,.14); color:#9fb3cc; border:1px solid rgba(110,150,200,.25);
+}
+.tab.active { background:#2f5f9e; color:#fff; border-color:transparent; }
+/* 舞台 */
+#stage {
+  flex:1; position:relative; border-radius:16px; min-height:0;
+  background:radial-gradient(ellipse at 50% 30%, rgba(70,110,170,.16), rgba(10,14,22,.4));
+  border:1px solid rgba(110,150,200,.22); overflow:hidden;
+}
+#labCanvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+#fsBtn {
+  position:absolute; right:14px; bottom:12px; height:44px; padding:0 16px;
+  border-radius:10px; font-size:17px; font-weight:700;
+  background:rgba(20,28,44,.78); color:#cfe0f4; border:1px solid rgba(110,150,200,.4);
+}
+/* 控制栏 */
+#controls { flex:none; display:flex; gap:12px; align-items:stretch; min-height:64px; }
+.readout {
+  flex:1; border-radius:12px; padding:8px 16px; display:flex; align-items:center; gap:14px;
+  background:rgba(16,22,34,.85); border:1px solid rgba(110,150,200,.25); min-width:0;
+}
+.readout .big { font-size:34px; font-weight:800; color:#ffd28a; white-space:nowrap; }
+.readout .cap { font-size:18px; color:#9fb3cc; white-space:nowrap; }
+.readout .fill { flex:1; min-width:0; }
+.abtn {
+  flex:none; min-width:150px; height:50px; padding:0 18px; border-radius:12px;
+  font-size:19px; font-weight:700; background:#2f5f9e; color:#fff;
+}
+.abtn:active { transform:scale(.97); }
+.abtn.warn { background:#b07020; }
+.abtn:disabled { opacity:.38; cursor:default; }
+/* 真空罩台：读数双联条（罩内空气 / 音乐强弱，严格联动） */
+.readout .mcol { display:flex; flex-direction:column; justify-content:center; gap:5px; flex:1; min-width:0; }
+.meter { display:flex; align-items:center; gap:8px; min-width:0; }
+.meter .mcap { font-size:17px; color:#9fb3cc; white-space:nowrap; }
+.meter .mbar { flex:1; min-width:64px; max-width:150px; height:10px; border-radius:5px; background:rgba(90,130,190,.20); overflow:hidden; }
+.meter .mbar i { display:block; height:100%; width:100%; border-radius:5px; background:#6fb1e8; }
+.meter .mval { font-size:17px; font-weight:800; color:#ffd28a; white-space:nowrap; width:62px; }
+/* 真空罩台：音乐开关（舞台左上角） */
+.bell-btn {
+  position:absolute; left:14px; top:12px; height:44px; padding:0 16px;
+  border-radius:10px; font-size:17px; font-weight:700;
+  background:rgba(20,28,44,.78); color:#cfe0f4; border:1px solid rgba(110,150,200,.4);
+}
+.bell-btn.off { color:#8fa8c8; }
+/* ============ 右栏面板 ============ */
+.panel {
+  background:rgba(20,26,38,.85); border:1px solid rgba(110,150,200,.22);
+  border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; min-height:0;
+}
+#recPanel { flex:1.15; }
+#bottomPanel { flex:1; }
+.panel-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex:none; }
+.panel-head h2 { font-size:21px; font-weight:800; }
+.panel-head .spacer { flex:1; }
+.panel-fs {
+  width:40px; height:40px; border-radius:9px; font-size:20px;
+  background:rgba(90,130,190,.16); color:#cfe0f4; border:1px solid rgba(110,150,200,.35);
+}
+#recScroll { flex:1; overflow:hidden auto; display:flex; flex-direction:column; min-height:0; }
+table#recTable { width:100%; border-collapse:collapse; }
+#recTable th, #recTable td {
+  border:1px solid rgba(110,150,200,.3); text-align:center; padding:6px 6px;
+  font-size:17.5px; line-height:1.4; vertical-align:middle;
+}
+#recTable th { background:rgba(90,130,190,.2); font-size:18px; }
+#recTable td.done { color:#ffd28a; font-weight:700; }
+.empty-tip { color:#7c8ca4; font-size:18px; text-align:center; padding:16px 0; }
+/* 记录表选项按钮 */
+.pick { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+.pick button {
+  padding:6px 12px; border-radius:9px; font-size:17px; font-weight:700;
+  background:rgba(90,130,190,.25); color:#cfe0f4; border:1px solid rgba(110,150,200,.4);
+}
+.pick button:hover { background:rgba(120,160,220,.35); }
+.pick button:active { transform:scale(.96); }
+tr.pending-row { animation:rowGlow 1.2s ease-in-out infinite alternate; }
+@keyframes rowGlow { from { background:rgba(240,168,60,.05); } to { background:rgba(240,168,60,.16); } }
+@keyframes shakeX { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.shake { animation:shakeX .4s; }
+/* ============ 总结练习（拖拽填空） ============ */
+#practiceBox { flex:1; display:flex; flex-direction:column; gap:12px; min-height:0; justify-content:center; }
+.pz-sentence {
+  font-size:21px; font-weight:700; line-height:2.0; color:#dbe6f4;
+  background:rgba(47,95,158,.13); border:1px solid rgba(110,150,200,.3);
+  border-radius:12px; padding:12px 14px; text-align:center;
+}
+.pz-slot {
+  display:inline-block; min-width:88px; padding:2px 10px; margin:0 6px;
+  border-bottom:3px dashed rgba(240,168,60,.75); color:#ffd28a;
+  text-align:center; border-radius:6px 6px 0 0; transition:background .15s;
+}
+.pz-slot.hot { background:rgba(240,168,60,.18); }
+.pz-slot.filled {
+  background:rgba(240,168,60,.2); border-bottom:3px solid #f0a83c;
+  border-radius:8px;
+}
+.pz-slot.err { background:rgba(220,90,80,.25); border-bottom-color:#e06a60; }
+.pz-pool { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; padding:2px 0; }
+.pz-word {
+  padding:10px 20px; border-radius:11px; font-size:20px; font-weight:800;
+  background:linear-gradient(160deg,#3d76c4,#2f5f9e); color:#fff;
+  border:1px solid rgba(160,200,255,.4); box-shadow:0 3px 10px rgba(0,0,0,.28);
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab;
+}
+.pz-word:active { cursor:grabbing; }
+.pz-word.dragging {
+  position:fixed; z-index:95; transform:scale(1.08) rotate(-3deg);
+  box-shadow:0 12px 28px rgba(0,0,0,.5); cursor:grabbing;
+}
+.pz-msg { font-size:18px; text-align:center; color:#9fb3cc; min-height:26px; line-height:1.5; }
+.pz-msg.ok { color:#ffd28a; font-weight:800; font-size:19.5px; }
+.pz-msg.bad { color:#ff9d8a; font-weight:700; }
+#pzReset {
+  height:38px; padding:0 14px; border-radius:9px; font-size:16.5px; font-weight:700;
+  background:rgba(90,130,190,.22); color:#cfe0f4; border:1px solid rgba(110,150,200,.4);
+}
+/* ============ 全屏（实验区 / 记录表） ============ */
+body.fs-active #left-main { position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; gap:12px; padding:14px; background:#171d28; }
+body.fs-active #fsBtn { position:absolute; }
+#left-main { flex:1; display:flex; flex-direction:column; gap:12px; min-height:0; }
+#left-main #controls, #left-main #tabs { flex:none; }
+body.fs-active #left-main #stage { flex:1; }
+body.fs-active #controls { min-height:64px; }
+.panel-fullscreen { position:fixed; inset:0; z-index:60; background:#171d28; }
+.panel-fullscreen #recTable th, .panel-fullscreen #recTable td { font-size:25px; padding:12px 8px; }
+.panel-fullscreen .panel-head h2 { font-size:30px; }
+.panel-fullscreen .empty-tip { font-size:24px; }
+#panelExit { display:none; }
+body.panel-fs #panelExit {
+  display:block; position:fixed; right:18px; bottom:18px; z-index:70;
+  height:50px; padding:0 18px; border-radius:12px; font-size:18px; font-weight:700;
+  background:#2f5f9e; color:#fff;
+}
+/* ============ 科学原理弹窗 ============ */
+#modalMask {
+  display:none; position:fixed; inset:0; z-index:90; background:rgba(5,8,14,.66);
+  align-items:center; justify-content:center;
+}
+#modalMask.show { display:flex; }
+#modal {
+  width:min(680px, 88vw); max-height:84vh; overflow:hidden; display:flex; flex-direction:column;
+  background:#202a3c; border:1px solid rgba(110,150,200,.4); border-radius:18px; padding:22px 26px;
+}
+#modal h3 { font-size:24px; margin-bottom:12px; }
+#modalBody { overflow:hidden; font-size:18px; line-height:1.7; color:#dbe6f4; }
+#modalBody p { margin-bottom:8px; }
+#modalClose {
+  margin-top:14px; height:48px; border-radius:12px; font-size:19px; font-weight:700;
+  background:#2f5f9e; color:#fff; flex:none;
+}
+/* toast 轻提示 */
+#toast {
+  position:fixed; left:50%; top:84px; transform:translateX(-50%) translateY(-16px);
+  padding:10px 22px; border-radius:12px; font-size:18px; font-weight:700; color:#ffe3b8;
+  background:rgba(30,36,52,.94); border:1px solid rgba(240,168,60,.55);
+  opacity:0; pointer-events:none; transition:all .25s; z-index:120; white-space:nowrap;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ============ 开物AI科学版权标识 ============ */
+/* 条子放在顶栏标题与右侧按钮之间的空档里（位置由脚本按实际空隙居中），
+   不压实验区画布、不压观察记录表和练习面板，也不挡任何按钮。 */
+#kaiming-copyright {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none; z-index:9999;
+  transition:opacity .5s ease;
+  opacity:0;
+}
+#kaiming-copyright .inner {
+  display:inline-block; white-space:nowrap;
+  background:rgba(0,0,0,.8); backdrop-filter:blur(8px);
+  color:#eafaf2; padding:8px 24px; border-radius:60px;
+  font-size:clamp(12px,1.55vh,19px); font-weight:500; letter-spacing:.6px;
+  border:1px solid rgba(255,245,210,.3);
+  box-shadow:0 8px 22px rgba(0,0,0,.35);
+  font-family:'Noto Serif SC', 'Songti SC', serif;
+}
+/* 标题：单击显示版权 / 双击访问官网 */
+#topbar h1#main-title {
+  cursor:pointer; transition:color .25s ease, text-shadow .25s ease, transform .25s ease;
+}
+#topbar h1#main-title:hover {
+  color:#ffd54f;
+  text-shadow:0 0 16px rgba(255,213,79,.85);
+  transform:scale(1.03);
+}
+#topbar h1#main-title:active { transform:scale(.99); }
+/* 极窄窗口（<1100px）顶栏空档不足一条版权条，宁可不显示也不压住按钮 */
+@media (max-width:1099px){
+  #kaiming-copyright { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 标题栏：只写"课题 · 实验名"，不写册次出处 ============ -->
+<div id="topbar">
+  <h1 id="main-title" title="单击显示版权 · 双击访问官网">声音怎样传播</h1>
+  <span class="sub">空气 · 固体 · 液体 · 真空罩</span>
+  <span class="spacer"></span>
+  <button class="tbtn" id="btnSound" title="声音开关">🔊 声音开</button>
+  <button class="tbtn" id="btnReset" title="重置">🔄 重置</button>
+  <button class="tbtn" id="btnPrinciple">📖 科学原理</button>
+  <div id="kaiming-copyright"><div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div></div>
+</div>
+
+<div id="main">
+  <!-- ============ 左栏：实验台 ============ -->
+  <div id="left">
+    <div id="left-main">
+      <div id="tabs">
+        <button class="tab active" data-tab="wall">🧱 隔墙传声</button>
+        <button class="tab" data-tab="solid">🪵 桌上传声</button>
+        <button class="tab" data-tab="water">💧 水槽传声</button>
+        <button class="tab" data-tab="vacuum">🎵 真空罩抽气</button>
+      </div>
+      <div id="stage">
+        <canvas id="labCanvas"></canvas>
+        <button id="bellBtn" class="bell-btn">🎵 播放音乐</button>
+        <button id="fsBtn">⛶ 实验区全屏</button>
+      </div>
+      <div id="controls"><!-- 控制栏内容由 JS 按当前实验台生成 --></div>
+    </div>
+  </div>
+
+  <!-- ============ 右栏：观察记录表 + 总结练习 ============ -->
+  <div id="right">
+    <!-- 观察记录表：完成实验解锁选项，选择正确才计入记录 -->
+    <div class="panel" id="recPanel">
+      <div class="panel-head">
+        <h2>观察记录表</h2>
+        <span class="spacer"></span>
+        <button class="panel-fs" id="recFs" title="记录表全屏">⛶</button>
+      </div>
+      <div id="recScroll">
+        <table id="recTable">
+          <thead>
+            <tr>
+              <th style="width:22%">传播介质</th>
+              <th style="width:34%">能否听到（选择）</th>
+              <th style="width:44%">声音特点</th>
+            </tr>
+          </thead>
+          <tbody id="recBody"></tbody>
+        </table>
+        <div class="empty-tip" id="recEmpty">还没有数据。</div>
+      </div>
+    </div>
+
+    <!-- 总结练习：拖词块填空 -->
+    <div class="panel" id="bottomPanel">
+      <div class="panel-head">
+        <h2>🧩 总结练习</h2>
+        <span class="spacer"></span>
+        <button id="pzReset">↻ 重做</button>
+      </div>
+      <div id="practiceBox">
+        <div class="pz-sentence">
+          声音的传播需要一定的<span class="pz-slot" data-ans="介质" id="pzSlot1"></span>，真空<span class="pz-slot" data-ans="不能" id="pzSlot2"></span>传播声音。
+        </div>
+        <div class="pz-pool" id="pzPool"></div>
+        <div class="pz-msg" id="pzMsg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="panel-exit" id="panelExit">⤡ 退出全屏</button>
+<div id="toast"></div>
+
+<!-- ============ 科学原理弹窗 ============ -->
+<div id="modalMask">
+  <div id="modal">
+    <h3>📖 科学原理</h3>
+    <div id="modalBody">
+      <p><b>声音的传播需要一定的介质，真空不能传播声音。</b></p>
+      <p>声音可以在<b>气体、固体和液体</b>中向<b>各个方向</b>传播；声音在固体中传播比在气体中更清晰，声音更大。</p>
+      <p>空气、水、桌子都能够传播声音，这些能够传播声音的物质就是介质。</p>
+      <p>听瓮是一种用来监听敌情的口小腹大的罐子，大约发明于2500年前。士兵们把耳朵贴在瓮上，通过倾听地下来的声音，判断远处敌军的动向——这就是利用了固体能传播声音的原理。</p>
+    </div>
+    <button id="modalClose">关闭</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+ * 声音怎样传播 —— 大象版四上 四·4 互动实验台（v5 体验优化版）
+ * 引擎：E4 模拟实验数据采集（左装置右记录 58:42）
+ * 教材口径：大象版四上 P74~P77
+ * v5 修正（2026-10-26 张老师反馈）：
+ *   1) drawKid 人物全面重绘：自然比例 + 发型/五官/衣着层次/手脚细节
+ *      （三瓣刘海、V 领门襟、白衬衣下摆、运动鞋、双马尾女生可选）；
+ *   2) 水槽：石块碰撞与拍掌动画解耦——碰撞只惊鱼 + 右侧同学侧耳听，
+ *      拍掌动画仅由"👏 拍拍手"按钮触发（新增独立状态 clapT0）；
+ *   3) 全屏修复：控制按钮不再移出 #left-main，原生全屏 / CSS 兜底
+ *      两种模式下按钮始终可见可交互，按钮标签可切换退出；
+ *   4) 真空罩音乐表盘顶部"响度"改为"强弱"。
+ * v4 修正（2026-10-16 张老师反馈）：
+ *   1) 隔墙传声：声波沿直线向四周传播、被墙挡住（不再画绕墙/穿墙），
+ *      隔墙能听到是因为墙振动——固体传声（涟漪→墙内亮点→墙外辐射）；
+ *   2) 桌上传声：贴耳同学改为站立俯身、耳朵贴近桌面的自然姿态；
+ *   3) 拍手场景：去掉多余小棒，拍手用两只手（两臂合拢动画）。
+ * v3 优化（张老师需求）：
+ *   1) 小人全部重绘为统一卡通造型；桌上传声删除多余的紫色小人，
+ *      贴耳同学改为完整的趴桌贴耳造型（不再有怪异的悬浮大脑袋）；
+ *   2) 绕墙传声：完整实心砖墙 + 声波沿"绕过墙顶"的曲线路径传播；
+ *   3) 水槽传声：石块可拖动，两石相碰 → 碰撞声 + 振动 + 火星 + 水波；
+ *   4) 真空罩抽气：电铃改为罩内小音箱循环播放舒缓音乐（Web Audio
+ *      合成琶音，零外部资源），音量随罩内空气密度渐弱直至无声，
+ *      放气后逐渐恢复——"音箱还在播放，却听不到声音"；
+ *   5) 观察记录表：实验完成后解锁选项（能听到/听不到），选择正确
+ *      才计入记录；
+ *   6) 右下角改为拖拽填空练习：介质 / 不能 + 干扰词块，拖对拖错
+ *      即时反馈，全部填对给出肯定提示；
+ *   7) 单文件零外部依赖、一屏不滚动、大屏触控友好。
+ * ===================================================================== */
+
+/* ---------- 工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function now(){ return performance.now(); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function bez(p, s){ /* 一元二次贝塞尔取点 */
+  var u = 1 - s;
+  return {
+    x: u*u*p.x0 + 2*u*s*p.cx + s*s*p.x1,
+    y: u*u*p.y0 + 2*u*s*p.cy + s*s*p.y1
+  };
+}
+/* toast 轻提示 */
+var toastTimer = null;
+function showToast(txt){
+  var el = $("toast");
+  el.textContent = txt;
+  el.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+}
+
+/* ---------- Web Audio：合成发声（零外部音频） ---------- */
+var audioCtx = null, masterGain = null, soundOn = true;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.25;
+    masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return true;
+}
+/* tone(freq, dur, type, vol): 播放一个带衰减的音 */
+function tone(freq, dur, type, vol){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = type || "sine";
+  var g = audioCtx.createGain();
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol || 0.8, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + dur);
+}
+/* 噪声缓冲 */
+var _noiseBuf = null;
+function noiseBuffer(){
+  if(_noiseBuf) return _noiseBuf;
+  var len = audioCtx.sampleRate * 0.5;
+  var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  var d = buf.getChannelData(0);
+  for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  _noiseBuf = buf; return buf;
+}
+/* 说话声：两段带起伏的短音（模拟人声语调） */
+function playVoice(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var seq = [262, 330, 294, 349];
+  for(var i = 0; i < seq.length; i++){
+    var osc = audioCtx.createOscillator(); osc.type = "triangle";
+    var g = audioCtx.createGain();
+    osc.frequency.setValueAtTime(seq[i], t0 + i * 0.16);
+    osc.frequency.linearRampToValueAtTime(seq[i] * 1.06, t0 + i * 0.16 + 0.12);
+    g.gain.setValueAtTime(0.0001, t0 + i * 0.16);
+    g.gain.linearRampToValueAtTime(0.5, t0 + i * 0.16 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.16 + 0.15);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t0 + i * 0.16); osc.stop(t0 + i * 0.16 + 0.16);
+  }
+}
+/* 敲桌面：低频冲击 + 短噪声 */
+function playKnock(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = "sine";
+  osc.frequency.setValueAtTime(150, t0);
+  osc.frequency.exponentialRampToValueAtTime(62, t0 + 0.16);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.9, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + 0.28);
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.3, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+  src.connect(ng); ng.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.09);
+}
+/* 水中石块相击：闷响（低通滤波） */
+function playStone(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = "sine";
+  osc.frequency.setValueAtTime(560, t0);
+  osc.frequency.exponentialRampToValueAtTime(170, t0 + 0.13);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.55, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + 0.26);
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 640;
+  var ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.4, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+  src.connect(f); f.connect(ng); ng.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.16);
+}
+/* 拍手声：高通噪声短脉冲 */
+function playClap(){
+  if(!soundOn || !ensureAudio()) return;
+  var t0 = audioCtx.currentTime;
+  var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer();
+  var f = audioCtx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1100;
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.5, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  src.connect(f); f.connect(g); g.connect(masterGain);
+  src.start(t0); src.stop(t0 + 0.11);
+}
+/* ============ 舒缓背景音乐（真空罩内的小音箱循环播放） ============
+ * 柔和的 C 大调琶音（每 0.5s 一音、16 步循环）+ 低八度垫音；
+ * 总增益 musicGainNode 由主循环按罩内空气密度平滑联动：
+*   音量 = density^1.5（抽气渐弱至无声，放气逐渐恢复）。 */
+var musicOn = true;                 // 音箱开关
+var musicGainNode = null, musicTimer = null, musicStep = 0;
+var MELODY = [
+  262, 330, 392, 330,   349, 440, 523, 440,
+  392, 494, 587, 494,   523, 392, 330, 262
+];
+function musicNote(freq){
+  var t0 = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(); osc.type = "sine";
+  osc.frequency.value = freq;
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.34, t0 + 0.09);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
+  osc.connect(g); g.connect(musicGainNode);
+  osc.start(t0); osc.stop(t0 + 1.45);
+  var osc2 = audioCtx.createOscillator(); osc2.type = "triangle";
+  osc2.frequency.value = freq / 2;
+  var g2 = audioCtx.createGain();
+  g2.gain.setValueAtTime(0.0001, t0);
+  g2.gain.linearRampToValueAtTime(0.10, t0 + 0.12);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.5);
+  osc2.connect(g2); g2.connect(musicGainNode);
+  osc2.start(t0); osc2.stop(t0 + 1.55);
+}
+function startMusic(){
+  if(!soundOn || !ensureAudio() || musicTimer) return;
+  musicGainNode = audioCtx.createGain();
+  musicGainNode.gain.value = 0;
+  musicGainNode.connect(masterGain);
+  musicStep = 0;
+  (function step(){
+    if(!musicGainNode) return;
+    musicNote(MELODY[musicStep]);
+    musicStep = (musicStep + 1) % MELODY.length;
+    musicTimer = setTimeout(step, 500);
+  })();
+}
+function stopMusic(){
+  if(musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
+  if(musicGainNode){
+    try { musicGainNode.disconnect(); } catch(e){}
+    musicGainNode = null;
+  }
+}
+/* 放气声：阀门进气的"咝——"声 */
+var hissSrc = null;
+function startHiss(){
+  if(!soundOn || !ensureAudio()) return;
+  stopHiss();
+  hissSrc = audioCtx.createBufferSource();
+  hissSrc.buffer = noiseBuffer(); hissSrc.loop = true;
+  var f = audioCtx.createBiquadFilter(); f.type = "bandpass";
+  f.frequency.value = 2600; f.Q.value = 0.8;
+  var g = audioCtx.createGain(); g.gain.value = 0.10;
+  hissSrc.connect(f); f.connect(g); g.connect(masterGain);
+  hissSrc.start();
+}
+function stopHiss(){
+  if(hissSrc){ try { hissSrc.stop(); } catch(e){} hissSrc = null; }
+}
+/* 抽气机运行声：循环低通噪声 */
+var pumpSrc = null, pumpGain = null;
+function startPumpSound(){
+  if(!soundOn || !ensureAudio()) return;
+  stopPumpSound();
+  pumpSrc = audioCtx.createBufferSource();
+  pumpSrc.buffer = noiseBuffer(); pumpSrc.loop = true;
+  var f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 240;
+  pumpGain = audioCtx.createGain(); pumpGain.gain.value = 0.5;
+  pumpSrc.connect(f); f.connect(pumpGain); pumpGain.connect(masterGain);
+  pumpSrc.start();
+}
+function stopPumpSound(){
+  if(pumpSrc){
+    try { pumpSrc.stop(); } catch(e){}
+    pumpSrc = null; pumpGain = null;
+  }
+}
+/* 行揭示提示音 */
+function chime(){ tone(880, 0.22, "sine", 0.5); setTimeout(function(){ tone(1175, 0.3, "sine", 0.45); }, 130); }
+
+/* ---------- 全局状态 ---------- */
+var state = {
+  tab: "wall",
+  /* 绕墙传声 */
+  wallT0: -1,             // 说话动画起点
+  wallHeard: [false,false,false],
+  /* 桌上传声 */
+  knockT0: -1,
+  /* 水槽传声 */
+  stoneT0: -1,            // 石块碰撞起点
+  stoneContact: false,    // 两石接触中（分离后才能再次碰撞）
+  sparks: [],             // 碰撞火星
+  clapT0: -1,             // 拍掌动画起点（仅"拍拍手"按钮触发）
+  fishFrightT0: -1,       // 小鱼受惊起点（拍掌或石块碰撞都会触发）
+  /* 真空罩抽气 */
+  pumping: false,
+  valveOpen: false,
+  air: 100,
+  vacDone: false,
+  vacRecovered: false,
+  particles: [],
+  /* 记录表：hidden（未解锁）| pending（待选择）| done（已选对计入） */
+  rec: { air:"hidden", solid:"hidden", liquid:"hidden", vacuum:"hidden" },
+  /* 总结练习 */
+  pz: { filled:0, done:false }
+};
+/* 石块（可拖动；r 为半径像素基准，u/v 为画布比例位置） */
+var stones = [
+  { u:0.345, v:0.695, r:36, vibT0:-1 },
+  { u:0.475, v:0.700, r:31, vibT0:-1 }
+];
+function initParticles(){
+  state.particles = [];
+  for(var i = 0; i < 84; i++){
+    state.particles.push({
+      fx: Math.random() * 2 - 1,
+      fy: Math.random(),
+      ph: Math.random() * 7
+    });
+  }
+}
+initParticles();
+
+/* ---------- Canvas 基础 ---------- */
+var canvas = $("labCanvas"), ctx = canvas.getContext("2d");
+function fitCanvas(){
+  var r = canvas.parentElement.getBoundingClientRect();
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", fitCanvas);
+if(window.ResizeObserver){
+  new ResizeObserver(function(){ fitCanvas(); }).observe(canvas.parentElement);
+}
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* =====================================================================
+ * 统一卡通小学生：自然比例 + 精致细节（发型/五官/衣着层次/手脚）
+ *   drawKid(cx, footY, s, opt)
+ *   opt: coat 上衣色 / hair 发色 / pose: stand|talk|listen|clap
+ *        girl 双马尾 / skipRA 不画右臂（外部自画手臂时用）
+ *        bubble 话例气泡 / clapGap 拍掌两掌间距(px)
+ *   地标约定：头心 hy = footY - 0.78s（声波圆心、气泡定位依赖，保持不变）
+ * ===================================================================== */
+function drawKid(cx, footY, s, opt){
+  opt = opt || {};
+  var pose = opt.pose || "stand";
+  var hr = s * 0.16;                        // 头半径
+  var hy = footY - s * 0.78;                // 头心（地标，勿改）
+  var shY = footY - s * 0.585;              // 肩线
+  var hipY = footY - s * 0.265;             // 髋部
+  var torsoW = s * 0.30;                    // 肩宽
+  var coat = opt.coat || "#5b87c5";
+  var hairC = opt.hair || "#4a3b30";
+  var skin = "#f6d2ac", skinD = "#e3ba8e";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+  /* —— 地面投影 —— */
+  ctx.fillStyle = "rgba(0,0,0,.16)";
+  ctx.beginPath(); ctx.ellipse(cx, footY + s * 0.012, s * 0.16, s * 0.026, 0, 0, 7); ctx.fill();
+
+  /* —— 腿（校服长裤）—— */
+  ctx.strokeStyle = "#3f4a63"; ctx.lineWidth = s * 0.085;
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.055, hipY + s * 0.02);
+  ctx.lineTo(cx - s * 0.088, footY - s * 0.052);
+  ctx.moveTo(cx + s * 0.055, hipY + s * 0.02);
+  ctx.lineTo(cx + s * 0.088, footY - s * 0.052);
+  ctx.stroke();
+  /* —— 运动鞋（白鞋面 + 深鞋底）—— */
+  for(var d = -1; d <= 1; d += 2){
+    var fx = cx + d * s * 0.10;
+    ctx.fillStyle = "#2a3344";
+    roundRect(fx - s * 0.085, footY - s * 0.032, s * 0.17, s * 0.036, s * 0.015); ctx.fill();
+    ctx.fillStyle = "#edf1f7";
+    roundRect(fx - s * 0.085, footY - s * 0.072, s * 0.17, s * 0.05, s * 0.022); ctx.fill();
+  }
+  /* —— 衬衣下摆（上衣下露出的一截）—— */
+  ctx.fillStyle = "#e8edf2";
+  roundRect(cx - torsoW * 0.46, hipY - s * 0.015, torsoW * 0.92, s * 0.08, s * 0.03); ctx.fill();
+  /* —— 脖子 —— */
+  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.05;
+  ctx.beginPath(); ctx.moveTo(cx, shY + s * 0.02); ctx.lineTo(cx, hy + hr * 0.82); ctx.stroke();
+  /* —— 上衣（圆肩 + 横向渐变）—— */
+  var bg = ctx.createLinearGradient(cx - torsoW / 2, 0, cx + torsoW / 2, 0);
+  bg.addColorStop(0, shade(coat, -16)); bg.addColorStop(0.45, coat); bg.addColorStop(1, shade(coat, 22));
+  ctx.fillStyle = bg;
+  roundRect(cx - torsoW / 2, shY - s * 0.02, torsoW, hipY - shY + s * 0.04, s * 0.08); ctx.fill();
+  /* —— 白 V 领 + 门襟线 —— */
+  ctx.fillStyle = "#f2f5fa";
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.055, shY + s * 0.01);
+  ctx.lineTo(cx, shY + s * 0.075);
+  ctx.lineTo(cx + s * 0.055, shY + s * 0.01);
+  ctx.lineTo(cx + s * 0.03, shY + s * 0.01);
+  ctx.lineTo(cx, shY + s * 0.045);
+  ctx.lineTo(cx - s * 0.03, shY + s * 0.01);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = shade(coat, -34); ctx.lineWidth = s * 0.008;
+  ctx.beginPath(); ctx.moveTo(cx, shY + s * 0.075); ctx.lineTo(cx, hipY + s * 0.02); ctx.stroke();
+
+  /* —— 手臂（肩→肘→腕两段衣袖 + 手掌）—— */
+  function sleeve(x1, y1, x2, y2, x3, y3){
+    ctx.strokeStyle = coat; ctx.lineWidth = s * 0.07;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+  }
+  function palm(x, y, rx, ry, rot){
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.007;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 7); ctx.stroke();
+  }
+  var shRx = cx + torsoW / 2, shLx = cx - torsoW / 2, shAy = shY + s * 0.03;
+  if(pose === "talk"){
+    /* 右臂扬起做说话手势，左臂自然下垂 */
+    sleeve(shRx, shAy, cx + s * 0.245, shY + s * 0.03, cx + s * 0.22, hy + s * 0.11);
+    palm(cx + s * 0.22, hy + s * 0.11, s * 0.033, s * 0.027, -0.5);
+    sleeve(shLx, shAy, cx - s * 0.18, shY + s * 0.17, cx - s * 0.152, shY + s * 0.31);
+    palm(cx - s * 0.152, shY + s * 0.31, s * 0.03, s * 0.025, 0);
+  } else if(pose === "listen"){
+    /* 右手拢在耳边聆听，左臂自然下垂 */
+    sleeve(shRx, shAy, cx + s * 0.23, shY + s * 0.12, cx + hr * 0.86, hy + s * 0.02);
+    palm(cx + hr * 0.99, hy + s * 0.01, s * 0.043, s * 0.034, -0.6);
+    sleeve(shLx, shAy, cx - s * 0.18, shY + s * 0.17, cx - s * 0.152, shY + s * 0.31);
+    palm(cx - s * 0.152, shY + s * 0.31, s * 0.03, s * 0.025, 0);
+  } else if(pose === "clap" && opt.clapGap != null){
+    /* 拍掌：两臂收向胸前，两掌间距随节奏开合 */
+    var cg = clamp(opt.clapGap, s * 0.015, s * 0.25);
+    var chY = shY + s * 0.15;
+    sleeve(shRx, shAy, cx + s * 0.19, shY + s * 0.085, cx + cg, chY);
+    palm(cx + cg + s * 0.012, chY, s * 0.027, s * 0.04, 0.12);
+    sleeve(shLx, shAy, cx - s * 0.19, shY + s * 0.085, cx - cg, chY);
+    palm(cx - cg - s * 0.012, chY, s * 0.027, s * 0.04, -0.12);
+  } else {
+    /* 自然下垂 */
+    if(!opt.skipRA){
+      sleeve(shRx, shAy, cx + s * 0.18, shY + s * 0.17, cx + s * 0.152, shY + s * 0.31);
+      palm(cx + s * 0.152, shY + s * 0.31, s * 0.03, s * 0.025, 0);
+    }
+    sleeve(shLx, shAy, cx - s * 0.18, shY + s * 0.17, cx - s * 0.152, shY + s * 0.31);
+    palm(cx - s * 0.152, shY + s * 0.31, s * 0.03, s * 0.025, 0);
+  }
+
+  /* —— 头 + 耳朵 —— */
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(cx, hy, hr, 0, 7); ctx.fill();
+  for(var e = -1; e <= 1; e += 2){
+    ctx.fillStyle = skin; ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.008;
+    ctx.beginPath(); ctx.arc(cx + e * hr * 0.92, hy + hr * 0.08, hr * 0.19, 0, 7); ctx.fill();
+    ctx.stroke();
+  }
+  /* —— 头发（圆盖 + 三瓣刘海；girl 双马尾，男孩顶上一撮呆毛）—— */
+  ctx.fillStyle = hairC;
+  ctx.beginPath();
+  ctx.arc(cx, hy - hr * 0.05, hr * 1.02, Math.PI * 0.92, Math.PI * 2.08);
+  var frY = hy - hr * 0.46, fr = hr * 0.22;
+  ctx.lineTo(cx + hr * 0.66, frY);
+  ctx.arc(cx + hr * 0.44, frY, fr, 0, Math.PI);
+  ctx.arc(cx, frY, fr, 0, Math.PI);
+  ctx.arc(cx - hr * 0.44, frY, fr, 0, Math.PI);
+  ctx.closePath(); ctx.fill();
+  if(opt.girl){
+    for(var g = -1; g <= 1; g += 2){
+      ctx.fillStyle = hairC;
+      ctx.beginPath(); ctx.arc(cx + g * hr * 1.14, hy + hr * 0.10, hr * 0.30, 0, 7); ctx.fill();
+      ctx.fillStyle = "#f0a83c";
+      ctx.beginPath(); ctx.arc(cx + g * hr * 0.93, hy - hr * 0.13, hr * 0.095, 0, 7); ctx.fill();
+    }
+  } else {
+    ctx.strokeStyle = hairC; ctx.lineWidth = s * 0.02;
+    ctx.beginPath();
+    ctx.moveTo(cx + hr * 0.04, hy - hr * 1.02);
+    ctx.quadraticCurveTo(cx + hr * 0.26, hy - hr * 1.36, cx + hr * 0.46, hy - hr * 1.16);
+    ctx.stroke();
+  }
+  /* —— 五官 —— */
+  var eyeY = hy + hr * 0.06, eyeDX = hr * 0.40;
+  if(pose === "listen"){
+    /* 闭眼微笑：听到声音的惬意表情 */
+    ctx.strokeStyle = "#2a2f3a"; ctx.lineWidth = s * 0.013;
+    for(var q = -1; q <= 1; q += 2){
+      ctx.beginPath();
+      ctx.arc(cx + q * eyeDX, eyeY + hr * 0.03, hr * 0.15, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    }
+  } else {
+    /* 睁眼：眼白 + 瞳孔 + 高光 */
+    for(var q2 = -1; q2 <= 1; q2 += 2){
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(cx + q2 * eyeDX, eyeY, hr * 0.145, hr * 0.175, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#2a2f3a";
+      ctx.beginPath(); ctx.arc(cx + q2 * eyeDX, eyeY + hr * 0.015, hr * 0.095, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.beginPath(); ctx.arc(cx + q2 * eyeDX + hr * 0.04, eyeY - hr * 0.03, hr * 0.033, 0, 7); ctx.fill();
+    }
+  }
+  /* 腮红 */
+  ctx.fillStyle = "rgba(240,130,120,.28)";
+  for(var q3 = -1; q3 <= 1; q3 += 2){
+    ctx.beginPath(); ctx.ellipse(cx + q3 * hr * 0.58, hy + hr * 0.30, hr * 0.13, hr * 0.085, 0, 0, 7); ctx.fill();
+  }
+  /* 嘴 */
+  if(pose === "talk"){
+    ctx.fillStyle = "#8a4a3a";
+    ctx.beginPath(); ctx.ellipse(cx, hy + hr * 0.42, hr * 0.155, hr * 0.125, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#d98876";
+    ctx.beginPath(); ctx.ellipse(cx, hy + hr * 0.47, hr * 0.09, hr * 0.055, 0, 0, 7); ctx.fill();
+  } else if(pose === "listen" || pose === "clap"){
+    /* 开心笑（张嘴） */
+    ctx.fillStyle = "#8a4a3a";
+    ctx.beginPath(); ctx.arc(cx, hy + hr * 0.37, hr * 0.165, 0, Math.PI); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#b06a52"; ctx.lineWidth = s * 0.013;
+    ctx.beginPath(); ctx.arc(cx, hy + hr * 0.31, hr * 0.14, 0.35, Math.PI - 0.35); ctx.stroke();
+  }
+  /* —— 话例气泡 —— */
+  if(opt.bubble){
+    ctx.font = "700 19px sans-serif";
+    var tw = ctx.measureText(opt.bubble).width;
+    var bw = tw + 26, bh = 40;
+    var bx = Math.min(Math.max(cx - bw / 2, 8), canvas.clientWidth - bw - 8);
+    var by = hy - hr - bh - 18;
+    ctx.fillStyle = "rgba(255,255,255,.95)";
+    roundRect(bx, by, bw, bh, 10); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, by + bh); ctx.lineTo(cx + 7, by + bh); ctx.lineTo(cx, by + bh + 11);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#1d2735";
+    ctx.textAlign = "center";
+    ctx.fillText(opt.bubble, bx + bw / 2, by + 27);
+    ctx.textAlign = "start";
+  }
+}
+/* 颜色加深/提亮工具 */
+function shade(hex, amt){
+  var n = parseInt(hex.slice(1), 16);
+  var r = clamp(((n >> 16) & 255) + amt, 0, 255);
+  var g = clamp(((n >> 8) & 255) + amt, 0, 255);
+  var b = clamp((n & 255) + amt, 0, 255);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+/* 贴耳听声的同学（桌上传声台专用）：蹲在桌端旁听——身体下蹲、靠近桌子，
+   头保持直立（不扭脖子），左耳自然贴在桌沿端部顶面上聆听；近侧手臂搭膝，
+   远侧手臂扶住桌沿。与 drawKid 同套件：同款头身比例（头半径 0.16s）、
+   三瓣刘海+呆毛+闭眼笑、校服长裤、运动鞋、渐变外套+白领口+门襟+衣摆，
+   听到的音符反馈不变。 */
+function drawEarKid(deskEdgeX, deskTopY, s, cx, footY, heard){
+  var hr = s * 0.16;
+  var coat = "#6aa06a", skin = "#f6d2ac", skinD = "#e3ba8e", hairC = "#553a30";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+  /* —— 骨架：贴耳点（桌沿端部）→ 直立头 → 短颈 → 前倾躯干(约30°) → 深蹲的髋 → 膝 → 踝 → 平放的脚 —— */
+  var earX = deskEdgeX - s * 0.030;                       /* 左耳贴在桌沿端部顶面 */
+  var hx = earX + hr * 0.90, hy = deskTopY - hr * 0.30;   /* 头心：直立不旋转 */
+  var shX = hx + hr * 0.72, shY = hy + s * 0.095;        /* 肩点（头右下方） */
+  var aT = 0.52, tl = s * 0.31;                           /* 躯干前倾角 / 躯干长 */
+  var dx = -Math.sin(aT), dy = -Math.cos(aT);
+  var hipX = shX - dx * tl, hipY = shY - dy * tl;        /* 髋：深蹲、臀部低位 */
+  var kx = hipX - s * 0.155, ky = hipY + s * 0.048;       /* 膝：大腿近水平前伸 */
+  var ax = kx + s * 0.045, ay = footY - s * 0.052;        /* 踝：小腿近竖直 */
+
+  /* —— 阴影：地面（脚下） + 桌面（耳下） —— */
+  ctx.fillStyle = "rgba(0,0,0,.16)";
+  ctx.beginPath(); ctx.ellipse(ax + s * 0.01, footY + s * 0.012, s * 0.185, s * 0.026, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(60,44,30,.15)";
+  ctx.beginPath(); ctx.ellipse(earX + s * 0.01, deskTopY + s * 0.012, s * 0.075, s * 0.013, 0, 0, 7); ctx.fill();
+
+  /* —— 远侧腿（深色，先画）：髋 → 大腿水平前伸 → 膝 → 小腿竖直 → 脚 —— */
+  ctx.strokeStyle = "#333d52"; ctx.lineWidth = s * 0.082;
+  ctx.beginPath();
+  ctx.moveTo(hipX - s * 0.025, hipY + s * 0.01);
+  ctx.lineTo(kx - s * 0.052, ky - s * 0.005);
+  ctx.lineTo(kx - s * 0.052, footY - s * 0.055);
+  ctx.stroke();
+  /* —— 近侧腿：髋 → 膝 → 踝（蹲姿折角由圆头粗线自然形成） —— */
+  ctx.strokeStyle = "#3f4a63"; ctx.lineWidth = s * 0.088;
+  ctx.beginPath();
+  ctx.moveTo(hipX + s * 0.025, hipY + s * 0.01);
+  ctx.lineTo(kx + s * 0.048, ky);
+  ctx.lineTo(ax, ay);
+  ctx.stroke();
+  /* 双脚平放朝左（drawKid 同款双色运动鞋） */
+  for(var dE = 0; dE < 2; dE++){
+    var fx = dE === 0 ? kx - s * 0.052 - s * 0.128 : ax - s * 0.128;
+    ctx.fillStyle = "#2a3344";
+    roundRect(fx, footY - s * 0.032, s * 0.17, s * 0.036, s * 0.015); ctx.fill();
+    ctx.fillStyle = "#edf1f7";
+    roundRect(fx, footY - s * 0.072, s * 0.17, s * 0.05, s * 0.022); ctx.fill();
+  }
+
+  /* —— 远侧手臂（靠桌、先画）：肩 → 垂肘 → 小臂向左上 → 手扶桌沿顶面 —— */
+  var fShX = shX - s * 0.055, fShY = shY + s * 0.035;
+  var fElX = fShX - s * 0.028, fElY = fShY + s * 0.115;
+  var fHdX = deskEdgeX + s * 0.052, fHdY = deskTopY - s * 0.012;
+  ctx.strokeStyle = shade(coat, -12); ctx.lineWidth = s * 0.07;
+  ctx.beginPath(); ctx.moveTo(fShX, fShY); ctx.lineTo(fElX, fElY); ctx.stroke();
+  ctx.fillStyle = shade(coat, -12);
+  ctx.beginPath(); ctx.arc(fElX, fElY, s * 0.042, 0, 7); ctx.fill();
+  ctx.strokeStyle = skin; ctx.lineWidth = s * 0.052;
+  ctx.beginPath(); ctx.moveTo(fElX, fElY); ctx.lineTo(fHdX, fHdY); ctx.stroke();
+
+  /* —— 躯干（局部系：原点=髋，+x 指向肩，+y 为背侧）：渐变外套胶囊 + 衣摆/门襟/扣/领口 —— */
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(Math.atan2(dy, dx));
+  var hwH = s * 0.10, hwS = s * 0.118;
+  /* 白衬衣下摆（髋端露出一截） */
+  ctx.fillStyle = "#e8edf2";
+  roundRect(-s * 0.045, -hwH - s * 0.01, s * 0.075, hwH * 2 + s * 0.02, s * 0.02); ctx.fill();
+  /* 外套胶囊：髋窄肩宽、背部微弓、两端圆头、腹→背渐变 */
+  var tg = ctx.createLinearGradient(0, -hwS, 0, hwS);
+  tg.addColorStop(0, shade(coat, 16)); tg.addColorStop(0.5, coat); tg.addColorStop(1, shade(coat, -14));
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.moveTo(0, hwH);
+  ctx.quadraticCurveTo(tl * 0.55, (hwH + hwS) / 2 + s * 0.034, tl, hwS);
+  ctx.quadraticCurveTo(tl + s * 0.075, 0, tl, -hwS);
+  ctx.quadraticCurveTo(tl * 0.55, -(hwH + hwS) / 2 - s * 0.005, 0, -hwH);
+  ctx.quadraticCurveTo(-s * 0.05, 0, 0, hwH);
+  ctx.closePath(); ctx.fill();
+  /* 门襟线（腹侧）+ 两粒扣 */
+  ctx.strokeStyle = shade(coat, -34); ctx.lineWidth = s * 0.009;
+  ctx.beginPath();
+  ctx.moveTo(tl - s * 0.085, -s * 0.048);
+  ctx.quadraticCurveTo(tl * 0.5, -s * 0.038, s * 0.045, -s * 0.028);
+  ctx.stroke();
+  ctx.fillStyle = shade(coat, -44);
+  ctx.beginPath(); ctx.arc(tl * 0.34, -s * 0.04, s * 0.012, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(tl * 0.62, -s * 0.044, s * 0.012, 0, 7); ctx.fill();
+  /* 白 V 领（肩端） */
+  ctx.fillStyle = "#f2f5fa";
+  ctx.beginPath();
+  ctx.moveTo(tl - s * 0.052, -hwS + s * 0.018);
+  ctx.lineTo(tl + s * 0.075, s * 0.01);
+  ctx.lineTo(tl - s * 0.052, hwS - s * 0.018);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  /* —— 扶桌手掌（躯干之后：覆在桌沿顶面上） —— */
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(fHdX, fHdY, s * 0.030, s * 0.040, -0.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.007;
+  ctx.beginPath(); ctx.ellipse(fHdX, fHdY, s * 0.030, s * 0.040, -0.5, 0, 7); ctx.stroke();
+
+  /* —— 脖子（短颈：肩顶 → 头右下缘） —— */
+  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.05;
+  ctx.beginPath();
+  ctx.moveTo(shX + s * 0.008, shY - s * 0.008);
+  ctx.lineTo(hx + hr * 0.58, hy + hr * 0.52);
+  ctx.stroke();
+
+  /* —— 头（drawKid 同款整套，直立不旋转：正脸、刘海、呆毛、闭眼聆听） —— */
+  ctx.save();
+  ctx.translate(hx, hy);
+  /* 脸 */
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, 0, hr, 0, 7); ctx.fill();
+  /* 左耳（贴桌侧）：压扁椭圆贴住桌沿端部顶面 */
+  ctx.fillStyle = skin; ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.008;
+  ctx.beginPath(); ctx.ellipse(-hr * 0.92, hr * 0.32, hr * 0.16, hr * 0.21, -0.15, 0, 7); ctx.fill(); ctx.stroke();
+  /* 右耳（外侧）：drawKid 同款小圆耳 */
+  ctx.beginPath(); ctx.arc(hr * 0.92, hr * 0.08, hr * 0.19, 0, 7); ctx.fill(); ctx.stroke();
+  /* 头发圆盖 + 三瓣刘海（drawKid 同款） */
+  ctx.fillStyle = hairC;
+  ctx.beginPath();
+  ctx.arc(0, -hr * 0.05, hr * 1.02, Math.PI * 0.92, Math.PI * 2.08);
+  var frY = -hr * 0.46, fr = hr * 0.22;
+  ctx.lineTo(hr * 0.66, frY);
+  ctx.arc(hr * 0.44, frY, fr, 0, Math.PI);
+  ctx.arc(0, frY, fr, 0, Math.PI);
+  ctx.arc(-hr * 0.44, frY, fr, 0, Math.PI);
+  ctx.closePath(); ctx.fill();
+  /* 顶上一撮呆毛（drawKid 同款） */
+  ctx.strokeStyle = hairC; ctx.lineWidth = s * 0.02;
+  ctx.beginPath();
+  ctx.moveTo(hr * 0.04, -hr * 1.02);
+  ctx.quadraticCurveTo(hr * 0.26, -hr * 1.36, hr * 0.46, -hr * 1.16);
+  ctx.stroke();
+  /* 闭眼聆听（上拱弧线，drawKid listen 同款） */
+  ctx.strokeStyle = "#2a2f3a"; ctx.lineWidth = s * 0.013;
+  for(var qE = -1; qE <= 1; qE += 2){
+    ctx.beginPath();
+    ctx.arc(qE * hr * 0.40, hr * 0.09, hr * 0.15, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+  }
+  /* 开心笑 + 腮红 */
+  ctx.fillStyle = "#8a4a3a";
+  ctx.beginPath(); ctx.arc(0, hr * 0.37, hr * 0.165, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(240,130,120,.28)";
+  for(var qB = -1; qB <= 1; qB += 2){
+    ctx.beginPath(); ctx.ellipse(qB * hr * 0.58, hr * 0.30, hr * 0.13, hr * 0.085, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+
+  /* —— 近侧手臂（最后画：肩 → 自然下垂 → 手搭在膝盖上） —— */
+  var nShX = shX + s * 0.096, nShY = shY - s * 0.02;
+  var nElX = nShX + s * 0.01, nElY = shY + s * 0.165;
+  var nHdX = kx + s * 0.062, nHdY = ky - s * 0.028;
+  ctx.strokeStyle = shade(coat, 8); ctx.lineWidth = s * 0.07;
+  ctx.beginPath(); ctx.moveTo(nShX, nShY); ctx.lineTo(nElX, nElY); ctx.lineTo(nHdX, nHdY); ctx.stroke();
+  ctx.fillStyle = shade(coat, 8);                          /* 袖笼肩头：避免“断臂”错觉 */
+  ctx.beginPath(); ctx.arc(nShX, nShY, s * 0.048, 0, 7); ctx.fill();
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(nHdX, nHdY, s * 0.033, s * 0.026, 0.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = skinD; ctx.lineWidth = s * 0.007;
+  ctx.beginPath(); ctx.ellipse(nHdX, nHdY, s * 0.033, s * 0.026, 0.2, 0, 7); ctx.stroke();
+
+  /* —— 听到时：音符（浮在头右上） —— */
+  if(heard){
+    ctx.font = "700 26px sans-serif"; ctx.fillStyle = "#ffd28a"; ctx.textAlign = "start";
+    ctx.fillText("♪", hx + s * 0.30, hy - s * 0.15);
+    ctx.fillText("♫", hx + s * 0.38, hy - s * 0.06);
+  }
+}
+/* 话例气泡（位于指定点，白底） */
+function drawSay(x, y, text, maxW){
+  ctx.font = "700 19px sans-serif";
+  var words = text.split("");
+  var lines = [], line = "";
+  for(var i = 0; i < words.length; i++){
+    if(ctx.measureText(line + words[i]).width > maxW && line){ lines.push(line); line = words[i]; }
+    else line += words[i];
+  }
+  if(line) lines.push(line);
+  var lw = 0;
+  for(var j = 0; j < lines.length; j++) lw = Math.max(lw, ctx.measureText(lines[j]).width);
+  var bw = lw + 30, bh = lines.length * 27 + 18;
+  var bx = Math.min(Math.max(x - bw / 2, 8), canvas.clientWidth - bw - 8);
+  var by = Math.max(y - bh, 8);
+  ctx.fillStyle = "rgba(255,255,255,.95)";
+  roundRect(bx, by, bw, bh, 11); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(Math.max(x - 8, bx + 14), by + bh); ctx.lineTo(Math.min(x + 8, bx + bw - 14), by + bh);
+  ctx.lineTo(x, by + bh + 12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#1d2735";
+  ctx.textAlign = "center";
+  for(var k = 0; k < lines.length; k++) ctx.fillText(lines[k], bx + bw / 2, by + 26 + k * 27);
+  ctx.textAlign = "start";
+}
+
+/* ---------- 实验台标签切换 ---------- */
+var tabBtns = document.querySelectorAll(".tab");
+tabBtns.forEach(function(b){
+  b.addEventListener("click", function(){
+    if(state.tab === b.dataset.tab) return;
+    if(state.tab === "vacuum"){
+      state.pumping = false; state.valveOpen = false;
+      stopPumpSound(); stopHiss(); stopMusic();
+    }
+    tabBtns.forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    state.tab = b.dataset.tab;
+    buildControls();
+    if(state.tab === "vacuum" && musicOn && soundOn) startMusic();
+    updateMusicBtnVis();
+  });
+});
+
+/* ---------- 观察记录表：实验解锁 → 学生选择 → 计入记录 ---------- */
+var REC_ROWS = [
+  { key:"air",    m:"空气", ans:"能听到", feat:"各个方向都能听到" },
+  { key:"solid",  m:"固体", ans:"能听到", feat:"声音更大，很清晰" },
+  { key:"liquid", m:"液体", ans:"能听到", feat:"声音闷闷的，但很清楚" },
+  { key:"vacuum", m:"真空", ans:"听不到", feat:"音箱仍在播放，却听不到声音" }
+];
+function renderRec(){
+  var body = $("recBody"); body.innerHTML = "";
+  var any = false;
+  REC_ROWS.forEach(function(r){
+    var st = state.rec[r.key];
+    if(st === "hidden") return;
+    any = true;
+    var tr = document.createElement("tr");
+    if(st === "pending"){
+      tr.className = "pending-row";
+      var td1 = document.createElement("td"); td1.textContent = r.m;
+      var td2 = document.createElement("td");
+      var box = document.createElement("div"); box.className = "pick";
+      ["能听到", "听不到"].forEach(function(w){
+        var bt = document.createElement("button");
+        bt.textContent = w;
+        bt.addEventListener("click", function(){ pickRec(r, w, tr); });
+        box.appendChild(bt);
+      });
+      td2.appendChild(box);
+      var td3 = document.createElement("td"); td3.textContent = "？";
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+    } else {
+      tr.innerHTML = "<td>" + r.m + "</td><td class='done'>" + r.ans + "</td><td>" + r.feat + "</td>";
+    }
+    body.appendChild(tr);
+  });
+  $("recEmpty").style.display = any ? "none" : "block";
+}
+function pickRec(r, w, tr){
+  if(w === r.ans){
+    state.rec[r.key] = "done";
+    renderRec(); chime();
+  } else {
+    tr.classList.remove("shake");
+    void tr.offsetWidth;
+    tr.classList.add("shake");
+    showToast("再想一想：刚才你听到声音了吗？");
+  }
+}
+function revealPending(key){
+  if(state.rec[key] !== "hidden") return;
+  state.rec[key] = "pending";
+  renderRec(); chime();
+  showToast("实验完成！请在记录表里选一选");
+}
+
+/* ---------- 总结练习：拖拽填空 ---------- */
+var PZ_WORDS = ["介质", "空气", "不能", "能"];
+function buildPractice(){
+  state.pz = { filled:0, done:false };
+  ["pzSlot1", "pzSlot2"].forEach(function(id){
+    var slot = $(id);
+    slot.textContent = "";
+    slot.classList.remove("filled", "err");
+  });
+  var pool = $("pzPool"); pool.innerHTML = "";
+  /* 乱序 */
+  var words = PZ_WORDS.slice();
+  for(var i = words.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = words[i]; words[i] = words[j]; words[j] = tmp;
+  }
+  words.forEach(function(w){
+    var b = document.createElement("button");
+    b.className = "pz-word"; b.textContent = w;
+    bindWordDrag(b);
+    pool.appendChild(b);
+  });
+  var msg = $("pzMsg");
+  msg.textContent = "";
+  msg.className = "pz-msg";
+}
+function bindWordDrag(b){
+  b.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    var r = b.getBoundingClientRect();
+    var ox = e.clientX - r.left, oy = e.clientY - r.top;
+    b.classList.add("dragging");
+    b.style.left = r.left + "px"; b.style.top = r.top + "px";
+    try { b.setPointerCapture(e.pointerId); } catch(err){}
+    function mv(ev){
+      b.style.left = (ev.clientX - ox) + "px";
+      b.style.top = (ev.clientY - oy) + "px";
+      /* 高亮最近的空槽 */
+      ["pzSlot1", "pzSlot2"].forEach(function(id){
+        var s = $(id);
+        var sr = s.getBoundingClientRect();
+        var cx = ev.clientX, cy = ev.clientY;
+        var over = cx > sr.left - 20 && cx < sr.right + 20 && cy > sr.top - 26 && cy < sr.bottom + 26;
+        s.classList.toggle("hot", over && !s.classList.contains("filled"));
+      });
+    }
+    function up(ev){
+      b.removeEventListener("pointermove", mv);
+      b.removeEventListener("pointerup", up);
+      b.removeEventListener("pointercancel", up);
+      b.classList.remove("dragging");
+      b.style.left = ""; b.style.top = "";
+      var word = b.textContent;
+      var target = null;
+      ["pzSlot1", "pzSlot2"].forEach(function(id){
+        var s = $(id);
+        s.classList.remove("hot");
+        if(s.classList.contains("filled")) return;
+        var sr = s.getBoundingClientRect();
+        var cx = ev.clientX, cy = ev.clientY;
+        if(cx > sr.left - 20 && cx < sr.right + 20 && cy > sr.top - 26 && cy < sr.bottom + 26) target = s;
+      });
+      if(target){
+        if(word === target.dataset.ans){
+          target.textContent = word;
+          target.classList.add("filled");
+          b.remove();
+          state.pz.filled++;
+          var msg = $("pzMsg");
+          if(state.pz.filled >= 2){
+            state.pz.done = true;
+            msg.className = "pz-msg ok";
+            msg.textContent = "🎉 全部正确！声音的传播需要一定的介质，真空不能传播声音。";
+            chime();
+            setTimeout(function(){ tone(1319, 0.35, "sine", 0.5); }, 220);
+          } else {
+            msg.className = "pz-msg ok";
+            msg.textContent = "✔ 这个空填对了！";
+          }
+        } else {
+          target.classList.add("err");
+          setTimeout(function(){ target.classList.remove("err"); }, 600);
+          var msg2 = $("pzMsg");
+          msg2.className = "pz-msg bad";
+          msg2.textContent = "✘ 不对哦，再想一想 vacuum 罩实验里听到的现象";
+        }
+      }
+    }
+    b.addEventListener("pointermove", mv);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+  });
+}
+$("pzReset").addEventListener("click", buildPractice);
+
+/* ---------- 真空罩台：抽气与放气操作 ---------- */
+function togglePump(){
+  if(state.valveOpen) return;
+  state.pumping = !state.pumping;
+  if(state.pumping) startPumpSound(); else stopPumpSound();
+  buildControls();
+}
+function toggleValve(){
+  if(state.pumping) return;
+  state.valveOpen = !state.valveOpen;
+  if(state.valveOpen){ startHiss(); tone(520, 0.08, "square", 0.18); }
+  else stopHiss();
+  buildControls();
+}
+function resetVacuum(){
+  state.pumping = false; state.valveOpen = false; state.air = 100;
+  state.vacDone = false; state.vacRecovered = false;
+  stopPumpSound(); stopHiss(); initParticles();
+  buildControls();
+}
+
+/* ---------- 控制栏（按实验台生成） ---------- */
+function buildControls(){
+  var c = $("controls");
+  c.innerHTML = "";
+  var ro = document.createElement("div");
+  ro.className = "readout"; ro.id = "readout";
+  c.appendChild(ro);
+  updateReadout();
+  function mkBtn(label, cls, fn, id){
+    var b = document.createElement("button");
+    b.className = "abtn " + (cls || ""); b.textContent = label;
+    if(id) b.id = id;
+    b.addEventListener("click", fn);
+    c.appendChild(b); return b;
+  }
+  if(state.tab === "wall"){
+    mkBtn("🗣️ 说一句话", "", function(){
+      if(state.wallT0 >= 0 && now() - state.wallT0 < 2600) return;
+      state.wallT0 = now(); state.wallHeard = [false,false,false];
+      playVoice();
+      setTimeout(function(){ revealPending("air"); }, 2400);
+    });
+  } else if(state.tab === "solid"){
+    mkBtn("🪵 轻敲桌面", "", function(){
+      if(state.knockT0 >= 0 && now() - state.knockT0 < 2400) return;
+      state.knockT0 = now();
+      playKnock();
+      setTimeout(function(){ playKnock(); }, 520);
+      setTimeout(function(){ revealPending("solid"); }, 2000);
+    });
+  } else if(state.tab === "water"){
+    mkBtn("👏 拍拍手", "warn", function(){
+      if(state.clapT0 >= 0 && now() - state.clapT0 < 2600) return;
+      state.clapT0 = now();       // 拍掌动画（小人拍手）
+      state.fishFrightT0 = now(); // 拍掌声让小鱼受惊
+      playClap();
+      setTimeout(function(){ revealPending("liquid"); }, 2100);
+    });
+  } else {
+    ro.innerHTML =
+      "<div class='mcol'>" +
+        "<div class='meter'><span class='mcap'>空气</span><div class='mbar'><i id='mAir'></i></div><b class='mval' id='mAirV'>100%</b></div>" +
+        "<div class='meter'><span class='mcap'>音乐</span><div class='mbar'><i id='mLoud' style='background:#f0a83c'></i></div><b class='mval' id='mLoudV'>—</b></div>" +
+      "</div>";
+    updateReadout();
+    var pb = mkBtn(state.pumping ? "⏸ 暂停抽气" : "🌀 开始抽气", "", togglePump, "btnPump");
+    if(state.valveOpen) pb.disabled = true;
+    var vb = mkBtn(state.valveOpen ? "⏹ 停止放气" : "💨 放气", "", toggleValve, "btnValve");
+    if(state.pumping || state.air >= 99.5) vb.disabled = true;
+    mkBtn("🔄 重置", "warn", resetVacuum);
+  }
+}
+/* 读数卡 */
+function updateReadout(){
+  var ro = $("readout"); if(!ro) return;
+  if(state.tab === "wall"){
+    var n = 0;
+    for(var i = 0; i < 3; i++) if(state.wallHeard[i]) n++;
+    ro.innerHTML = "<span class='big'>" + n + "<span style='font-size:22px;color:#9fb3cc'> / 3</span></span>" +
+      "<span class='cap'>个方向听到声音（各个方向）</span>";
+  } else if(state.tab === "solid"){
+    ro.innerHTML = "<span class='big' style='font-size:27px'>固体传声 很清晰</span>" +
+      "<span class='cap'>（对比：在空气中听就模糊多了）</span>";
+  } else if(state.tab === "water"){
+    ro.innerHTML = "<span class='big' style='font-size:27px'>水中传声：能听到</span>";
+  } else {
+    var density = state.air / 100;
+    var loud = Math.pow(density, 1.5);
+    var airBar = $("mAir"), airVal = $("mAirV"), ldBar = $("mLoud"), ldVal = $("mLoudV");
+    if(airBar){
+      airBar.style.width = state.air.toFixed(1) + "%";
+      airVal.textContent = Math.round(state.air) + "%";
+    }
+    if(ldBar){
+      ldBar.style.width = ((musicOn ? loud : 0) * 100).toFixed(1) + "%";
+      var heard;
+      if(!musicOn) heard = "暂停";
+      else if(state.air <= 5) heard = "听不到";
+      else if(loud < 0.12) heard = "很小";
+      else if(loud < 0.60) heard = "变小了";
+      else heard = "响亮";
+      ldVal.textContent = heard;
+    }
+  }
+}
+
+/* ---------- 重置 ---------- */
+function resetAll(){
+  state.wallT0 = -1; state.wallHeard = [false,false,false];
+  state.knockT0 = -1; state.stoneT0 = -1; state.clapT0 = -1; state.fishFrightT0 = -1;
+  state.stoneContact = false; state.sparks = [];
+  stones[0].u = 0.345; stones[0].v = 0.695; stones[0].vibT0 = -1;
+  stones[1].u = 0.475; stones[1].v = 0.700; stones[1].vibT0 = -1;
+  state.pumping = false; state.valveOpen = false; state.air = 100;
+  state.vacDone = false; state.vacRecovered = false;
+  musicOn = true;
+  stopPumpSound(); stopHiss(); stopMusic(); initParticles();
+  state.rec = { air:"hidden", solid:"hidden", liquid:"hidden", vacuum:"hidden" };
+  renderRec();
+  buildPractice();
+  updateBellBtn();
+  buildControls();
+  updateMusicBtnVis();
+  tabBtns[0].click();
+}
+
+/* ---------- 绘制 ---------- */
+function draw(){
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+  if(state.tab === "wall") drawWall(W, H);
+  else if(state.tab === "solid") drawSolid(W, H);
+  else if(state.tab === "water") drawWater(W, H);
+  else drawVacuum(W, H);
+}
+
+/* —— 实验台一：隔墙传声（声波沿直线向四周传播，被墙挡住；隔墙能听到是因为墙振动、固体传声） —— */
+var WALL_KIDS = [
+  { x:0.80, y:0.24 },   // 墙外上方
+  { x:0.86, y:0.56 },   // 墙外右侧
+  { x:0.70, y:0.84 }    // 墙外下方
+];
+function drawWall(W, H){
+  var t = now();
+  var speaking = state.wallT0 >= 0 && (t - state.wallT0) < 2600;
+  var el = speaking ? (t - state.wallT0) / 1000 : -1;
+  var wx = W * 0.46;
+  var wallTop = H * 0.06, wallBot = H * 0.94, wallW = 30;
+  /* 教室地面提示 */
+  ctx.fillStyle = "rgba(90,130,190,.10)";
+  ctx.fillRect(0, H * 0.10, wx - 20, H * 0.84);
+  /* ===== 实心砖墙（说话时随声波轻微振动） ===== */
+  ctx.save();
+  if(speaking) ctx.translate(Math.sin(t / 38) * 1.6, 0);   // 墙体微振
+  var wg = ctx.createLinearGradient(wx - wallW/2, 0, wx + wallW/2, 0);
+  wg.addColorStop(0, "#a2b4cd"); wg.addColorStop(0.5, "#c3d2e6"); wg.addColorStop(1, "#8fa2bd");
+  ctx.fillStyle = wg;
+  ctx.fillRect(wx - wallW/2, wallTop, wallW, wallBot - wallTop);
+  ctx.strokeStyle = "rgba(70,90,120,.45)"; ctx.lineWidth = 1.5;
+  var bh = H * 0.115, row = 0;
+  for(var yy = wallTop + bh; yy < wallBot; yy += bh){
+    ctx.beginPath(); ctx.moveTo(wx - wallW/2, yy); ctx.lineTo(wx + wallW/2, yy); ctx.stroke();
+    var off = (row % 2 === 0) ? 0 : wallW * 0.25;
+    for(var xx = wx - wallW/2 + off + wallW * 0.5; xx < wx + wallW/2 - 2; xx += wallW * 0.5){
+      ctx.beginPath(); ctx.moveTo(xx, yy - bh); ctx.lineTo(xx, yy); ctx.stroke();
+    }
+    row++;
+  }
+  ctx.strokeStyle = "rgba(60,80,110,.6)"; ctx.lineWidth = 2;
+  ctx.strokeRect(wx - wallW/2, wallTop, wallW, wallBot - wallTop);
+  ctx.restore();
+  ctx.fillStyle = "#9fb3cc"; ctx.font = "600 18px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("墙", wx, H * 0.045);
+  /* 室内说话的同学 */
+  var sx = W * 0.22, sFoot = H * 0.56;
+  drawKid(sx, sFoot, H * 0.34, { coat:"#c58a4a", hair:"#3a2f26", pose: speaking ? "talk" : "stand" });
+  var headY = sFoot - H * 0.34 * 0.78;
+  /* 室内声波：沿直线向四周传播，半径限制在墙以内（会被墙挡住） */
+  if(speaking){
+    var maxR = wx - 18 - sx;
+    for(var k = 0; k < 3; k++){
+      var rr = ((el * 130) % 130) + 24 + k * 44;
+      if(rr > maxR) continue;
+      ctx.strokeStyle = "rgba(240,190,110," + Math.max(0, 0.55 - k * 0.16 - el * 0.06).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sx, headY, rr, -1.25, 1.25); ctx.stroke();
+    }
+  }
+  /* ===== 声波撞到墙上被挡住：墙振动（固体传声）把声音传到墙外 ===== */
+  if(speaking){
+    /* 1) 墙内侧：声波撞墙处泛起涟漪——声音被墙挡住 */
+    if(el > 0.25){
+      for(var q = 0; q < 2; q++){
+        var rw = Math.min((((el - 0.25) * 90) % 90) + 8 + q * 16, 64);
+        ctx.strokeStyle = "rgba(240,190,110," + (0.45 - q * 0.18).toFixed(2) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(wx - wallW/2, headY, rw, Math.PI * 0.66, Math.PI * 1.34); ctx.stroke();
+      }
+    }
+    /* 2) 墙体内部：小亮点示意振动沿实体墙传到另一侧 */
+    var progW = clamp((el - 0.45) / 0.3, 0, 1);
+    if(progW > 0){
+      for(var d2 = 0; d2 < 3; d2++){
+        var sw = progW - d2 * 0.14;
+        if(sw <= 0 || sw > 1) continue;
+        var px2 = (wx - wallW/2 + 4) + (wallW - 8) * sw;
+        ctx.fillStyle = "rgba(240,190,110," + (0.85 * (1 - d2 * 0.26)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(px2, headY, 4.5 - d2, 0, 7); ctx.fill();
+      }
+    }
+    /* 3) 墙外侧：振动的墙面重新激起声波，向室外各个方向传播 */
+    for(var i = 0; i < WALL_KIDS.length; i++){
+      var p = WALL_KIDS[i];
+      var kx = W * p.x, ky = H * p.y - H * 0.24 * 0.78;   // 听者头部高度
+      var ex = wx + wallW/2 + 3;                          // 墙外表面（声音辐射源）
+      var dist = (kx - 16) - ex;
+      if(dist <= 10) continue;
+      var delay = 0.65 + i * 0.35;                        // 经墙传来的声音稍后到达
+      var prog = clamp((el - delay) / 0.75, 0, 1);
+      if(prog <= 0) continue;
+      for(var j = 0; j < 3; j++){
+        var rr2 = prog * dist - j * 30;
+        if(rr2 <= 4 || rr2 > dist) continue;
+        ctx.strokeStyle = "rgba(240,190,110," + Math.max(0, (0.6 - j * 0.17) * (0.45 + 0.55 * prog)).toFixed(2) + ")";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(ex, ky, rr2, -0.62, 0.62); ctx.stroke();
+      }
+    }
+    /* 墙体振动标注（指向撞墙点） */
+    if(el > 0.2){
+      ctx.font = "600 16px sans-serif"; ctx.fillStyle = "rgba(240,190,110,.9)"; ctx.textAlign = "right";
+      ctx.fillText("墙在振动！", wx - 58, headY + 5);
+      ctx.textAlign = "start";
+    }
+  }
+  /* 墙外三个方向的同学 */
+  WALL_KIDS.forEach(function(p, i){
+    var kidX = W * p.x, kidFoot = H * p.y;
+    var arrive = 1.4 + i * 0.35;
+    var isHeard = speaking && el >= arrive;
+    if(isHeard && !state.wallHeard[i]) state.wallHeard[i] = true;
+    drawKid(kidX, kidFoot, H * 0.24, {
+      coat:["#5b87c5","#6aa06a","#b070a8"][i],
+      hair:["#2e2a26","#3a2f26","#553a30"][i],
+      pose: isHeard ? "listen" : "stand",
+      girl: i === 1,
+      bubble: isHeard ? "我听到了！" : null
+    });
+  });
+  /* 底部现象标注：待机时用问句引导（能听到吗？），说话时给科学解释 */
+  ctx.font = "600 19px sans-serif"; ctx.fillStyle = speaking ? "#ffd28a" : "#8fa8c8";
+  ctx.fillText(speaking ? "声音沿直线向四周传播，被墙挡住了；墙振动把声音传过来——固体也能传声！" : "教室里的同学说一句话，墙外的同学能听到吗？", W * 0.5, H * 0.965);
+  ctx.textAlign = "start";
+  updateReadout();
+}
+
+/* —— 实验台二：桌上传声（固体传播；贴耳同学轻俯身侧头、耳朵贴在桌面上） —— */
+function drawSolid(W, H){
+  var t = now();
+  var hitting = state.knockT0 >= 0 && (t - state.knockT0) < 2400;
+  var el = hitting ? (t - state.knockT0) / 1000 : -1;
+  var deskY = H * 0.72, deskX = W * 0.16, deskW = W * 0.56, deskH = H * 0.075;
+  /* 桌面 */
+  var dg = ctx.createLinearGradient(0, deskY, 0, deskY + deskH);
+  dg.addColorStop(0, "#a5805a"); dg.addColorStop(1, "#7a5a3c");
+  ctx.fillStyle = dg;
+  roundRect(deskX, deskY, deskW, deskH, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(60,44,30,.7)"; ctx.lineWidth = 2;
+  roundRect(deskX, deskY, deskW, deskH, 8); ctx.stroke();
+  /* 桌腿（齐胸课桌，腿落地） */
+  ctx.fillStyle = "#6e5238";
+  roundRect(deskX + 12, deskY + deskH, 15, H * 0.925 - deskY - deskH, 5); ctx.fill();
+  roundRect(deskX + deskW - 27, deskY + deskH, 15, H * 0.925 - deskY - deskH, 5); ctx.fill();
+  /* 敲击的同学（左，站姿；右臂单独绘制：抬臂敲桌动画） */
+  var kidS = H * 0.34, kidX = W * 0.085, kidFoot = H * 0.90;
+  drawKid(kidX, kidFoot, kidS, { coat:"#c58a4a", hair:"#3a2f26", pose: "stand", skipRA: true });
+  var armAng = hitting ? (-0.5 + 0.9 * Math.abs(Math.sin(el * Math.PI * 3))) : -0.5;
+  var shX = kidX + kidS * 0.15, shY = kidFoot - kidS * 0.555;
+  var mhX = shX + Math.cos(armAng - 0.45) * kidS * 0.36, mhY = shY + Math.sin(armAng - 0.45) * kidS * 0.30;
+  var elbX = shX + Math.cos(armAng - 0.45) * kidS * 0.18, elbY = shY + Math.sin(armAng - 0.45) * kidS * 0.15;
+  /* 上臂（衣袖） */
+  ctx.strokeStyle = "#c58a4a"; ctx.lineWidth = kidS * 0.07; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elbX, elbY); ctx.stroke();
+  /* 小臂（露肤） */
+  ctx.strokeStyle = "#f6d2ac"; ctx.lineWidth = kidS * 0.052;
+  ctx.beginPath(); ctx.moveTo(elbX, elbY); ctx.lineTo(mhX, mhY); ctx.stroke();
+  /* 握拳敲击 */
+  ctx.fillStyle = "#f6d2ac";
+  ctx.beginPath(); ctx.arc(mhX, mhY, kidS * 0.038, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#e3ba8e"; ctx.lineWidth = kidS * 0.008;
+  ctx.beginPath(); ctx.arc(mhX, mhY, kidS * 0.038, 0, 7); ctx.stroke();
+  /* 沿桌面传导的固体声波（橙色、幅度大） */
+  if(hitting){
+    ctx.lineWidth = 3.5;
+    for(var k = 0; k < 3; k++){
+      ctx.strokeStyle = "rgba(240,168,60," + (0.75 - k * 0.2).toFixed(2) + ")";
+      ctx.beginPath();
+      var front = Math.min(1, el * 1.6);
+      for(var x = 0; x <= deskW * front; x += 8){
+        var yy = deskY + deskH * 0.45 + Math.sin((x / 30) - el * 14) * (7 - k);
+        if(x === 0) ctx.moveTo(deskX + x, yy); else ctx.lineTo(deskX + x, yy);
+      }
+      ctx.stroke();
+    }
+    /* 空气中弱波（从敲击点扩散，对比用） */
+    for(var k2 = 0; k2 < 2; k2++){
+      var rr = ((el * 90) % 90) + 16 + k2 * 34;
+      ctx.strokeStyle = "rgba(143,168,200," + (0.4 - k2 * 0.14 - el * 0.05).toFixed(2) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(mhX, mhY, rr, -0.9, 0.9); ctx.stroke();
+    }
+  }
+  /* 贴耳听的同学（右：立于桌端旁俯身，肘撑桌面托腮，侧头把右耳贴在桌面上聆听） */
+  var earS = H * 0.34;
+  drawEarKid(deskX + deskW - 4, deskY, earS, deskX + deskW - 4 + earS * 0.28, H * 0.90, hitting && el > 0.7);
+  if(hitting && el > 1.0){
+    drawSay(W * 0.705, deskY - earS * 0.36, "好清晰！特别响亮！", W * 0.18);
+  }
+  /* 底部现象标注 */
+  ctx.font = "600 19px sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = hitting ? "#ffd28a" : "#8fa8c8";
+  ctx.fillText(hitting ? "贴在桌上听：声音更响亮、特别清楚！" : "比一比通过固体传播的声音和在空气中听到的声音。", W * 0.5, H * 0.965);
+  ctx.textAlign = "start";
+  updateReadout();
+}
+
+/* —— 实验台三：水槽传声（石块可拖动，相碰发声） —— */
+function stonePos(i, W, H){ return { x: stones[i].u * W, y: stones[i].v * H }; }
+function stoneR(i, W){ return stones[i].r * (W / 1095); }
+function drawWater(W, H){
+  var t = now();
+  var stoning = state.stoneT0 >= 0 && (t - state.stoneT0) < 2400;
+  var elS = stoning ? (t - state.stoneT0) / 1000 : -1;
+  var clapping = state.clapT0 >= 0 && (t - state.clapT0) < 2600;
+  var elC = clapping ? (t - state.clapT0) / 1000 : -1;
+  var tx = W * 0.20, ty = H * 0.24, tw = W * 0.52, th = H * 0.58;
+  var wy = ty + th * 0.16;
+  /* 水槽玻璃体 */
+  ctx.fillStyle = "rgba(150,190,230,.10)";
+  ctx.fillRect(tx, ty, tw, th);
+  ctx.strokeStyle = "rgba(140,180,220,.55)"; ctx.lineWidth = 3;
+  ctx.strokeRect(tx, ty, tw, th);
+  /* 水体 */
+  ctx.fillStyle = "rgba(70,140,200,.28)";
+  ctx.fillRect(tx + 3, wy, tw - 6, ty + th - wy - 4);
+  /* 水面微波 */
+  ctx.strokeStyle = "rgba(170,215,245,.75)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for(var x = 0; x <= tw - 8; x += 6){
+    var yy = wy + Math.sin(t / 430 + x / 26) * 1.8;
+    if(x === 0) ctx.moveTo(tx + 4 + x, yy); else ctx.lineTo(tx + 4 + x, yy);
+  }
+  ctx.stroke();
+  /* 两块石头（可拖动；碰撞后振动） */
+  var p1 = stonePos(0, W, H), p2 = stonePos(1, W, H);
+  var r1 = stoneR(0, W), r2 = stoneR(1, W);
+  drawStone(p1, r1, t); drawStone(p2, r2, t);
+  /* 碰撞波纹（以两石中点为心扩散） */
+  if(stoning){
+    var mcx = (p1.x + p2.x) / 2, mcy = (p1.y + p2.y) / 2 - 18;
+    for(var k = 0; k < 3; k++){
+      var rr = ((elS * 110) % 110) + 14 + k * 36;
+      ctx.strokeStyle = "rgba(220,240,255," + Math.max(0, (0.7 - k * 0.2) - elS * 0.08).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(mcx, mcy, rr, 0, 7); ctx.stroke();
+    }
+  }
+  /* 碰撞火星粒子 */
+  for(var si = state.sparks.length - 1; si >= 0; si--){
+    var sp = state.sparks[si];
+    sp.x += sp.vx * 0.016; sp.y += sp.vy * 0.016; sp.vy += 620 * 0.016;
+    sp.life -= 0.016;
+    if(sp.life <= 0){ state.sparks.splice(si, 1); continue; }
+    ctx.globalAlpha = clamp(sp.life / 0.5, 0, 1);
+    ctx.fillStyle = sp.big ? "#ffd06a" : "#ff9a4a";
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * (0.4 + sp.life), 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* 小鱼：平时在水里左右巡游（慢速），有声音（拍掌/石块碰撞）后游得明显更快、掉头逃离声源 */
+  if(!state.fish) state.fish = { fu: 0.78, dir: -1, phase: 0, lastT: t };
+  var fish = state.fish;
+  var dtF = Math.min(0.06, Math.max(0, (t - fish.lastT) / 1000));
+  fish.lastT = t;
+  var scared = clapping || stoning;
+  var elF = clapping ? elC : elS;
+  var scare = (scared && elF >= 0) ? Math.min(1, elF * 2.4) : 0;
+  if(scare > 0 && elF < 0.35 && fish.dir < 0) fish.dir = 1;   /* 受惊瞬间：掉头远离声源（声源在左侧） */
+  var spdF = 0.045 + scare * 0.26;                             /* 巡游速度 vs 受惊加速（相对水槽宽/秒） */
+  fish.fu += fish.dir * spdF * dtF;
+  if(fish.fu < 0.14){ fish.fu = 0.14; fish.dir = 1; }
+  if(fish.fu > 0.88){ fish.fu = 0.88; fish.dir = -1; }
+  fish.phase += (2.6 + scare * 9.5) * dtF * Math.PI * 2;      /* 尾摆频率随游速加快 */
+  var fx = tx + tw * fish.fu;
+  var fy = ty + th * 0.42 + Math.sin(t / 620 + fish.phase * 0.3) * th * 0.030;
+  drawFish(fx, fy, fish.dir, Math.sin(fish.phase), scare, W);
+  /* 槽边拍手的同学（左上）：两臂在胸前反复合拢拍手 */
+  drawKid(W * 0.085, H * 0.38, H * 0.34, { coat:"#c58a4a", hair:"#3a2f26", pose: clapping ? "clap" : "stand",
+    clapGap: clapping ? 4 + Math.abs(Math.sin(elC * Math.PI * 4)) * 14 : null });
+  /* 槽右下听的同学（双马尾女孩） */
+  drawKid(W * 0.82, H * 0.88, H * 0.28, { coat:"#5b87c5", hair:"#2e2a26", pose: stoning ? "listen" : "stand", girl: true });
+  /* 话例气泡 */
+  if(stoning && elS > 0.9) drawSay(W * 0.82, H * 0.60, "真的听到啦！声音闷闷的，但很清楚！", W * 0.26);
+  /* 操作提示 / 现象标注 */
+  ctx.font = "600 19px sans-serif"; ctx.textAlign = "center";
+  if(stoning){ ctx.fillStyle = "#ffd28a"; ctx.fillText("水中石块相互碰撞，旁边能听到声音！", W * 0.5, H * 0.965); }
+  else if(clapping){ ctx.fillStyle = "#ffd28a"; ctx.fillText("拍掌时小鱼受到了惊吓——水中的鱼听到了声音", W * 0.5, H * 0.965); }
+  else { ctx.fillStyle = "#8fa8c8"; ctx.fillText("拖动一块石头去碰另一块石头，能听到声音吗？", W * 0.5, H * 0.965); }
+  ctx.textAlign = "start";
+  updateReadout();
+}
+/* 石头绘制（不规则五边形 + 高光；碰撞后微幅抖动衰减） */
+function drawStone(p, r, t){
+  var ox = 0, oy = 0;
+  if(p.vibT0 >= 0){
+    var el = (t - p.vibT0) / 1000;
+    if(el < 0.5){
+      var damp = Math.exp(-el * 9);
+      ox = Math.sin(el * 46) * 3.5 * damp;
+      oy = Math.cos(el * 39) * 2.2 * damp;
+    } else p.vibT0 = -1;
+  }
+  ctx.save();
+  ctx.translate(p.x + ox, p.y + oy);
+  var g = ctx.createLinearGradient(-r * 0.5, -r * 0.6, r * 0.6, r * 0.5);
+  g.addColorStop(0, "#8d99a6"); g.addColorStop(0.55, "#76828f"); g.addColorStop(1, "#5d6875");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.92, r * 0.52);
+  ctx.lineTo(-r * 0.58, -r * 0.62);
+  ctx.lineTo(r * 0.24, -r * 0.76);
+  ctx.lineTo(r * 0.88, -r * 0.18);
+  ctx.lineTo(r * 0.74, r * 0.52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(40,48,60,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.22)";
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.42, -r * 0.42); ctx.lineTo(-r * 0.05, -r * 0.62);
+  ctx.lineTo(r * 0.18, -r * 0.44); ctx.lineTo(-r * 0.15, -r * 0.28);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+/* 小金鱼（头朝左绘制，dir 为 -1 时水平翻转）：纺锤形渐变鱼身、分叉双叶尾鳍
+   （随尾相位摆动）、背鳍/胸鳍/腹鳍、白底黑瞳大眼、鳃线与小嘴；受惊时显「！」 */
+function drawFish(x, y, dir, tailA, scare, W){
+  var L = W / 1095 * 105;                /* 身长（不含尾鳍）：放大到水槽内清晰可辨 */
+  var hH = L * 0.30;                     /* 半身高 */
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);                     /* dir=-1 时头朝右 */
+  /* 尾鳍：两叶分叉，绕尾根随 tailA 摆动 */
+  var tx0 = L * 0.44;
+  ctx.fillStyle = "rgba(255,140,50,.88)";
+  ctx.beginPath();
+  ctx.moveTo(tx0 - L * 0.03, 0);
+  ctx.quadraticCurveTo(tx0 + L * 0.14, -hH * 0.80 + tailA * hH * 0.5, tx0 + L * 0.33, -hH * 1.02);
+  ctx.quadraticCurveTo(tx0 + L * 0.085, -hH * 0.10, tx0 + L * 0.085, 0);
+  ctx.quadraticCurveTo(tx0 + L * 0.085, hH * 0.10, tx0 + L * 0.33, hH * 1.02);
+  ctx.quadraticCurveTo(tx0 + L * 0.14, hH * 0.80 + tailA * hH * 0.5, tx0 - L * 0.03, 0);
+  ctx.closePath(); ctx.fill();
+  /* 背鳍 */
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.06, -hH * 0.80);
+  ctx.quadraticCurveTo(L * 0.05, -hH * 1.70, L * 0.24, -hH * 0.66);
+  ctx.closePath(); ctx.fill();
+  /* 胸鳍（随尾相位轻摆） */
+  ctx.fillStyle = "rgba(255,170,90,.85)";
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.03, hH * 0.22);
+  ctx.quadraticCurveTo(L * 0.05 + tailA * 3, hH * 0.95, L * 0.14, hH * 0.55);
+  ctx.quadraticCurveTo(L * 0.04, hH * 0.26, -L * 0.03, hH * 0.22);
+  ctx.closePath(); ctx.fill();
+  /* 腹鳍（小三角） */
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.10, hH * 0.66);
+  ctx.lineTo(-L * 0.02, hH * 0.98);
+  ctx.lineTo(L * 0.02, hH * 0.62);
+  ctx.closePath(); ctx.fill();
+  /* 身体：纺锤形（头圆尾收），橙→白肚渐变 */
+  var bg = ctx.createLinearGradient(0, -hH, 0, hH);
+  bg.addColorStop(0, "#ff9e4a"); bg.addColorStop(0.55, "#ffb877");
+  bg.addColorStop(0.82, "#ffe3bd"); bg.addColorStop(1, "#fff6e8");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(L * 0.50, 0);
+  ctx.quadraticCurveTo(L * 0.30, -hH, -L * 0.12, -hH * 0.88);
+  ctx.quadraticCurveTo(-L * 0.52, -hH * 0.42, -L * 0.50, 0);
+  ctx.quadraticCurveTo(-L * 0.52, hH * 0.42, -L * 0.12, hH * 0.88);
+  ctx.quadraticCurveTo(L * 0.30, hH, L * 0.50, 0);
+  ctx.closePath(); ctx.fill();
+  /* 体侧高光（背部一条浅色反光） */
+  ctx.fillStyle = "rgba(255,235,200,.45)";
+  ctx.beginPath();
+  ctx.ellipse(-L * 0.05, -hH * 0.45, L * 0.30, hH * 0.16, -0.06, 0, 7); ctx.fill();
+  /* 鳃线 */
+  ctx.strokeStyle = "rgba(200,100,40,.45)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(-L * 0.25, 0, hH * 0.55, -1.15, 1.15); ctx.stroke();
+  /* 小嘴 */
+  ctx.strokeStyle = "rgba(160,70,30,.7)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(-L * 0.455, hH * 0.14, hH * 0.16, 0.5, 2.1); ctx.stroke();
+  /* 眼睛：白底黑瞳 + 高光（头朝左侧） */
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(-L * 0.29, -hH * 0.20, hH * 0.21, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(120,60,20,.25)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(-L * 0.29, -hH * 0.20, hH * 0.21, 0, 7); ctx.stroke();
+  ctx.fillStyle = "#23272f";
+  ctx.beginPath(); ctx.arc(-L * 0.31, -hH * 0.20, hH * 0.105, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.beginPath(); ctx.arc(-L * 0.335, -hH * 0.245, hH * 0.035, 0, 7); ctx.fill();
+  ctx.restore();
+  /* 受惊标记「！」（世界坐标，避免镜像翻转） */
+  if(scare > 0.35){
+    ctx.font = "700 24px sans-serif"; ctx.fillStyle = "#ffd28a"; ctx.textAlign = "center";
+    ctx.fillText("！", x, y - L * 0.52);
+    ctx.textAlign = "start";
+  }
+}
+/* 石块碰撞：声音 + 振动 + 火星 + 惊鱼 + 解锁记录 */
+function stoneHit(W, H){
+  var p1 = stonePos(0, W, H), p2 = stonePos(1, W, H);
+  var mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+  state.stoneT0 = now();
+  stones[0].vibT0 = now(); stones[1].vibT0 = now();
+  playStone();
+  tone(1800, 0.06, "square", 0.14);          // 碰撞瞬态"嗒"
+  for(var i = 0; i < 9; i++){                 // 火星
+    state.sparks.push({
+      x: mx + (Math.random() - 0.5) * 12, y: my + (Math.random() - 0.5) * 10,
+      vx: (Math.random() - 0.5) * 300, vy: -(120 + Math.random() * 260),
+      r: 1.8 + Math.random() * 2.4, big: Math.random() < 0.5, life: 0.35 + Math.random() * 0.3
+    });
+  }
+  if(state.fishFrightT0 < 0 || now() - state.fishFrightT0 > 2600) state.fishFrightT0 = now();
+  setTimeout(function(){ revealPending("liquid"); }, 1100);
+}
+/* 水槽台指针交互：拖动石块、碰撞检测 */
+var P = { drag: null };
+canvas.addEventListener("pointerdown", function(e){
+  if(state.tab !== "water") return;
+  ensureAudio();
+  var r = canvas.getBoundingClientRect();
+  var px = e.clientX - r.left, py = e.clientY - r.top;
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  for(var i = 0; i < 2; i++){
+    var p = stonePos(i, W, H);
+    var rr = stoneR(i, W);
+    if(Math.hypot(px - p.x, py - p.y) < rr + 12){
+      P.drag = { idx: i, pid: e.pointerId, ox: px - p.x, oy: py - p.y };
+      try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+      e.preventDefault();
+      return;
+    }
+  }
+});
+canvas.addEventListener("pointermove", function(e){
+  if(!P.drag || e.pointerId !== P.drag.pid) return;
+  var r = canvas.getBoundingClientRect();
+  var px = e.clientX - r.left, py = e.clientY - r.top;
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  var st = stones[P.drag.idx];
+  var rr = stoneR(P.drag.idx, W);
+  var tx = W * 0.20, ty = H * 0.24, tw = W * 0.52, th = H * 0.58, wy = ty + th * 0.16;
+  /* 限制在水槽水域内 */
+  var nx = clamp(px - P.drag.ox, tx + rr * 0.9 + 6, tx + tw - rr * 0.9 - 6);
+  var ny = clamp(py - P.drag.oy, wy + rr * 0.55, ty + th - rr * 0.55);
+  st.u = nx / W; st.v = ny / H;
+  /* 碰撞检测（接触 → 分离 → 才可再次碰撞） */
+  var p1 = stonePos(0, W, H), p2 = stonePos(1, W, H);
+  var d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  var r1 = stoneR(0, W), r2 = stoneR(1, W);
+  var hitD = (r1 + r2) * 0.92;
+  if(d < hitD && !state.stoneContact){
+    state.stoneContact = true;
+    /* 碰撞阻挡：把被拖石块推回到接触面外 */
+    var other = P.drag.idx === 0 ? 1 : 0;
+    var po = stonePos(other, W, H), ro = stoneR(other, W);
+    var ang = Math.atan2(p1.y + (P.drag.idx === 0 ? 0 : 0) - po.y, (P.drag.idx === 0 ? p1.x : p2.x) - po.x);
+    var dragged = P.drag.idx === 0 ? p1 : p2;
+    ang = Math.atan2(dragged.y - po.y, dragged.x - po.x);
+    var nd = hitD + 2;
+    st.u = (po.x + Math.cos(ang) * nd) / W;
+    st.v = (po.y + Math.sin(ang) * nd) / H;
+    stoneHit(W, H);
+  } else if(d > (r1 + r2) * 1.08){
+    state.stoneContact = false;
+  }
+  e.preventDefault();
+});
+function stoneDragEnd(e){
+  if(P.drag && (!e || e.pointerId === P.drag.pid || e.type === "pointercancel")) P.drag = null;
+}
+canvas.addEventListener("pointerup", stoneDragEnd);
+canvas.addEventListener("pointercancel", stoneDragEnd);
+
+/* —— 实验台四：真空罩抽气（罩内小音箱播放舒缓音乐） —— */
+function drawVacuum(W, H){
+  var t = now();
+  var density = state.air / 100;
+  var loud = Math.pow(density, 1.5);
+
+  /* ---- 几何基准 ---- */
+  var gy = H * 0.815;
+  var baseTop = H * 0.76;
+  var jcx = W * 0.36;
+  var jR = Math.min(W * 0.115, H * 0.24);
+  var domeY = baseTop - H * 0.30;
+  var jTop = domeY - jR;
+  function jarPath(){
+    ctx.beginPath();
+    ctx.moveTo(jcx - jR, baseTop);
+    ctx.lineTo(jcx - jR, domeY);
+    ctx.arc(jcx, domeY, jR, Math.PI, 0);
+    ctx.lineTo(jcx + jR, baseTop);
+    ctx.closePath();
+  }
+
+  /* ---- 地面 ---- */
+  ctx.strokeStyle = "rgba(120,150,190,.35)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W * 0.04, gy); ctx.lineTo(W * 0.96, gy); ctx.stroke();
+
+  /* ---- 左侧标尺：罩内空气 ---- */
+  var gL = W * 0.115, gTop = H * 0.30, gBot = gy - 4, gW = 26;
+  ctx.fillStyle = "rgba(16,24,38,.8)";
+  roundRect(gL - gW / 2, gTop, gW, gBot - gTop, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(140,180,220,.4)"; ctx.lineWidth = 1.5;
+  roundRect(gL - gW / 2, gTop, gW, gBot - gTop, 8); ctx.stroke();
+  var fillH = (gBot - gTop - 6) * density;
+  if(fillH > 2){
+    ctx.fillStyle = "rgba(111,177,232,.85)";
+    roundRect(gL - gW / 2 + 3, gBot - 3 - fillH, gW - 6, fillH, 5); ctx.fill();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#7c8ca4"; ctx.font = "600 17px sans-serif";
+  ctx.fillText("100", gL, gTop + 18);
+  ctx.fillText("0", gL, gBot - 6);
+  ctx.font = "800 22px sans-serif"; ctx.fillStyle = "#6fb1e8";
+  ctx.fillText(Math.round(state.air) + "%", gL, gTop - 12);
+  ctx.font = "700 19px sans-serif"; ctx.fillStyle = "#cfe0f4";
+  ctx.fillText("罩内空气", gL, gy + 28);
+
+  /* ---- 右侧强弱计：音乐 ---- */
+  var gR = W * 0.885, segs = 6, segH = (gBot - gTop) / segs;
+  for(var s = 0; s < segs; s++){
+    var lit = musicOn && (segs - s) <= Math.ceil(loud * segs - 0.0001);
+    ctx.fillStyle = lit ? "#f0a83c" : "rgba(90,110,140,.22)";
+    roundRect(gR - 14, gTop + s * segH + 3, 28, segH - 6, 4); ctx.fill();
+  }
+  ctx.font = "700 19px sans-serif"; ctx.fillStyle = "#cfe0f4";
+  ctx.fillText("音乐", gR, gy + 28);
+  ctx.font = "600 17px sans-serif"; ctx.fillStyle = musicOn ? "#f0a83c" : "#7c8ca4";
+  ctx.fillText(musicOn ? "强弱" : "暂停", gR, gTop - 12);
+
+  /* ---- 底座 + 密封圈 ---- */
+  ctx.fillStyle = "rgba(110,130,160,.35)";
+  roundRect(jcx - jR - 34, baseTop, jR * 2 + 68, gy - baseTop, 8); ctx.fill();
+  ctx.fillStyle = "rgba(40,50,66,.9)";
+  roundRect(jcx - jR - 6, baseTop - 5, jR * 2 + 12, 10, 5); ctx.fill();
+
+  /* ---- 玻璃罩（体） ---- */
+  jarPath();
+  ctx.fillStyle = "rgba(150,200,240,.07)"; ctx.fill();
+
+  /* ---- 罩内空气粒子 ---- */
+  ctx.save(); jarPath(); ctx.clip();
+  var alive = Math.round(state.particles.length * density);
+  var kk = 1 - (1 - density) * 0.55;
+  ctx.fillStyle = "rgba(190,220,250,.9)";
+  for(var i = 0; i < alive; i++){
+    var p = state.particles[i];
+    var edge = Math.min(i + 1, alive - i) / 5; if(edge > 1) edge = 1;
+    p.ph += state.pumping ? 0.05 : 0.02;
+    var hy = (baseTop - 10) - p.fy * ((baseTop - 10) - (jTop + 10));
+    var hw = (hy < domeY)
+      ? Math.sqrt(Math.max(0, (jR - 10) * (jR - 10) - (domeY - hy) * (domeY - hy)))
+      : (jR - 10);
+    var hx = jcx + p.fx * hw;
+    var px = jcx + (hx - jcx) * kk + Math.sin(p.ph * 1.7 + p.fx * 9) * 3.5;
+    var py = (jTop + 2) + (hy - (jTop + 2)) * kk + Math.cos(p.ph + p.fy * 7) * 3.5;
+    ctx.globalAlpha = 0.85 * edge;
+    ctx.beginPath(); ctx.arc(px, py, 2.4, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  /* ---- 罩内小音箱（持续播放音乐；喇叭圈随节拍微振动） ---- */
+  var spkW = jR * 0.98, spkH = jR * 0.78;
+  var spkX = jcx - spkW / 2, spkY = baseTop - 14 - spkH;
+  var beat = musicOn ? 1 + 0.035 * Math.max(0, Math.sin(t / 500 * Math.PI * 2)) : 1;
+  ctx.fillStyle = "#3a4658";
+  roundRect(spkX, spkY, spkW, spkH, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(140,180,220,.5)"; ctx.lineWidth = 2;
+  roundRect(spkX, spkY, spkW, spkH, 7); ctx.stroke();
+  /* 大喇叭 */
+  var bigC = { x: jcx - spkW * 0.18, y: spkY + spkH * 0.52 };
+  var bigR = spkH * 0.30 * beat;
+  ctx.fillStyle = "#1a2230";
+  ctx.beginPath(); ctx.arc(bigC.x, bigC.y, bigR, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#8898ac"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(bigC.x, bigC.y, bigR, 0, 7); ctx.stroke();
+  ctx.strokeStyle = "rgba(160,190,220,.6)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(bigC.x, bigC.y, bigR * 0.55, 0, 7); ctx.stroke();
+  ctx.fillStyle = "#8898ac";
+  ctx.beginPath(); ctx.arc(bigC.x, bigC.y, bigR * 0.16, 0, 7); ctx.fill();
+  /* 小喇叭 */
+  var smC = { x: jcx + spkW * 0.24, y: spkY + spkH * 0.38 };
+  var smR = spkH * 0.14 * beat;
+  ctx.fillStyle = "#1a2230";
+  ctx.beginPath(); ctx.arc(smC.x, smC.y, smR, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#8898ac"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(smC.x, smC.y, smR, 0, 7); ctx.stroke();
+  /* 指示灯（播放时呼吸闪烁） */
+  var led = musicOn ? 0.5 + 0.5 * Math.sin(t / 240) : 0.1;
+  ctx.fillStyle = "rgba(120,230,140," + (0.35 + 0.6 * led).toFixed(2) + ")";
+  ctx.beginPath(); ctx.arc(spkX + spkW - 10, spkY + 9, 3.5, 0, 7); ctx.fill();
+
+  /* ---- 音符从音箱顶部飘出（透明度∝音乐强弱；真空时完全消失） ---- */
+  ctx.save(); jarPath(); ctx.clip();
+  if(musicOn && loud > 0.03){
+    var notes = ["♪", "♫", "♪"];
+    for(var n = 0; n < 3; n++){
+      var sN = ((t * 0.00028) + n / 3) % 1;
+      var nx2 = jcx + Math.sin(sN * 6 + n * 2.1) * jR * 0.30;
+      var ny2 = (spkY - 8) - sN * (spkY - jTop - 26);
+      var aN = 0.85 * loud * Math.min(1, sN * 4) * (1 - sN * 0.75);
+      ctx.font = "700 " + (17 + n * 3) + "px sans-serif";
+      ctx.fillStyle = "rgba(240,190,110," + aN.toFixed(2) + ")";
+      ctx.fillText(notes[n], nx2, ny2);
+    }
+  }
+  ctx.restore();
+
+  /* ---- 玻璃罩（描边 + 高光） ---- */
+  jarPath();
+  ctx.strokeStyle = "rgba(170,215,245,.65)"; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(jcx, domeY, jR * 0.72, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+
+  /* ---- 罩顶阀口 ---- */
+  ctx.fillStyle = "#8fa8c8";
+  roundRect(jcx - 7, jTop - 16, 14, 18, 3); ctx.fill();
+  ctx.fillStyle = "#6b819c";
+  roundRect(jcx - 11, jTop - 24, 22, 9, 3); ctx.fill();
+
+  /* ---- 抽气机（右侧） ---- */
+  var pw = Math.max(128, W * 0.12), phh = H * 0.17;
+  var px3 = W * 0.665, pb = gy, pt = pb - phh;
+  var vib = state.pumping ? Math.sin(t / 26) * 1.4 : 0;
+  ctx.fillStyle = "#37455c";
+  roundRect(px3 - pw / 2 + vib, pt + vib * 0.5, pw, phh, 10); ctx.fill();
+  ctx.strokeStyle = "rgba(140,180,220,.35)"; ctx.lineWidth = 1.5;
+  roundRect(px3 - pw / 2 + vib, pt + vib * 0.5, pw, phh, 10); ctx.stroke();
+  var fcx = px3 - pw * 0.22, fcy = pt + phh * 0.45;
+  ctx.fillStyle = "#242f42";
+  ctx.beginPath(); ctx.arc(fcx, fcy, phh * 0.30, 0, 7); ctx.fill();
+  var fanA = state.pumping ? t / 55 : 0;
+  ctx.strokeStyle = "#9fb3cc"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  for(var b = 0; b < 3; b++){
+    var a2 = fanA + b * (Math.PI * 2 / 3);
+    ctx.beginPath(); ctx.moveTo(fcx, fcy);
+    ctx.lineTo(fcx + Math.cos(a2) * phh * 0.21, fcy + Math.sin(a2) * phh * 0.21);
+    ctx.stroke();
+  }
+  var gcx = px3 + pw * 0.20, gcy = pt + phh * 0.45, gr = phh * 0.34;
+  ctx.fillStyle = "#1a2230";
+  ctx.beginPath(); ctx.arc(gcx, gcy, gr, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(170,215,245,.5)"; ctx.lineWidth = 2; ctx.stroke();
+  var na = -Math.PI * (0.75 - density * 0.5);
+  ctx.strokeStyle = "#f0a83c"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(gcx, gcy);
+  ctx.lineTo(gcx + Math.cos(na) * gr * 0.78, gcy + Math.sin(na) * gr * 0.78);
+  ctx.stroke();
+  ctx.font = "700 19px sans-serif"; ctx.fillStyle = "#cfe0f4"; ctx.textAlign = "center";
+  ctx.fillText("抽气机", px3, gy + 28);
+
+  /* ---- 抽气管 ---- */
+  var hx0 = jcx, hy0 = jTop - 26;
+  var hx1 = jcx + (px3 - jcx) * 0.35, hy1 = Math.max(12, jTop - 72);
+  var hx2 = px3 - pw * 0.25, hy2 = pt - 46;
+  var hx3 = px3, hy3 = pt + 4;
+  ctx.strokeStyle = "#8fa8c8"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(hx0, hy0);
+  ctx.bezierCurveTo(hx1, hy1, hx2, hy2, hx3, hy3);
+  ctx.stroke();
+  if(state.pumping){
+    for(var d = 0; d < 3; d++){
+      var s2 = ((t * 0.0009) + d / 3) % 1, u = 1 - s2;
+      var dx = u*u*u*hx0 + 3*u*u*s2*hx1 + 3*u*s2*s2*hx2 + s2*s2*s2*hx3;
+      var dy = u*u*u*hy0 + 3*u*u*s2*hy1 + 3*u*s2*s2*hy2 + s2*s2*s2*hy3;
+      ctx.fillStyle = "rgba(220,240,255,.8)";
+      ctx.beginPath(); ctx.arc(dx, dy, 2.6, 0, 7); ctx.fill();
+    }
+  }
+  if(state.valveOpen){
+    for(var d2 = 0; d2 < 3; d2++){
+      var s3 = ((t * 0.0011) + d2 / 3) % 1;
+      ctx.fillStyle = "rgba(190,220,250," + (0.7 * (1 - s3)).toFixed(2) + ")";
+      ctx.beginPath();
+      ctx.arc(jcx + Math.sin(s3 * 9 + d2 * 2) * 10, jTop + 4 + s3 * 60, 2.6, 0, 7);
+      ctx.fill();
+    }
+  }
+
+  /* ---- 真空状态牌 ---- */
+  if(state.air <= 5){
+    ctx.fillStyle = "rgba(150,80,60,.22)";
+    roundRect(jcx - 92, jTop + 26, 184, 34, 17); ctx.fill();
+    ctx.strokeStyle = "rgba(255,150,120,.5)"; ctx.lineWidth = 1.5;
+    roundRect(jcx - 92, jTop + 26, 184, 34, 17); ctx.stroke();
+    ctx.fillStyle = "#ffb9a5"; ctx.font = "700 19px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("空气几乎没有了", jcx, jTop + 49);
+  }
+
+  /* ---- 底部现象提示 ---- */
+  var cap;
+  if(state.valveOpen) cap = "放气回空气：音乐声又逐渐响起来了";
+  else if(state.pumping){
+    if(state.air > 60) cap = "抽气中：空气变稀薄，音乐声开始变小";
+    else if(state.air > 25) cap = "空气越来越稀薄，音乐声越来越小";
+    else if(state.air > 5) cap = "空气很稀薄，音乐声小得几乎听不见";
+    else cap = "空气几乎抽净：听不到音乐声了，但音箱还在播放";
+  }
+  else if(state.air >= 99.5) cap = "罩内充满空气：音箱的音乐声正常";
+  else if(state.air > 60) cap = "已停止抽气：罩内空气保持不变，音乐声几乎不变";
+  else if(state.air > 5) cap = "已停止抽气：罩内空气保持不变，音乐声仍然很小";
+  else cap = "没有空气：音箱仍在播放音乐，却听不到声音";
+  ctx.font = "600 19px sans-serif"; ctx.textAlign = "center";
+  if(state.valveOpen || state.pumping) ctx.fillStyle = "#ffd28a";
+  else if(state.air <= 5) ctx.fillStyle = "#ffb9a5";
+  else ctx.fillStyle = "#8fa8c8";
+  ctx.fillText(cap, W * 0.5, H * 0.965);
+  ctx.textAlign = "start";
+  updateReadout();
+}
+
+/* ---------- 主循环 ---------- */
+var lastFrame = null;
+function loop(){
+  var t = now();
+  var dt = lastFrame === null ? 0 : Math.min(0.05, (t - lastFrame) / 1000);
+  lastFrame = t;
+  if(state.tab === "vacuum"){
+    /* 音乐音量随罩内空气密度平滑联动（密度^1.5） */
+    if(musicGainNode){
+      var target = musicOn ? 0.85 * Math.pow(state.air / 100, 1.5) : 0;
+      musicGainNode.gain.value += (target - musicGainNode.gain.value) * Math.min(1, dt * 8);
+    }
+    if(state.pumping && state.air > 0){
+      state.air = Math.max(0, state.air - 12 * dt);
+      if(state.air <= 5 && !state.vacDone){
+        state.vacDone = true;
+        revealPending("vacuum");
+      }
+    } else if(state.valveOpen && state.air < 100){
+      state.air = Math.min(100, state.air + 22 * dt);
+      if(state.vacDone && !state.vacRecovered && state.air >= 60){
+        state.vacRecovered = true;
+        chime();
+        showToast("空气回来了，音乐声也恢复了——声音需要介质传播");
+      }
+      if(state.air >= 100){ state.valveOpen = false; stopHiss(); buildControls(); }
+    }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 顶部按钮 ---------- */
+$("btnSound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 声音开" : "🔇 声音关";
+  if(!soundOn){
+    stopPumpSound(); stopHiss(); stopMusic();
+  } else {
+    if(state.tab === "vacuum"){
+      if(state.pumping) startPumpSound();
+      if(state.valveOpen) startHiss();
+      if(musicOn) startMusic();
+    }
+  }
+});
+$("btnReset").addEventListener("click", resetAll);
+$("btnPrinciple").addEventListener("click", function(){ $("modalMask").classList.add("show"); });
+$("modalClose").addEventListener("click", function(){ $("modalMask").classList.remove("show"); });
+$("modalMask").addEventListener("click", function(e){ if(e.target === this) this.classList.remove("show"); });
+
+/* ---------- 罩内音箱音乐开关（舞台左上角，仅真空罩台显示） ---------- */
+$("bellBtn").addEventListener("click", function(){
+  musicOn = !musicOn;
+  updateBellBtn();
+  if(musicOn && state.tab === "vacuum" && soundOn) startMusic();
+  if(!musicOn) stopMusic();
+  updateReadout();
+});
+function updateBellBtn(){
+  var b = $("bellBtn"); if(!b) return;
+  b.textContent = musicOn ? "🎵 播放音乐" : "🔇 音乐暂停";
+  b.classList.toggle("off", !musicOn);
+}
+function updateMusicBtnVis(){
+  $("bellBtn").style.display = state.tab === "vacuum" ? "block" : "none";
+}
+
+/* ---------- 实验区全屏 ----------
+ * 修复：不再把控制按钮移出 #left-main（原生全屏只渲染全屏元素内部，
+ * 挂到 document.body 的浮层会整体不可见）。#controls 本就在 #left-main
+ * 内部，原生全屏 / CSS 兜底两种模式下都始终可见、可交互。
+ * 退出途径：再点一次按钮（标签变"退出全屏"）或按 Esc。 */
+function fsEl(){ return document.fullscreenElement || document.webkitFullscreenElement; }
+function updateFsBtn(){
+  var b = $("fsBtn");
+  if(b) b.textContent = document.body.classList.contains("fs-active") ? "⤡ 退出全屏" : "⛶ 实验区全屏";
+}
+$("fsBtn").addEventListener("click", function(){
+  if(fsEl()){                                    // 原生全屏中 → 退出
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    return;
+  }
+  if(document.body.classList.contains("fs-active")){  // CSS 兜底全屏中 → 退出
+    document.body.classList.remove("fs-active");
+    updateFsBtn();
+    return;
+  }
+  document.body.classList.add("fs-active");      // 进入（两种模式统一加：内边距 + 底色）
+  updateFsBtn();
+  var el = $("left-main");
+  var req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(req){
+    try{
+      var p = req.call(el);
+      if(p && p.catch) p.catch(function(){ /* 原生失败：CSS 兜底已生效，无需处理 */ });
+    }catch(err){ /* 同上 */ }
+  }
+});
+["fullscreenchange", "webkitfullscreenchange"].forEach(function(ev){
+  document.addEventListener(ev, function(){
+    if(!fsEl()){
+      document.body.classList.remove("fs-active");
+      updateFsBtn();
+    }
+  });
+});
+/* ---------- 记录表全屏 ---------- */
+$("recFs").addEventListener("click", function(){
+  $("recPanel").classList.add("panel-fullscreen");
+  document.body.classList.add("panel-fs");
+});
+$("panelExit").addEventListener("click", function(){
+  $("recPanel").classList.remove("panel-fullscreen");
+  document.body.classList.remove("panel-fs");
+});
+
+/* ---------- 开物AI科学版权 ----------
+ * 单击标题 → 顶栏空档处浮现版权条，3.5 秒后自动淡出；
+ * 双击标题（250ms 内两次）→ 收起版权条并新标签页访问官网；
+ * 点页面其它位置 → 立即淡出。
+ * 位置：不写死像素，按「副标题右边缘」到「第一个按钮左边缘」的空隙居中，
+ *       窗口缩放时重算，任何分辨率都不会压到标题或右侧按钮。 */
+var crBar = document.getElementById("kaiming-copyright");
+var crTitle = document.getElementById("main-title");
+var crTimer = null;
+var crLastClick = 0;
+
+function crLayout(){
+  if(!crBar) return;
+  var tb = document.getElementById("topbar");
+  var sub = tb.querySelector(".sub");
+  var first = tb.querySelector(".tbtn");
+  if(!sub || !first) return;
+  var r = tb.getBoundingClientRect();
+  var a = sub.getBoundingClientRect().right - r.left;   // 空档左边界
+  var b = first.getBoundingClientRect().left - r.left;  // 空档右边界
+  var mid = a + Math.max(b - a, 0) / 2;
+  var half = crBar.offsetWidth / 2;
+  var lo = a + 10 + half, hi = b - 10 - half;                 // 期望：完全落在空档内、两侧留 10px
+  if(lo <= hi) mid = Math.min(Math.max(mid, lo), hi);         // 空档够宽 → 卡在空档内
+  else mid = Math.min(Math.max(mid, half + 6), r.width - half - 6);  // 空档太窄 → 只管不越出顶栏
+  crBar.style.left = mid + "px";
+}
+function crShow(){
+  crLayout();
+  crBar.style.opacity = "1";
+  clearTimeout(crTimer);
+  crTimer = setTimeout(crHide, 3500);
+}
+function crHide(){
+  clearTimeout(crTimer);
+  crBar.style.opacity = "0";
+}
+crTitle.addEventListener("click", function(e){
+  e.stopPropagation();
+  var now = Date.now();
+  if(now - crLastClick < 250){          // 第二次点击 → 判定为双击
+    crLastClick = 0;
+    crHide();
+    window.open("https://www.kaiwuaiscience.com", "_blank");
+    return;
+  }
+  crLastClick = now;
+  crShow();
+});
+document.addEventListener("click", function(e){
+  if(e.target === crTitle || crTitle.contains(e.target)) return;
+  crHide();
+});
+window.addEventListener("resize", crLayout);
+crLayout();
+
+/* ---------- 启动 ---------- */
+fitCanvas();
+buildControls();
+renderRec();
+buildPractice();
+updateBellBtn();
+updateMusicBtnVis();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

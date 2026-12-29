@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>光从哪里来 - 互动挑战</title>
+<style>
+/* ============================================================
+   光从哪里来（四年级上册 第四单元 1）· E5 配对归类引擎
+   骨架与设计语言复用《寻访动物的家》：
+     顶部彩条 + 大标题 + 分类舞台 + 进度条与按钮条 + 庆祝撒花 + 科学原理面板
+     字号全部用 clamp(最小, vh, 最大) 随屏幕高度自适应（大屏白板友好）
+   玩法照成品：单人分类 / 🎲随机打乱 / 🏆双人匹配 / ⚔️对决挑战 / ✅一键完善
+   配色按"光"主题重做：暖阳黄 + 天空蓝 + 草绿，浅色渐变背景
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:root{
+  --sun:#FFB300; --sun-l:#FFD54F; --sun-2:#FFF8E1;
+  --orange:#FF9800; --orange-d:#E65100;
+  --sky:#29B6F6; --sky-d:#0277BD; --sky-2:#E1F5FE;
+  --green:#4CAF50; --green-d:#1B5E20; --green-2:#E8F5E9;
+  --purple:#9C27B0; --red:#E53935;
+  --ink:#3E2723; --ink2:#5D4037; --gray:#78909C;
+  --success:#2ECC71; --error:#E74C3C;
+  --shadow-card:0 4px 12px rgba(0,0,0,.12);
+  --shadow-hover:0 8px 24px rgba(0,0,0,.2);
+  --radius-card:16px;
+}
+html,body{width:100vw;height:100vh;overflow:hidden;
+  font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+  background:linear-gradient(170deg,#FFF8E1 0%,#FFFDE7 30%,#E8F5FE 66%,#E0F7FA 100%);
+  display:flex;flex-direction:column;align-items:center;position:relative}
+.top-decor{position:absolute;top:0;left:0;right:0;height:.9vh;
+  background:linear-gradient(90deg,#FFD54F,#FF9800,#29B6F6,#4CAF50,#FFD54F);z-index:10}
+
+/* ===== 标题 ===== */
+.header{width:100%;text-align:center;padding:.7vh 0 .2vh;flex-shrink:0;z-index:5}
+.header h1{font-size:clamp(30px,5.4vh,66px);font-weight:900;color:var(--ink);letter-spacing:5px;
+  text-shadow:2px 2px 0 #FFE082,4px 4px 0 rgba(0,0,0,.08);display:inline-block}
+
+/* ===== 主体 ===== */
+.wrap{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+  padding:0 2vw .6vh;gap:.9vh}
+
+/* ===== 卡片池 ===== */
+.pool{width:96vw;flex-shrink:0;display:flex;flex-wrap:wrap;gap:.7vw;align-items:center;
+  justify-content:center;padding:1vh .8vw;background:rgba(255,255,255,.6);border-radius:var(--radius-card);
+  box-shadow:0 2px 10px rgba(0,0,0,.06);transition:.2s}
+.pool:empty{display:none}
+
+/* ===== 卡片 ===== */
+.pcard{width:clamp(92px,13vh,168px);height:clamp(96px,14vh,176px);flex:none;background:#fff;
+  border:3px solid #E0E0E0;border-radius:var(--radius-card);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:.3vh;box-shadow:var(--shadow-card);
+  cursor:pointer;transition:all .25s;touch-action:none;position:relative}
+.pcard svg{width:clamp(46px,7.6vh,96px);height:clamp(46px,7.6vh,96px);display:block;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.14))}
+/* 卡片文字字号：取「基础字号」和「按字数自动缩到卡片宽度以内」两者较小值，
+   --k 由 JS 按名称宽度写入（.88 ÷ 名称视觉字数），避免「打开的手电筒」这类长名称撑破卡片 */
+.pcard span{font-size:min(clamp(16px,2.45vh,28px),calc(13vh * var(--k,.23)));
+  font-weight:800;color:#37474F;white-space:nowrap}
+.pcard:hover{box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+.pcard.selected{border-color:#FFD700;background:#FFFDE7;
+  box-shadow:0 0 0 4px rgba(255,215,0,.45),0 8px 24px rgba(0,0,0,.18);transform:scale(1.04);z-index:10}
+.pcard.error-shake{animation:cardShake .5s;border-color:var(--error);background:#FFEBEE}
+.pcard.dragging{opacity:.4}
+@keyframes cardShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}
+  30%{transform:translateX(8px)}45%{transform:translateX(-5px)}60%{transform:translateX(5px)}
+  75%{transform:translateX(-2px)}}
+
+/* ===== 两个筐 ===== */
+.bins{width:96vw;flex:1;min-height:0;display:flex;gap:1vw}
+.bin{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:20px;
+  background:rgba(255,255,255,.52);border:3px dashed #BDBDBD;transition:.2s;overflow:hidden}
+.bin-h{flex-shrink:0;text-align:center;padding:.9vh .4vw;font-size:clamp(18px,3vh,36px);
+  font-weight:900;letter-spacing:2px;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.18)}
+.bin-a .bin-h{background:linear-gradient(135deg,#FFB300,#FF9800)}
+.bin-b .bin-h{background:linear-gradient(135deg,#546E7A,#78909C)}
+.bin.a-natural .bin-h{background:linear-gradient(135deg,#4CAF50,#2E7D32)}
+.bin.a-natural{border-color:rgba(76,175,80,.6)}
+.bin.b-man .bin-h{background:linear-gradient(135deg,#29B6F6,#0277BD)}
+.bin.b-man{border-color:rgba(41,182,246,.6)}
+.bin-body{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;
+  justify-content:center;gap:.6vw;padding:1vh .6vw;overflow:hidden}
+.bin.hot{border-color:#FFD700;border-style:solid;background:#FFFDE7;
+  box-shadow:0 0 0 4px rgba(255,215,0,.35);transform:scale(1.01)}
+.bin-body .pcard{width:clamp(80px,11vh,140px);height:clamp(84px,12vh,148px)}
+.bin-body .pcard svg{width:clamp(38px,6.4vh,80px);height:clamp(38px,6.4vh,80px)}
+.bin-body .pcard span{font-size:min(clamp(16px,2.2vh,26px),calc(11vh * var(--k,.23)))}
+
+/* ===== 结论条 ===== */
+.finding{width:96vw;flex-shrink:0;display:flex;flex-direction:column;gap:.6vh}
+.finding .fx{display:none;border-radius:14px;padding:.9vh 1.4vw;font-size:clamp(17px,2.5vh,30px);
+  font-weight:700;line-height:1.45}
+.finding .fx.show{display:block;animation:riseIn .35s}
+@keyframes riseIn{0%{transform:translateY(10px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.finding .fx.def{background:#FFF8E1;border:2px solid #FFE082;color:#8D6E00}
+.finding .fx.def b{color:#E65100}
+.finding .fx.kind{background:#fff;border:2px solid #E0E0E0;color:#37474F}
+.finding .fx.kind b{color:#0277BD}
+.finding .fx.energy{background:#E1F5FE;border:2px solid #B3E5FC;color:#01579B}
+.finding .fx.energy b{color:#0277BD}
+
+/* ===== 底部：进度条 + 按钮条 ===== */
+.footer-bar{width:96vw;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  gap:.5vw;padding:.5vh .2vw;z-index:5}
+.progress-section{display:flex;align-items:center;gap:.6vw;flex:1;min-width:0}
+.progress-text{font-size:clamp(16px,2.4vh,28px);font-weight:800;color:var(--ink2);white-space:nowrap}
+.progress-bar-outer{flex:1;height:1.9vh;min-height:13px;background:#E0E0E0;border-radius:20px;
+  overflow:hidden;box-shadow:inset 0 1px 4px rgba(0,0,0,.1);max-width:13vw}
+.progress-bar-inner{height:100%;width:0;border-radius:20px;transition:width .5s;position:relative;
+  background:linear-gradient(90deg,#FFD54F,#FF9800,#4CAF50)}
+.progress-bar-inner::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
+  animation:shimmer 2s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.btn{font-size:clamp(16px,2.2vh,26px);font-weight:800;padding:.7vh .8vw;min-height:4.8vh;
+  border-radius:30px;border:none;cursor:pointer;letter-spacing:1px;color:#fff;
+  box-shadow:0 4px 14px rgba(0,0,0,.2);transition:all .3s;white-space:nowrap;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;font-family:inherit}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.btn.reset{background:linear-gradient(135deg,#FF6F00,#FF9800)}
+.btn.shuffle{background:linear-gradient(135deg,#00897B,#4CAF50)}
+.btn.duel{background:linear-gradient(135deg,#5E35B1,#7E57C2)}
+.btn.challenge{background:linear-gradient(135deg,#C62828,#E53935);animation:challengeGlow 2s infinite}
+.btn.complete{background:linear-gradient(135deg,#FFD700,#FFA000);color:#3E2723}
+.btn.science{background:linear-gradient(135deg,#00BCD4,#0097A7)}
+.btn.full{background:linear-gradient(135deg,#FFD54F,#FFB300);color:#3E2723}
+@keyframes challengeGlow{0%,100%{box-shadow:0 4px 14px rgba(229,57,53,.5)}
+  50%{box-shadow:0 4px 24px rgba(229,57,53,.85)}}
+
+/* ===== 庆祝（撒花） ===== */
+.celebrate{position:fixed;inset:0;pointer-events:none;z-index:100;display:none;overflow:hidden}
+.celebrate.active{display:block;pointer-events:auto}
+.confetti{position:absolute;font-size:clamp(28px,5vh,60px);animation:confettiFall linear forwards}
+@keyframes confettiFall{0%{transform:translateY(-12vh) rotate(0);opacity:1}
+  100%{transform:translateY(112vh) rotate(720deg);opacity:0}}
+.celebrate-text{position:absolute;top:44%;left:0;right:0;margin:0 auto;
+  transform:translateY(-50%);width:max-content;max-width:96vw;
+  font-size:clamp(30px,6.4vh,74px);font-weight:900;color:#2E7D32;text-align:center;
+  text-shadow:2px 2px 0 #fff,4px 4px 0 #A5D6A7,6px 6px 0 rgba(0,0,0,.1);
+  background:rgba(255,255,255,.92);padding:2vh 3vw;border-radius:24px;
+  animation:celBounce 1.5s infinite}
+@keyframes celBounce{0%,100%{transform:translateY(-50%) scale(1)}
+  25%{transform:translateY(-50%) scale(1.06)}50%{transform:translateY(-50%) scale(.97)}
+  75%{transform:translateY(-50%) scale(1.03)}}
+.celebrate-sub{font-size:clamp(17px,3vh,36px);font-weight:700;color:#5D4037;margin-top:.6vh}
+
+/* ===== 科学原理面板 ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:88;display:none;
+  backdrop-filter:blur(2px)}
+.modal-overlay.show{display:block}
+.knowledge-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(255,255,255,.98);border-radius:20px;padding:2.2vh 2.6vw;
+  box-shadow:0 12px 48px rgba(0,0,0,.25);z-index:90;display:none;text-align:left;
+  width:min(1040px,90vw);max-height:88vh;border:4px solid #FFD54F;overflow:hidden}
+.knowledge-panel.show{display:block;animation:panelIn .4s ease}
+@keyframes panelIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.92)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.knowledge-panel h4{font-size:clamp(19px,2.8vh,32px);color:#E65100;font-weight:900;margin:1.1vh 0 .3vh}
+.knowledge-panel h4:first-child{margin-top:0}
+.knowledge-panel p{font-size:clamp(17px,2.5vh,30px);color:var(--ink);font-weight:600;line-height:1.5}
+.knowledge-panel .highlight{color:#E65100;font-weight:900}
+.knowledge-panel .chain{display:flex;flex-wrap:wrap;align-items:center;gap:.5vw;margin:.7vh 0}
+.knowledge-panel .chain i{font-style:normal;background:#FFF8E1;border:2px solid #FFE082;
+  border-radius:10px;padding:.4vh .9vw;font-size:clamp(17px,2.4vh,28px);font-weight:800;color:#8D6E00}
+.knowledge-panel .chain u{text-decoration:none;color:#B0BEC5;font-weight:900;
+  font-size:clamp(17px,2.4vh,28px)}
+.btn-close-knowledge{margin-top:1.4vh;font-size:clamp(18px,2.7vh,32px);padding:.8vh 2.2vw;
+  border-radius:25px;border:3px solid #FF9800;background:#fff;color:#E65100;cursor:pointer;
+  font-weight:800;letter-spacing:2px;font-family:inherit;display:block;margin-left:auto;
+  margin-right:auto}
+.btn-close-knowledge:hover{background:#FF9800;color:#fff}
+
+/* ===== 双人匹配 ===== */
+.duel-overlay{position:fixed;inset:0;background:rgba(255,248,225,.97);z-index:300;display:none;
+  flex-direction:column;align-items:center;padding:1.6vh 1.4vw}
+.duel-overlay.active{display:flex}
+.duel-header{width:100%;display:flex;align-items:center;justify-content:center;
+  position:relative;margin-bottom:1.4vh;flex-shrink:0}
+.duel-title{font-size:clamp(26px,4.6vh,56px);font-weight:900;color:#5E35B1;letter-spacing:4px;
+  text-shadow:2px 2px 0 #EDE7F6}
+.duel-actions{position:absolute;right:0;display:flex;gap:.6vw}
+.duel-actions .btn{font-size:clamp(16px,2.2vh,26px);padding:.6vh 1vw;min-height:4.6vh}
+.duel-main{display:flex;width:100%;flex:1;min-height:0;gap:1vw}
+.duel-panel{flex:1;min-width:0;background:#fff;border-radius:20px;padding:1vh 1vw;
+  display:flex;flex-direction:column;min-height:0;box-shadow:0 6px 22px rgba(0,0,0,.14);
+  border:4px solid transparent}
+.duel-panel.left{border-color:#4CAF50}
+.duel-panel.right{border-color:#2196F3}
+.duel-panel.win{background:#F1F8E9;animation:panelBounce 1s infinite}
+@keyframes panelBounce{0%,100%{transform:scale(1)}50%{transform:scale(1.012)}}
+.duel-panel-head{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  gap:.6vw;margin-bottom:.8vh}
+.duel-team{font-size:clamp(18px,2.9vh,34px);font-weight:900;letter-spacing:1px}
+.duel-panel.left .duel-team{color:#2E7D32}
+.duel-panel.right .duel-team{color:#0277BD}
+.duel-score{font-size:clamp(17px,2.6vh,30px);font-weight:800;color:var(--ink2)}
+.duel-pool{display:flex;flex-wrap:wrap;gap:.5vw;justify-content:center;flex-shrink:0;
+  padding-top:.9vh}
+.duel-bins{flex:1;min-height:0;display:flex;gap:.6vw}
+.duel-bin{flex:1;min-height:0;display:flex;flex-direction:column;border:2.5px dashed #BDBDBD;
+  border-radius:14px;background:#FAFAFA;overflow:hidden;transition:.2s}
+.duel-bin .bh{flex-shrink:0;text-align:center;padding:.5vh .3vw;font-size:clamp(16px,2.3vh,26px);
+  font-weight:800;color:#fff}
+.duel-bin.a .bh{background:linear-gradient(135deg,#FFB300,#FF9800)}
+.duel-bin.b .bh{background:linear-gradient(135deg,#546E7A,#78909C)}
+.duel-bin-body{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;
+  justify-content:center;gap:.4vw;padding:.7vh .5vw;overflow:hidden}
+.duel-bin.hot{border-color:#FFD700;border-style:solid;background:#FFFDE7}
+.duel-panel .pcard{width:clamp(70px,9.6vh,122px);height:clamp(72px,10vh,126px);border-width:2px}
+.duel-panel .pcard svg{width:clamp(32px,5.4vh,68px);height:clamp(32px,5.4vh,68px)}
+.duel-panel .pcard span{font-size:min(clamp(16px,2vh,24px),calc(9.6vh * var(--k,.23)))}
+.duel-panel .duel-bin-body .pcard{width:clamp(62px,8.4vh,104px);height:clamp(64px,8.8vh,110px)}
+.duel-panel .duel-bin-body .pcard svg{width:clamp(28px,4.6vh,58px);height:clamp(28px,4.6vh,58px)}
+.duel-panel .duel-bin-body .pcard span{font-size:min(clamp(16px,1.9vh,22px),calc(8.4vh * var(--k,.23)))}
+.duel-tip{flex-shrink:0;text-align:center;font-size:clamp(16px,2.2vh,26px);font-weight:800;
+  color:#7E57C2;margin-top:.6vh;min-height:3vh}
+
+/* ===== 对决挑战 ===== */
+.challenge-overlay{position:fixed;inset:0;z-index:320;display:none;flex-direction:column;
+  align-items:center;justify-content:center;padding:2vh 2vw;background:rgba(255,248,225,.97)}
+.challenge-overlay.active{display:flex}
+.challenge-title{font-size:clamp(28px,5vh,62px);font-weight:900;color:#C62828;letter-spacing:4px;
+  text-shadow:2px 2px 0 #FFCDD2;margin-bottom:1.4vh}
+.challenge-progress{font-size:clamp(17px,2.5vh,30px);font-weight:800;color:#5D4037;margin-bottom:1vh}
+.challenge-question{font-size:clamp(24px,4.4vh,52px);font-weight:800;color:#2C3E50;line-height:1.4;
+  background:#fff;padding:2vh 2.6vw;border-radius:20px;border:3px solid #FFD54F;
+  box-shadow:0 6px 22px rgba(0,0,0,.12);text-align:center;max-width:92vw;margin-bottom:1.6vh}
+.challenge-scoreboard{display:flex;gap:3vw;margin-bottom:1.6vh}
+.team-score{display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:20px;
+  padding:1vh 2.4vw;font-size:clamp(17px,2.6vh,30px);font-weight:800;color:#2C3E50;min-width:16vw}
+.team-score .score-num{font-size:clamp(30px,5vh,64px);color:#FFA000;font-weight:900}
+.team-left{border:3px solid #4CAF50}
+.team-right{border:3px solid #2196F3}
+.challenge-options{display:flex;gap:2vw;width:100%;max-width:96vw;margin-bottom:1.6vh}
+.team-options{flex:1;display:flex;flex-direction:column;gap:1vh;background:#fff;border-radius:20px;
+  padding:1.2vh 1vw;min-width:0}
+.team-options .team-label{font-size:clamp(18px,2.8vh,32px);font-weight:900;text-align:center}
+.option-btn{width:100%;padding:1.4vh .6vw;font-size:clamp(21px,3.4vh,40px);font-weight:800;
+  min-height:clamp(58px,7.2vh,80px);
+  border-radius:16px;border:3px solid #E0E0E0;background:#FAFAFA;color:#2C3E50;cursor:pointer;
+  transition:all .22s;font-family:inherit}
+.option-btn:hover{background:#fff;transform:translateY(-2px)}
+.option-btn.correct{background:#4CAF50;border-color:#A5D6A7;color:#fff}
+.option-btn.wrong{background:#E53935;border-color:#FFCDD2;color:#fff}
+.option-btn:disabled{opacity:.45;cursor:default;transform:none}
+.challenge-footer{display:flex;gap:1.4vw}
+
+/* ===== 拖拽克隆 ===== */
+.drag-clone{position:fixed;z-index:500;pointer-events:none;border-radius:14px;background:#fff;
+  border:3px solid #FFD700;box-shadow:0 16px 40px rgba(0,0,0,.35);
+  transform:rotate(2deg) scale(1.06);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px}
+.drag-clone svg{width:52px;height:52px}
+.drag-clone span{font-size:18px;font-weight:800;color:#37474F}
+
+/* ===== 开物AI科学版权（单击标题显示 / 双击访问官网） ===== */
+#kaiming-copyright{position:fixed;bottom:2.6vh;left:0;right:0;text-align:center;
+  pointer-events:none;z-index:9999;transition:opacity .5s ease;opacity:0;display:none}
+#kaiming-copyright .inner{display:inline-block;background:rgba(0,0,0,.8);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#eafaf2;
+  padding:.85vh 1.6vw;border-radius:60px;font-size:clamp(15px,2.1vh,26px);
+  font-weight:500;letter-spacing:.6px;border:1px solid rgba(255,245,210,.3);
+  box-shadow:0 8px 22px rgba(0,0,0,.25);font-family:inherit;white-space:nowrap}
+#main-title{cursor:pointer;transition:color .25s ease,text-shadow .25s ease,transform .25s ease}
+#main-title:hover{color:#E65100;
+  text-shadow:0 0 16px rgba(255,179,0,.95),2px 2px 0 #FFE082,4px 4px 0 rgba(0,0,0,.08);
+  transform:scale(1.03)}
+#main-title:active{transform:scale(.99)}
+
+/* ===== 实验区全屏 ===== */
+body.fs-active .wrap{padding:0 1vw .8vh}
+body.fs-active .footer-bar,body.fs-active .pool,body.fs-active .bins,body.fs-active .finding{width:98vw}
+body.fs-pseudo .wrap{position:fixed;inset:0;z-index:9000}
+</style>
+</head>
+<body>
+<div class="top-decor"></div>
+
+<div class="header"><h1 id="main-title" title="单击显示版权 · 双击访问官网">光从哪里来</h1></div>
+
+<div class="wrap" id="fsWrapper">
+  <div class="bins">
+    <div class="bin bin-a" id="binA">
+      <div class="bin-h" id="binATitle">自己能够发光</div>
+      <div class="bin-body" id="binABody"></div>
+    </div>
+    <div class="bin bin-b" id="binB">
+      <div class="bin-h" id="binBTitle">不能自己发光</div>
+      <div class="bin-body" id="binBBody"></div>
+    </div>
+  </div>
+
+  <div class="finding" id="finding">
+    <div class="fx def" id="fxDef"></div>
+    <div class="fx kind" id="fxKind"></div>
+    <div class="fx energy" id="fxEnergy"></div>
+  </div>
+
+  <div class="pool" id="pool"></div>
+
+  <div class="footer-bar">
+    <div class="progress-section">
+      <span class="progress-text" id="progressText">✅ 0/6</span>
+      <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+    </div>
+    <button class="btn shuffle" id="btnShuffle">🎲 随机打乱</button>
+    <button class="btn duel" id="btnDuel">🏆 双人匹配</button>
+    <button class="btn challenge" id="btnChallenge">⚔️ 对决挑战</button>
+    <button class="btn complete" id="btnComplete">✅ 一键完善</button>
+    <button class="btn reset" id="btnReset">🔄 重新开始</button>
+    <button class="btn science" id="btnScience">🔬 科学原理</button>
+    <button class="btn full" id="fsBtn">⛶ 全屏</button>
+  </div>
+
+  <!-- 开物AI科学版权（放在实验区容器内，全屏时也能显示） -->
+  <div id="kaiming-copyright">
+    <div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div>
+  </div>
+</div>
+
+<div class="celebrate" id="celebrate"></div>
+
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="knowledge-panel" id="knowledgePanel">
+  <h4>1. 什么是光源</h4>
+  <p>我们把自己<span class="highlight">能够发光并且正在发光</span>的物体称作<span class="highlight">光源</span>。
+  太阳、点亮的电灯、点燃的篝火、打开的手电筒都能自己发光，是光源；月亮不是光源，它反射的是太阳的光；
+  熄灭的蜡烛没有在发光，也不是光源；点燃的蜡烛正在发光，才是光源。</p>
+  <h4>2. 自然光源和人造光源</h4>
+  <p>太阳、萤火虫是<span class="highlight">自然光源</span>。为了满足生活需要，人们发明了各种各样的<span class="highlight">人造光源</span>，
+  随着科技的发展，人造光源也在不断发展：</p>
+  <div class="chain"><i>火把</i><u>→</u><i>蜡烛</i><u>→</u><i>煤油灯</i><u>→</u><i>白炽灯</i><u>→</u><i>荧光灯</i><u>→</u><i>LED 节能灯</i></div>
+  <h4>3. 光源发光时</h4>
+  <p>光源发光都会<span class="highlight">消耗一定的能量</span>，同时还会<span class="highlight">发热</span>。
+  光是一种能量形式，光源能够把其他形式的能量转化成光能来发光。</p>
+  <h4>4. 用光发出求救信号</h4>
+  <p>光线要足够强，容易被别人看到；光源要能长时间发光，被看到的可能性就更大；光源要能随意开关或者晃动，更能引起别人注意。
+  我们外出时可以随身携带一个强光手电筒。</p>
+  <button class="btn-close-knowledge" id="btnCloseKnowledge">我知道了 👍</button>
+</div>
+
+<div class="duel-overlay" id="duelOverlay">
+  <div class="duel-header">
+    <div class="duel-title">🏆 双人匹配赛 🏆</div>
+    <div class="duel-actions">
+      <button class="btn complete" id="btnDuelComplete">✅ 一键完成</button>
+      <button class="btn reset" id="btnExitDuel">✖ 退出匹配</button>
+    </div>
+  </div>
+  <div class="duel-main">
+    <div class="duel-panel left" id="duelLeft"></div>
+    <div class="duel-panel right" id="duelRight"></div>
+  </div>
+</div>
+
+<div class="challenge-overlay" id="challengeOverlay">
+  <div class="challenge-title">⚔️ 光源知识大对决 ⚔️</div>
+  <div class="challenge-progress" id="challengeProgress">第 1 / 6 题</div>
+  <div class="challenge-question" id="challengeQuestion"></div>
+  <div class="challenge-scoreboard">
+    <div class="team-score team-left"><span>🌿 绿队</span><span class="score-num" id="scoreLeft">0</span></div>
+    <div class="team-score team-right"><span>💧 蓝队</span><span class="score-num" id="scoreRight">0</span></div>
+  </div>
+  <div class="challenge-options">
+    <div class="team-options" id="teamLeftOptions"><span class="team-label" style="color:#2E7D32">🌿 绿队作答</span></div>
+    <div class="team-options" id="teamRightOptions"><span class="team-label" style="color:#0277BD">💧 蓝队作答</span></div>
+  </div>
+  <div class="challenge-footer">
+    <button class="btn reset" id="btnExitChallenge">✖ 退出挑战</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   光从哪里来 —— 找出光源 · 给光源分类
+   教材口径（大象版 4上 P64~P65）：
+     · 结论原话：我们把自己能够发光并且正在发光的物体称作光源。
+     · 分类：自然光源 / 人造光源
+     · 结论原话：光源发光都会消耗一定的能量，同时还会发热。
+     · 光是一种能量形式，光源能够把其他形式的能量转化成光能来发光。
+   ================================================================ */
+const $ = id => document.getElementById(id);
+
+/* ---------------- 物体卡片数据 ---------------- */
+/* 光源定义是「能够自己发光并且正在发光」，所以人造光源的卡片名称
+   一律带上发光状态（点亮的 / 点燃的 / 燃烧的…），
+   与「熄灭的蜡烛」形成对照，让学生按定义判断而不是凭物体名称猜。
+   short 用于结论文案里拼接，避免句子过长。 */
+const ITEMS = [
+  { id:"sun",    name:"太阳",         glow:true,  kind:"natural" },
+  { id:"moon",   name:"月亮",         glow:false },
+  { id:"lamp",   name:"点亮的电灯",   short:"电灯",   glow:true,  kind:"man" },
+  { id:"fire",   name:"点燃的篝火",   short:"篝火",   glow:true,  kind:"man" },
+  { id:"torch",  name:"打开的手电筒", short:"手电筒", glow:true,  kind:"man" },
+  { id:"offCan", name:"熄灭的蜡烛",   short:"熄灭的蜡烛", glow:false },
+  { id:"firefly", name:"萤火虫",      glow:true,  kind:"natural" }
+];
+const MORE = [
+  { id:"candle", name:"点燃的蜡烛",   short:"蜡烛",   glow:true, kind:"man" },
+  { id:"oil",    name:"点亮的煤油灯", short:"煤油灯", glow:true, kind:"man" },
+  { id:"brand",  name:"燃烧的火把",   short:"火把",   glow:true, kind:"man" },
+  { id:"led",    name:"发光的 LED 灯", short:"LED 灯", glow:true, kind:"man" }
+];
+const ALL = ITEMS.concat(MORE);
+const byId = id => ALL.find(o => o.id === id);
+const STEP2_POOL = ["sun","firefly","lamp","fire","torch","candle","oil","brand","led"];
+
+/* ---------------- 图标（全部内联 SVG，无外部图片） ---------------- */
+function icon(id){
+  switch(id){
+    case "sun": return `<circle cx="32" cy="32" r="14" fill="#FFB300"/>
+      <g stroke="#FFB300" stroke-width="5" stroke-linecap="round">
+      <line x1="32" y1="5" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="59"/>
+      <line x1="5" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="59" y2="32"/>
+      <line x1="13" y1="13" x2="19" y2="19"/><line x1="45" y1="45" x2="51" y2="51"/>
+      <line x1="51" y1="13" x2="45" y2="19"/><line x1="19" y1="45" x2="13" y2="51"/></g>`;
+    case "moon": return `<defs><mask id="moonMask">
+        <rect x="0" y="0" width="64" height="64" fill="#fff"/>
+        <circle cx="46" cy="26" r="23" fill="#000"/></mask></defs>
+      <circle cx="29" cy="35" r="23" fill="#B0BEC5" mask="url(#moonMask)"/>`;
+    case "lamp": return `<circle cx="32" cy="30" r="22" fill="#FFF3CF"/>
+      <path d="M32 12a15 15 0 0 1 9 27v5H23v-5a15 15 0 0 1 9-27z" fill="#FFC107"/>
+      <rect x="24" y="46" width="16" height="6" rx="2" fill="#90A4AE"/>
+      <rect x="27" y="54" width="10" height="5" rx="2" fill="#90A4AE"/>`;
+    case "fire": return `<path d="M32 6c9 11 15 17 15 27a15 15 0 0 1-30 0c0-6 3-10 6-14 1 4 3 6 5 7-1-8 1-15 4-20z" fill="#FF7043"/>
+      <path d="M32 27c4.5 5.5 7.5 8.5 7.5 13.5a7.5 7.5 0 0 1-15 0c0-5 4-8.5 7.5-13.5z" fill="#FFB300"/>`;
+    case "torch": return `<path d="M8 26h17v12H8z" fill="#78909C"/>
+      <path d="M25 21l9 4v14l-9 4z" fill="#FFC107"/>
+      <path d="M34 17 L60 8 v48 L34 47z" fill="#FFF3CF" opacity=".95"/>`;
+    case "offCan": return `<rect x="24" y="26" width="16" height="30" rx="3" fill="#E0E0E0"/>
+      <line x1="32" y1="26" x2="32" y2="17" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 13c3-3 5-6 4-9" fill="none" stroke="#CFD8DC" stroke-width="2.4" stroke-linecap="round"/>`;
+    case "firefly": return `<circle cx="34" cy="41" r="20" fill="#CFF54A" opacity=".35"/>
+      <ellipse cx="21" cy="24" rx="11" ry="5.5" fill="#E8F4FF" opacity=".55" transform="rotate(-28 21 24)"/>
+      <ellipse cx="41" cy="24" rx="11" ry="5.5" fill="#E8F4FF" opacity=".55" transform="rotate(28 41 24)"/>
+      <ellipse cx="31" cy="33" rx="7.5" ry="11" fill="#39492F"/>
+      <circle cx="31" cy="20" r="5.5" fill="#2C3B26"/>
+      <circle cx="33" cy="43" r="7.5" fill="#EAFD6B"/>
+      <circle cx="33" cy="43" r="12.5" fill="#DFF54E" opacity=".45"/>`;
+    case "candle": return `<rect x="23" y="32" width="18" height="26" rx="3" fill="#FFF3E0"/>
+      <line x1="32" y1="32" x2="32" y2="26" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="32" cy="20" rx="7" ry="11" fill="#FFB300"/>
+      <ellipse cx="32" cy="23" rx="3.4" ry="5.4" fill="#FFFDE7"/>`;
+    case "oil": return `<path d="M18 56h28v-7H18z" fill="#90A4AE"/>
+      <path d="M23 49c0-9 5-13 9-13s9 4 9 13z" fill="#CFD8DC"/>
+      <path d="M32 12c6 7 9.5 11 9.5 17a9.5 9.5 0 0 1-19 0c0-6 3.5-10 9.5-17z" fill="#FFB300"/>
+      <path d="M32 25c3 3.5 5 5.5 5 8.5a5 5 0 0 1-10 0c0-3 2-5 5-8.5z" fill="#FFFDE7"/>`;
+    case "brand": return `<rect x="29" y="28" width="6" height="30" rx="2" fill="#8D6E63"/>
+      <path d="M32 4c8 9 13 14 13 22a13 13 0 0 1-26 0c0-8 5-13 13-22z" fill="#FF7043"/>
+      <path d="M32 22c4 5 6.5 7.5 6.5 12a6.5 6.5 0 0 1-13 0c0-4.5 2.5-7 6.5-12z" fill="#FFB300"/>`;
+    case "led": return `<path d="M32 10a15 15 0 0 1 9 27v6H23v-6a15 15 0 0 1 9-27z" fill="#E1F5FE" stroke="#4FC3F7" stroke-width="2.5"/>
+      <rect x="24" y="45" width="16" height="6" rx="2" fill="#4FC3F7"/>
+      <rect x="27" y="53" width="10" height="5" rx="2" fill="#4FC3F7"/>
+      <circle cx="32" cy="30" r="5.5" fill="#fff"/>`;
+  }
+  return "";
+}
+/* 名称视觉宽度：汉字按 1 个字宽，字母数字按 0.58，空格按 0.3 */
+function nameWidth(name){
+  let w = 0;
+  for (const ch of name){
+    if (ch === " ") w += 0.3;
+    else if (/[A-Za-z0-9]/.test(ch)) w += 0.58;
+    else w += 1;
+  }
+  return w;
+}
+function cardHTML(o){
+  const w = Math.max(nameWidth(o.name), 1);
+  const k = (0.88 / w).toFixed(3);          /* 让字号自动收到卡片宽度之内 */
+  return `<div class="pcard" data-id="${o.id}" style="--k:${k}">
+    <svg viewBox="0 0 64 64" aria-hidden="true">${icon(o.id)}</svg>
+    <span>${o.name}</span></div>`;
+}
+const displayName = o => o.short || o.name;
+
+/* ---------------- 音效（Web Audio 合成，无外部音频） ---------------- */
+let AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(freq,type,dur,vol,delay){
+  const c = ac(); if(!c) return;
+  const t0 = c.currentTime + (delay||0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(vol||0.13,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+(dur||0.12));
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+(dur||0.12)+0.02);
+}
+const sfx = {
+  click(){ tone(620,"triangle",0.06,0.08); },
+  right(){ [523.25,659.25,784].forEach((f,i)=>tone(f,"sine",0.16,0.12,i*0.09)); },
+  wrong(){ tone(230,"square",0.15,0.07); tone(165,"square",0.18,0.06,0.13); },
+  step(){ [523.25,659.25,783.99].forEach((f,i)=>tone(f,"sine",0.17,0.12,i*0.09)); },
+  win(){ [523.25,659.25,784,1046.5,784,1046.5].forEach((f,i)=>tone(f,"triangle",0.24,0.12,i*0.14)); }
+};
+
+/* ================================================================
+   一、单人分类
+   ================================================================ */
+const S = { step:1, total:ITEMS.length, pool:[], binA:[], binB:[], pick:null, animating:false };
+let drag = null;
+
+function renderPool(){
+  $("pool").innerHTML = S.pool.map(id => cardHTML(byId(id))).join("");
+  paintPick();
+}
+function renderBins(){
+  $("binABody").innerHTML = S.binA.map(id => cardHTML(byId(id))).join("");
+  $("binBBody").innerHTML = S.binB.map(id => cardHTML(byId(id))).join("");
+}
+function renderProgress(){
+  const done = S.binA.length + S.binB.length;
+  $("progressText").textContent = "✅ " + done + "/" + S.total;
+  $("progressBar").style.width = (S.total ? done / S.total * 100 : 0) + "%";
+}
+function paintPick(){
+  document.querySelectorAll(".wrap .pcard").forEach(el=>{
+    el.classList.toggle("selected", el.dataset.id === S.pick);
+  });
+}
+function tryPlace(bin){
+  const id = S.pick; if(!id) return;
+  const o = byId(id);
+  const side = bin === "A" ? "A" : "B";
+  const ok = (S.step === 1) ? ((side === "A") === !!o.glow)
+                            : ((side === "A") === (o.kind === "natural"));
+  if(!ok){
+    const el = document.querySelector('#pool .pcard[data-id="' + id + '"]');
+    if(el){
+      el.classList.add("error-shake");
+      setTimeout(()=>el.classList.remove("error-shake"), 520);
+    }
+    sfx.wrong();
+    return;
+  }
+  S.pool = S.pool.filter(x => x !== id);
+  (side === "A" ? S.binA : S.binB).push(id);
+  S.pick = null;
+  sfx.right();
+  renderPool(); renderBins(); renderProgress();
+  checkStep();
+}
+function checkStep(){
+  if(S.step === 1 && !S.pool.length){
+    $("fxDef").innerHTML = "我们把自己<b>能够发光并且正在发光</b>的物体称作<b>光源</b>。";
+    $("fxDef").classList.add("show");
+    sfx.step();
+    goStep2();
+    return;
+  }
+  if(S.step === 2 && !S.pool.length){
+    const nat = S.binA.map(id => displayName(byId(id))).join("、");
+    const man = S.binB.map(id => displayName(byId(id))).join("、");
+    $("fxKind").innerHTML = "它们都能自己发光，都是光源。其中 <b>自然光源</b>：" + nat
+      + "；<b>人造光源</b>：" + man + "。";
+    $("fxKind").classList.add("show");
+    $("fxEnergy").innerHTML = "光源发光都会<b>消耗一定的能量</b>，同时还会<b>发热</b>。";
+    $("fxEnergy").classList.add("show");
+    sfx.win();
+    triggerCelebration();
+  }
+}
+function goStep2(){
+  setTimeout(()=>{
+    S.step = 2;
+    S.binA = []; S.binB = [];
+    S.pool = STEP2_POOL.slice();
+    S.total = S.pool.length;
+    $("binATitle").textContent = "自然光源";
+    $("binBTitle").textContent = "人造光源";
+    $("binA").className = "bin bin-a a-natural";
+    $("binB").className = "bin bin-b b-man";
+    renderPool(); renderBins(); renderProgress();
+  }, 1100);
+}
+function completeAll(){
+  if(S.animating) return;
+  S.animating = true;
+  const step = ()=>{
+    if(!S.pool.length){ S.animating = false; checkStep(); return; }
+    const id = S.pool[0], o = byId(id);
+    const side = (S.step === 1) ? (o.glow ? "A" : "B") : (o.kind === "natural" ? "A" : "B");
+    S.pool.shift();
+    (side === "A" ? S.binA : S.binB).push(id);
+    renderPool(); renderBins(); renderProgress();
+    tone(700,"sine",0.09,0.09);
+    setTimeout(step, 150);
+  };
+  step();
+}
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function shuffleCards(){ shuffleArr(S.pool); renderPool(); sfx.click(); }
+function resetGame(quiet){
+  S.step = 1;
+  S.pool = shuffleArr(ITEMS.map(o => o.id));
+  S.total = S.pool.length;
+  S.binA = []; S.binB = []; S.pick = null; S.animating = false;
+  $("binATitle").textContent = "自己能够发光";
+  $("binBTitle").textContent = "不能自己发光";
+  $("binA").className = "bin bin-a";
+  $("binB").className = "bin bin-b";
+  ["fxDef","fxKind","fxEnergy"].forEach(id=>{
+    const el = $(id); el.classList.remove("show"); el.innerHTML = "";
+  });
+  const cel = $("celebrate"); cel.classList.remove("active"); cel.innerHTML = "";
+  renderPool(); renderBins(); renderProgress();
+  if(!quiet) sfx.click();
+}
+
+/* ================================================================
+   二、庆祝撒花
+   ================================================================ */
+function triggerCelebration(){
+  const cel = $("celebrate");
+  cel.classList.add("active");
+  cel.innerHTML = '<div class="celebrate-text">🎉 太棒了！全部分类正确！'
+    + '<div class="celebrate-sub">🌟 你找出光源，还把它们分好了类！🌟</div></div>';
+  const marks = ["✨","⭐","☀️","💡","🌟","🎉","🔥","🔆"];
+  for(let i=0;i<36;i++){
+    const s = document.createElement("span");
+    s.className = "confetti";
+    s.textContent = marks[i % marks.length];
+    s.style.left = Math.random()*100 + "vw";
+    s.style.animationDuration = (2.6 + Math.random()*2.2) + "s";
+    s.style.animationDelay = (Math.random()*1.6) + "s";
+    cel.appendChild(s);
+  }
+  setTimeout(()=>cel.classList.remove("active"), 5400);
+}
+
+/* ================================================================
+   三、双人匹配赛
+   ================================================================ */
+const DUEL = { active:false, left:null, right:null };
+function newTeam(){
+  return { pool:shuffleArr(ITEMS.map(o=>o.id)), binA:[], binB:[], pick:null, finished:false, t0:0, time:0 };
+}
+function openDuel(){
+  DUEL.active = true;
+  DUEL.left = newTeam(); DUEL.right = newTeam();
+  $("duelOverlay").classList.add("active");
+  renderDuelTeam("left"); renderDuelTeam("right");
+}
+function closeDuel(){
+  DUEL.active = false; DUEL.left = null; DUEL.right = null;
+  $("duelOverlay").classList.remove("active");
+  $("duelLeft").className = "duel-panel left";
+  $("duelRight").className = "duel-panel right";
+}
+function renderDuelTeam(side){
+  const t = DUEL[side];
+  const box = $(side === "left" ? "duelLeft" : "duelRight");
+  box.querySelectorAll(".duel-pool, .duel-bins, .duel-tip").forEach(n=>n.remove());
+  box.querySelector(".duel-score").textContent = "已分 " + (t.binA.length + t.binB.length) + "/6";
+
+  /* 顺序：两个筐在上、卡片在下 —— 大屏下沿最好点，拖卡片顺手 */
+  const bins = document.createElement("div");
+  bins.className = "duel-bins";
+  bins.innerHTML = '<div class="duel-bin a" data-bin="A"><div class="bh">自己能够发光</div>'
+    + '<div class="duel-bin-body"></div></div>'
+    + '<div class="duel-bin b" data-bin="B"><div class="bh">不能自己发光</div>'
+    + '<div class="duel-bin-body"></div></div>';
+  box.appendChild(bins);
+  bins.querySelector('.duel-bin[data-bin="A"] .duel-bin-body').innerHTML =
+    t.binA.map(id => cardHTML(byId(id))).join("");
+  bins.querySelector('.duel-bin[data-bin="B"] .duel-bin-body').innerHTML =
+    t.binB.map(id => cardHTML(byId(id))).join("");
+
+  const pool = document.createElement("div");
+  pool.className = "duel-pool";
+  pool.innerHTML = t.pool.map(id => cardHTML(byId(id))).join("");
+  box.appendChild(pool);
+
+  pool.querySelectorAll(".pcard").forEach(el=>{
+    if(el.dataset.id === t.pick) el.classList.add("selected");
+    el.addEventListener("click", ()=>{
+      if(t.finished) return;
+      t.pick = el.dataset.id;
+      renderDuelTeam(side);
+      sfx.click();
+    });
+  });
+  bins.querySelectorAll(".duel-bin").forEach(b=>{
+    b.addEventListener("click", ()=>duelPlace(side, b.dataset.bin));
+  });
+
+  const tip = document.createElement("div");
+  tip.className = "duel-tip";
+  tip.textContent = t.finished ? "🎉 完成！用时 " + (t.time/1000).toFixed(1) + " 秒" : "";
+  box.appendChild(tip);
+}
+
+function duelPlace(side, bin){
+  const t = DUEL[side];
+  if(t.finished || !t.pick) return;
+  const o = byId(t.pick);
+  if((bin === "A") !== !!o.glow){ sfx.wrong(); t.pick = null; renderDuelTeam(side); return; }
+  if(!t.t0) t.t0 = Date.now();
+  t.pool = t.pool.filter(x => x !== t.pick);
+  (bin === "A" ? t.binA : t.binB).push(t.pick);
+  t.pick = null;
+  sfx.right();
+  if(!t.pool.length){
+    t.finished = true;
+    t.time = Date.now() - t.t0;
+    const box = $(side === "left" ? "duelLeft" : "duelRight");
+    box.classList.add("win");
+    renderDuelTeam(side);
+    const tipEl = box.querySelector(".duel-tip");
+    if(tipEl) tipEl.textContent = "🏆 率先完成！用时 " + (t.time/1000).toFixed(1) + " 秒";
+    sfx.win();
+    triggerCelebration();
+    return;
+  }
+  renderDuelTeam(side);
+}
+function completeDuelAll(){
+  ["left","right"].forEach(side=>{
+    const t = DUEL[side]; if(!t || t.finished) return;
+    t.pool.forEach(id => { const o = byId(id); (o.glow ? t.binA : t.binB).push(id); });
+    t.pool = [];
+    t.finished = true;
+    renderDuelTeam(side);
+  });
+  $("duelLeft").classList.add("win"); $("duelRight").classList.add("win");
+  sfx.win();
+  triggerCelebration();
+}
+
+/* ================================================================
+   四、对决挑战
+   ================================================================ */
+const QS = [
+  { q:"下面哪个是光源？", o:["月亮","太阳","镜子"], a:1 },
+  { q:"同样是蜡烛，下面哪个是光源？", o:["桌上的蜡烛","点燃的蜡烛","蜡烛的图片"], a:1 },
+  { q:"熄灭的蜡烛是不是光源？", o:["是光源","不是光源","是很弱的光源"], a:1 },
+  { q:"下面哪个是自然光源？", o:["点亮的电灯","点燃的蜡烛","太阳"], a:2 },
+  { q:"人造光源中，出现最早的是？", o:["LED 灯","火把","白炽灯"], a:1 },
+  { q:"下面哪个不能自己发光？", o:["太阳","月亮","点亮的电灯"], a:1 },
+  { q:"光源发光的时候会怎样？", o:["只发光，不发热","消耗能量，同时发热","温度变低"], a:1 }
+];
+const C = { active:false, idx:0, left:0, right:0, locked:false };
+function openChallenge(){
+  C.active = true; C.idx = 0; C.left = 0; C.right = 0; C.locked = false;
+  $("scoreLeft").textContent = "0"; $("scoreRight").textContent = "0";
+  $("challengeOverlay").classList.add("active");
+  showQuestion();
+}
+function closeChallenge(){ C.active = false; $("challengeOverlay").classList.remove("active"); }
+function showQuestion(){
+  const q = QS[C.idx];
+  $("challengeProgress").textContent = "第 " + (C.idx+1) + " / " + QS.length + " 题";
+  $("challengeQuestion").textContent = q.q;
+  [["teamLeftOptions","left"],["teamRightOptions","right"]].forEach(([boxId, team])=>{
+    const box = $(boxId);
+    box.querySelectorAll(".option-btn").forEach(b=>b.remove());
+    q.o.forEach((text, i)=>{
+      const b = document.createElement("button");
+      b.className = "option-btn";
+      b.textContent = "ABC"[i] + ". " + text;
+      b.dataset.team = team; b.dataset.choice = i;
+      b.addEventListener("click", ()=>answer(team, i, b));
+      box.appendChild(b);
+    });
+  });
+  C.locked = false;
+}
+function answer(team, choice, btn){
+  if(C.locked) return;
+  const q = QS[C.idx];
+  if(choice === q.a){
+    C.locked = true;
+    btn.classList.add("correct");
+    if(team === "left"){ C.left++; $("scoreLeft").textContent = C.left; }
+    else { C.right++; $("scoreRight").textContent = C.right; }
+    sfx.right();
+    const otherId = team === "left" ? "teamRightOptions" : "teamLeftOptions";
+    $(otherId).querySelectorAll(".option-btn").forEach(b=>b.disabled = true);
+    setTimeout(()=>{
+      C.idx++;
+      if(C.idx >= QS.length){
+        $("challengeQuestion").textContent = C.left === C.right
+          ? "平局！两队都是 " + C.left + " 分 🎉"
+          : (C.left > C.right ? "🌿 绿队获胜！ " : "💧 蓝队获胜！ ") + C.left + " : " + C.right;
+        $("challengeProgress").textContent = "比赛结束";
+        ["teamLeftOptions","teamRightOptions"].forEach(id=>{
+          $(id).querySelectorAll(".option-btn").forEach(b=>b.remove());
+        });
+        sfx.win();
+        triggerCelebration();
+      }else{
+        showQuestion();
+      }
+    }, 1100);
+  }else{
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    sfx.wrong();
+  }
+}
+
+/* ================================================================
+   五、拖拽 + 点选（主界面）
+   ================================================================ */
+function hitBox(el, x, y){
+  const r = el.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+function bindStage(){
+  const pool = $("pool");
+  pool.addEventListener("pointerdown", e=>{
+    const c = e.target.closest(".pcard"); if(!c) return;
+    e.preventDefault();
+    S.pick = c.dataset.id; paintPick();
+    drag = { id:c.dataset.id, x:e.clientX, y:e.clientY, on:false, clone:null };
+    try{ c.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  pool.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    if(!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10) return;
+    if(!drag.on){
+      drag.on = true;
+      const src = document.querySelector('.wrap .pcard[data-id="' + drag.id + '"]');
+      if(src){
+        const clone = src.cloneNode(true);
+        clone.className = "drag-clone";
+        clone.style.width = src.offsetWidth + "px";
+        clone.style.height = src.offsetHeight + "px";
+        document.body.appendChild(clone);
+        drag.clone = clone;
+        src.classList.add("dragging");
+      }
+    }
+    if(drag.clone){
+      drag.clone.style.left = (e.clientX - drag.clone.offsetWidth/2) + "px";
+      drag.clone.style.top  = (e.clientY - drag.clone.offsetHeight/2) + "px";
+    }
+    $("binA").classList.toggle("hot", hitBox($("binA"), e.clientX, e.clientY));
+    $("binB").classList.toggle("hot", hitBox($("binB"), e.clientX, e.clientY));
+  });
+  const endDrag = e=>{
+    if(!drag) return;
+    const wasOn = drag.on, id = drag.id;
+    if(drag.clone) drag.clone.remove();
+    drag = null;
+    $("binA").classList.remove("hot"); $("binB").classList.remove("hot");
+    const src = document.querySelector('.wrap .pcard[data-id="' + id + '"]');
+    if(src) src.classList.remove("dragging");
+    if(!wasOn) return;
+    if(hitBox($("binA"), e.clientX, e.clientY)) tryPlace("A");
+    else if(hitBox($("binB"), e.clientX, e.clientY)) tryPlace("B");
+  };
+  pool.addEventListener("pointerup", endDrag);
+  pool.addEventListener("pointercancel", ()=>{
+    if(drag && drag.clone) drag.clone.remove();
+    drag = null;
+    $("binA").classList.remove("hot"); $("binB").classList.remove("hot");
+  });
+  ["A","B"].forEach(side=>{
+    $("bin" + side).addEventListener("click", e=>{
+      if(e.target.closest(".pcard")) return;
+      tryPlace(side);
+    });
+  });
+}
+
+/* ================================================================
+   六、实验区全屏
+   ================================================================ */
+const fsWrapper = $("fsWrapper");
+const fsBtn = $("fsBtn");
+let fsState = false, pseudoFs = false;
+function applyStageFs(on){
+  if(on){
+    document.body.classList.add("fs-active");
+    document.body.classList.toggle("fs-pseudo", pseudoFs);
+    fsBtn.textContent = "⤡ 退出全屏";
+  }else{
+    document.body.classList.remove("fs-active","fs-pseudo");
+    fsBtn.textContent = "⛶ 全屏";
+  }
+}
+function enterStageFs(){
+  if(fsState) return;
+  const begin = pseudo=>{
+    if(fsState) return;
+    fsState = true; pseudoFs = pseudo;
+    if(pseudo){ document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden"; }
+    applyStageFs(true);
+  };
+  const req = fsWrapper.requestFullscreen || fsWrapper.webkitRequestFullscreen;
+  if(!req){ begin(true); return; }
+  try{
+    const pr = req.call(fsWrapper);
+    if(pr && typeof pr.then === "function") pr.then(()=>begin(false)).catch(()=>begin(true));
+    else begin(false);
+  }catch(e){ begin(true); }
+}
+function exitStageFs(){
+  if(!fsState) return;
+  const wasPseudo = pseudoFs;
+  fsState = false; pseudoFs = false;
+  if(wasPseudo){
+    document.documentElement.style.overflow = ""; document.body.style.overflow = "";
+    applyStageFs(false);
+  }else{
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit){
+      try{
+        const pr = exit.call(document);
+        if(pr && typeof pr.then === "function") pr.then(()=>applyStageFs(false)).catch(()=>applyStageFs(false));
+        else applyStageFs(false);
+      }catch(e){ applyStageFs(false); }
+    }else applyStageFs(false);
+  }
+}
+function onFsChange(){
+  const el = document.fullscreenElement || document.webkitFullscreenElement;
+  if(el === fsWrapper){ if(!fsState){ fsState = true; pseudoFs = false; applyStageFs(true); } }
+  else if(fsState && !pseudoFs){ fsState = false; applyStageFs(false); }
+}
+document.addEventListener("fullscreenchange", onFsChange);
+document.addEventListener("webkitfullscreenchange", onFsChange);
+
+/* ================================================================
+   六点五、开物AI科学版权
+     · 单击标题 → 底部显示版权标识，3.5 秒后自动淡出
+     · 双击标题 → 新标签页访问官网
+     · 点击页面其它区域 → 立即隐藏
+   ================================================================ */
+const copyrightEl = $("kaiming-copyright");
+const mainTitle = $("main-title");
+let copyrightTimer = null;    /* 自动隐藏倒计时 */
+let titleClickTimer = null;   /* 单击 / 双击判定 */
+
+function showCopyright(){
+  if(copyrightTimer){ clearTimeout(copyrightTimer); copyrightTimer = null; }
+  copyrightEl.style.display = "block";
+  void copyrightEl.offsetWidth;          /* 强制重排，保证淡入生效 */
+  copyrightEl.style.opacity = "1";
+  copyrightTimer = setTimeout(hideCopyright, 3500);
+}
+function hideCopyright(){
+  if(copyrightTimer){ clearTimeout(copyrightTimer); copyrightTimer = null; }
+  if(copyrightEl.style.display === "none") return;
+  copyrightEl.style.opacity = "0";
+  setTimeout(()=>{ if(copyrightEl.style.opacity === "0") copyrightEl.style.display = "none"; }, 500);
+}
+mainTitle.addEventListener("click", e=>{
+  e.stopPropagation();                   /* 阻止冒泡，避免触发“点击其它区域隐藏” */
+  if(titleClickTimer){                   /* 250ms 内第二次点击 = 双击 */
+    clearTimeout(titleClickTimer);
+    titleClickTimer = null;
+    hideCopyright();
+    window.open("https://www.kaiwuaiscience.com", "_blank");
+    return;
+  }
+  titleClickTimer = setTimeout(()=>{
+    titleClickTimer = null;
+    showCopyright();
+  }, 250);
+});
+document.addEventListener("click", e=>{
+  if(copyrightEl.contains(e.target) || mainTitle.contains(e.target)) return;
+  hideCopyright();
+});
+
+/* ================================================================
+   七、初始化
+   ================================================================ */
+function bindDuelPanels(){
+  ["left","right"].forEach(side=>{
+    const box = $(side === "left" ? "duelLeft" : "duelRight");
+    box.classList.add("duel-panel", side);
+    box.innerHTML = '<div class="duel-panel-head">'
+      + '<span class="duel-team">' + (side === "left" ? "🌿 绿队" : "💧 蓝队") + "</span>"
+      + '<span class="duel-score">已分 0/6</span></div>';
+  });
+}
+function closeKnowledge(){
+  $("knowledgePanel").classList.remove("show");
+  $("modalOverlay").classList.remove("show");
+}
+function init(){
+  bindStage();
+  bindDuelPanels();
+  $("btnShuffle").addEventListener("click", shuffleCards);
+  $("btnReset").addEventListener("click", ()=>resetGame());
+  $("btnComplete").addEventListener("click", completeAll);
+  $("btnDuel").addEventListener("click", openDuel);
+  $("btnExitDuel").addEventListener("click", closeDuel);
+  $("btnDuelComplete").addEventListener("click", completeDuelAll);
+  $("btnChallenge").addEventListener("click", openChallenge);
+  $("btnExitChallenge").addEventListener("click", closeChallenge);
+  $("btnScience").addEventListener("click", ()=>{
+    $("knowledgePanel").classList.add("show");
+    $("modalOverlay").classList.add("show");
+  });
+  $("btnCloseKnowledge").addEventListener("click", closeKnowledge);
+  $("modalOverlay").addEventListener("click", closeKnowledge);
+  $("fsBtn").addEventListener("click", ()=>{ fsState ? exitStageFs() : enterStageFs(); });
+  window.addEventListener("keydown", e=>{
+    if(e.key === "Escape" || e.keyCode === 27){
+      if($("knowledgePanel").classList.contains("show")) closeKnowledge();
+      else if(C.active) closeChallenge();
+      else if(DUEL.active) closeDuel();
+      else if(fsState && pseudoFs) exitStageFs();
+    }
+  });
+  resetGame(true);
+}
+init();
+</script>
+</body>
+</html>

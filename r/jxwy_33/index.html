@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光会被挡住吗 · 材料的透光性与影子实验</title>
+<!-- Three.js r128 + OrbitControls（与本套 3D 成品同版本） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#2f7edb;--blue2:#eaf4ff;--orange:#e08a3c;--green:#27a45d;--red:#d94d47;--ink:#243746;--muted:#6f808d;--line:#d8e3ea}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;background:#edf4f8;color:var(--ink)}
+button,input{font:inherit}button{cursor:pointer}
+.app{height:100vh;display:grid;grid-template-columns:58% 42%;gap:12px;padding:12px;background:#edf4f8}
+.left-col{min-width:0;min-height:0;display:grid;grid-template-rows:62px 1fr;gap:10px}
+.left-header{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(40,65,85,.08);display:flex;align-items:center;gap:12px;padding:0 16px}
+.left-header h1{font-size:26px;margin:0;flex:1;font-weight:800;color:var(--ink);letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:700;color:var(--ink);white-space:nowrap}
+.hbtn:hover{border-color:var(--blue);color:var(--blue)}
+.left-main{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(40,65,85,.08);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tabs{display:flex;gap:10px;padding:10px 14px;border-top:1px solid #e7eef3}
+.tab{flex:1;height:52px;border-radius:12px;border:2px solid var(--line);background:#f6f9fb;font-size:19px;font-weight:700;color:var(--muted);white-space:nowrap;padding:0 6px}
+.tab:hover{border-color:#b9cede}
+.tab.active{border-color:var(--orange);background:#fff7ee;color:#a05a1c;box-shadow:0 2px 8px rgba(224,138,60,.25)}
+.stage{position:relative;flex:1;min-height:0;background:linear-gradient(180deg,#101b2b,#1b2a3f)}
+#lab{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.fs-btn{position:absolute;right:16px;bottom:14px;height:44px;padding:0 18px;border-radius:10px;border:1.5px solid rgba(216,227,234,.6);background:rgba(255,255,255,.92);font-size:18px;font-weight:700;box-shadow:0 2px 8px rgba(40,65,85,.12);z-index:3}
+.fs-btn:hover{border-color:var(--blue);color:var(--blue)}
+.controls{border-top:1px solid #e7eef3;padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;align-items:center;background:#fff}
+.ctl-group{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.ctl-group label{font-size:18px;font-weight:700;white-space:nowrap;color:var(--ink)}
+input[type=range]{flex:1;min-width:80px;height:34px;accent-color:var(--orange);cursor:pointer}
+.ctl-val{font-size:22px;font-weight:800;color:var(--blue);min-width:64px;text-align:center;white-space:nowrap}
+/* 记录表交互选项（能透过/不能透过、没有/有） */
+.opts{display:flex;gap:5px;align-items:center;justify-content:center;padding:3px 2px}
+.opt{flex:1;height:44px;min-width:0;border-radius:9px;border:2px solid var(--line);background:#f6f9fb;font-size:17px;font-weight:800;color:var(--ink);padding:0 2px;white-space:nowrap}
+.opt:hover{border-color:var(--blue);color:var(--blue)}
+.opt.right{border-color:var(--green);background:#eafaf0;color:var(--green)}
+.opt.wrong{border-color:var(--red);color:var(--red);animation:shake .4s}
+.opts.done{display:block}
+.opts.done .ans{display:flex;align-items:center;justify-content:center;height:50px;font-size:21px;font-weight:800;color:var(--green)}
+.right-col{min-width:0;min-height:0;display:grid;grid-template-rows:1fr 330px;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(40,65,85,.08);display:flex;flex-direction:column;min-height:0;position:relative}
+.card h2{margin:0;font-size:21px;padding:13px 16px 9px;display:flex;align-items:center;gap:10px;font-weight:800;color:#1f5fa8}
+.card h2 .sp{flex:1}
+.panel-fs{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:#f6f9fb;font-size:18px;flex:none}
+.panel-fs:hover{border-color:var(--blue);color:var(--blue)}
+.table-wrap{flex:1;min-height:0;padding:0 14px 12px}
+.table-wrap table{width:100%;height:100%;border-collapse:collapse}
+.table-wrap th,.table-wrap td{border:1.5px solid #c3d4df;text-align:center;vertical-align:middle}
+.table-wrap th{background:var(--blue2);font-size:19px;padding:6px 4px;line-height:1.35;color:#1f5fa8}
+.table-wrap td{font-size:22px;font-weight:800;color:var(--ink);padding:3px 3px}
+td.flash{animation:flash 1s}
+@keyframes flash{0%{background:#ffe3bb}100%{background:transparent}}
+.concl-body{flex:1;min-height:0;padding:2px 18px 10px;display:flex;flex-direction:column;justify-content:center;gap:9px}
+.concl-main{font-size:22px;font-weight:800;line-height:1.6;color:var(--ink)}
+.slot{display:inline-block;min-width:96px;border-bottom:3px solid var(--blue);text-align:center;color:var(--green);padding:0 6px;line-height:1.3}
+.slot.done{border-bottom-color:var(--green)}
+.slot.hover{background:#eaf4ff;box-shadow:0 0 0 3px rgba(47,126,219,.25)}
+.slot.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.wordbar{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:2px 0}
+.word{height:48px;padding:0 24px;border-radius:12px;border:2px solid var(--line);background:#f6f9fb;font-size:20px;font-weight:800;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.word:hover{border-color:var(--blue);color:var(--blue)}
+.word:disabled{opacity:.4;cursor:default}
+.word.shake{animation:shake .4s}
+.drag-ghost{position:fixed;left:0;top:0;transform:translate(-50%,-50%);z-index:96;pointer-events:none;opacity:.95;box-shadow:0 10px 26px rgba(20,40,70,.35);cursor:grabbing}
+.reflect-btn{align-self:flex-end;height:44px;padding:0 20px;border-radius:10px;border:1.5px solid var(--orange);background:#fff7ee;font-size:19px;font-weight:800;color:#a05a1c}
+.reflect-btn:hover{background:#ffefd8}
+.panel-exit{position:absolute;right:18px;bottom:14px;height:46px;padding:0 20px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;font-weight:700;display:none;z-index:5}
+.toast{position:fixed;right:20px;bottom:20px;background:rgba(30,42,54,.92);color:#fff;font-size:18px;font-weight:700;padding:10px 20px;border-radius:24px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;transform:translateY(8px);z-index:90}
+.toast.show{opacity:1;transform:none}
+.mask{position:fixed;inset:0;background:rgba(18,28,38,.5);display:none;align-items:center;justify-content:center;z-index:95}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:860px;width:88%;max-height:86vh;padding:22px 28px;box-shadow:0 14px 50px rgba(10,25,40,.35);overflow:hidden}
+.modal h3{margin:0 0 12px;font-size:24px;color:#1f5fa8}
+.modal .q{font-size:21px;font-weight:800;line-height:1.55;margin:0 0 12px;color:var(--ink)}
+.modal p{font-size:20px;line-height:1.7;margin:0 0 10px;color:var(--ink)}
+.modal .obs-card{display:flex;gap:10px;align-items:flex-start;background:#fffaf2;border:1.5px solid #ecd9b8;border-radius:12px;padding:9px 14px;font-size:19px;font-weight:700;line-height:1.5;color:#6d4514;margin-top:10px}
+.modal .obs-card .who{font-size:24px;line-height:1.2}
+.modal .sub{font-size:19px;font-weight:800;color:#1f5fa8;margin:12px 0 2px}
+.modal .src{font-size:17px;color:var(--muted);text-align:right;margin:8px 0 0}
+.mfoot{display:flex;justify-content:flex-end;margin-top:14px}
+.primary{height:46px;padding:0 28px;border:none;border-radius:10px;background:var(--blue);color:#fff;font-size:20px;font-weight:700}
+.primary:hover{background:#2768bd}
+.cf{position:fixed;top:-24px;width:12px;height:18px;z-index:94;pointer-events:none;border-radius:2px;animation:cfall 1.9s linear forwards}
+@keyframes cfall{to{transform:translateY(114vh) rotate(720deg);opacity:.65}}
+/* 实验区全屏：控制栏变右下浮动卡片（材料按钮在底部，右移避开卡片） */
+body.fs-active .controls,body.fs-pseudo .controls{position:absolute;right:12px;bottom:12px;width:360px;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;z-index:8;border:1.5px solid var(--line);border-radius:14px;box-shadow:0 6px 22px rgba(30,50,70,.25);background:rgba(255,255,255,.96)}
+body.fs-active .tabs,body.fs-pseudo .tabs{padding-right:378px}
+body.fs-active .fs-btn,body.fs-pseudo .fs-btn{left:14px;right:auto;bottom:auto;top:14px}
+.left-main:fullscreen{border-radius:0}
+body.fs-pseudo .left-main{position:fixed;inset:0;z-index:60;border-radius:0;background:#fff}
+/* 记录表面板全屏 */
+.panel-fullscreen{position:fixed;inset:0;z-index:75;border-radius:0}
+.panel-fullscreen h2{font-size:29px;padding:16px 22px 10px}
+.panel-fullscreen th,.panel-fullscreen td{font-size:26px}
+.panel-fullscreen .opt{height:58px;font-size:24px}
+.panel-fullscreen .opts.done .ans{height:60px;font-size:27px}
+.panel-fullscreen .panel-exit{display:block}
+
+/* ===== 开物AI科学版权（单击标题显示 / 双击访问官网） ===== */
+/* 放在 3D 舞台内（.stage 是 relative），贴左上角：
+   不压任何控件，进入「⛶ 全屏」时也随舞台一起显示 */
+#kaiming-copyright{
+  position:absolute;
+  left:14px;
+  top:12px;
+  z-index:4;
+  pointer-events:none;
+  transition:opacity .5s ease;
+  opacity:0;
+  display:none;
+}
+#kaiming-copyright .inner{
+  display:inline-block;
+  background:rgba(0,0,0,.8);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  color:#eafaf2;
+  padding:7px 18px;
+  border-radius:60px;
+  font-size:clamp(13px,1.6vh,18px);
+  font-weight:600;
+  letter-spacing:.6px;
+  border:1px solid rgba(255,245,210,.3);
+  box-shadow:0 8px 22px rgba(0,0,0,.35);
+  white-space:nowrap;
+  font-family:inherit;
+}
+
+/* 标题：单击显示版权 / 双击访问官网 */
+#main-title{
+  cursor:pointer;
+  transition:color .25s ease,text-shadow .25s ease;
+}
+#main-title:hover{
+  color:var(--blue);
+  text-shadow:0 0 12px rgba(47,126,219,.45);
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左栏：3D 实验区 -->
+  <div class="left-col">
+    <div class="left-header">
+      <h1 id="main-title" title="单击显示版权 · 双击访问官网">光会被挡住吗 · 材料的透光性与影子实验</h1>
+      <button class="hbtn" id="btnPrin">📖 科学原理</button>
+      <button class="hbtn" id="btnReset">↻ 重置</button>
+    </div>
+    <div class="left-main" id="leftMain">
+      <div class="stage" id="stage">
+        <canvas id="lab"></canvas>
+        <!-- 开物AI科学版权（舞台内，全屏时同样可见） -->
+        <div id="kaiming-copyright">
+          <div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div>
+        </div>
+        <button class="fs-btn" id="fsBtn">⛶ 全屏</button>
+      </div>
+      <!-- 遮挡物选择（课本「材料超市」：玻璃片、半透明塑料片、塑料板、纸片、手电筒、纸杯） -->
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-mat="glass">玻璃片</button>
+        <button class="tab" data-mat="frosted">半透明塑料片</button>
+        <button class="tab" data-mat="board">塑料板</button>
+        <button class="tab" data-mat="paper">纸片</button>
+        <button class="tab" data-mat="cup">纸杯</button>
+      </div>
+      <div class="controls">
+        <div class="ctl-group">
+          <label>远近</label>
+          <input type="range" id="slR" min="3" max="10" step="1" value="6">
+          <span class="ctl-val" id="cvR">6</span>
+        </div>
+        <div class="ctl-group">
+          <label>高低</label>
+          <input type="range" id="slPhi" min="-60" max="60" step="2" value="0">
+          <span class="ctl-val" id="cvPhi">0°</span>
+        </div>
+        <div class="ctl-group">
+          <label>左右</label>
+          <input type="range" id="slTheta" min="-60" max="60" step="2" value="0">
+          <span class="ctl-val" id="cvTheta">0°</span>
+        </div>
+        <div class="ctl-group">
+          <label>亮度</label>
+          <input type="range" id="slB" min="20" max="100" step="5" value="80">
+          <span class="ctl-val" id="cvB">80%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 右栏：记录表 + 实验结论 -->
+  <div class="right-col">
+    <div class="card" id="panelTable">
+      <h2>📋 材料透光性记录表<span class="sp"></span><button class="panel-fs" id="panelFs" title="记录表全屏">⛶</button></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th style="width:28%">材料</th><th style="width:36%">光能不能透过</th><th style="width:36%">影子</th></tr>
+          </thead>
+          <tbody id="tbodyMat">
+            <tr><td>玻璃片</td><td><div class="opts" data-mat="glass" data-col="0"><button class="opt">能透过</button><button class="opt">不能透过</button></div></td><td><div class="opts" data-mat="glass" data-col="1"><button class="opt">没有</button><button class="opt">有</button></div></td></tr>
+            <tr><td>半透明塑料片</td><td><div class="opts" data-mat="frosted" data-col="0"><button class="opt">能透过</button><button class="opt">不能透过</button></div></td><td><div class="opts" data-mat="frosted" data-col="1"><button class="opt">没有</button><button class="opt">有</button></div></td></tr>
+            <tr><td>塑料板</td><td><div class="opts" data-mat="board" data-col="0"><button class="opt">能透过</button><button class="opt">不能透过</button></div></td><td><div class="opts" data-mat="board" data-col="1"><button class="opt">没有</button><button class="opt">有</button></div></td></tr>
+            <tr><td>纸片</td><td><div class="opts" data-mat="paper" data-col="0"><button class="opt">能透过</button><button class="opt">不能透过</button></div></td><td><div class="opts" data-mat="paper" data-col="1"><button class="opt">没有</button><button class="opt">有</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <button class="panel-exit" id="panelExit">⤡ 退出全屏</button>
+    </div>
+    <div class="card">
+      <h2>💡 实验结论</h2>
+      <div class="concl-body">
+        <div class="concl-main">不同的材料具有不同的<span class="slot" id="slot1">&nbsp;</span>，可以用于不同的场合。</div>
+        <div class="concl-main">光被物体阻挡时，会在物体后面形成阻挡物的<span class="slot" id="slot2">&nbsp;</span>。</div>
+        <div class="wordbar">
+          <button class="word" data-w="透光性">透光性</button>
+          <button class="word" data-w="影子">影子</button>
+          <button class="word" data-w="颜色">颜色</button>
+          <button class="word" data-w="声音">声音</button>
+        </div>
+        <button class="reflect-btn" id="btnReflect">🤔 反思与评价</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 科学原理 -->
+<div class="mask" id="maskPrin">
+  <div class="modal">
+    <h3>📖 影子是怎样形成的</h3>
+    <p>光被物体阻挡时，会在物体后面形成阻挡物的影子。光如果被阻挡，阻挡物后面的人就看不到光源发出的光了。</p>
+    <div class="sub">影子游戏</div>
+    <p>我们挡住阳光才能形成自己的影子，所以影子会跟着我们跑！手必须放在光源照射方向和屏幕的中间，这样才能在屏幕上看到手的影子！</p>
+    <div class="sub">皮影戏</div>
+    <p>皮影戏，也叫"影戏""灯影戏"或"土影戏"，是用灯光照射兽皮或纸板做成的人物剪影来表演故事的戏剧形式。表演时，艺人在幕后一边操纵人物剪影，一边演唱，并配以音乐，具有浓厚的乡土气息。</p>
+    <div class="src">——课本《光会被挡住吗》</div>
+    <div class="mfoot"><button class="primary" data-close="maskPrin">知道了</button></div>
+  </div>
+</div>
+
+<!-- 反思与评价 -->
+<div class="mask" id="maskReflect">
+  <div class="modal">
+    <h3>🤔 反思与评价</h3>
+    <p class="q">反思我们在探究过程中的发现，说一说影子的成因。想一想，我们用光发送求救信号时要注意些什么?</p>
+    <div class="obs-card"><span class="who">💬</span><span>光如果被阻挡，阻挡物后面的人就看不到光源发出的光了。</span></div>
+    <div class="obs-card"><span class="who">💬</span><span>所以把烽火台建在山头上，可以避免光被物体挡住……</span></div>
+    <div class="obs-card"><span class="who">💬</span><span>用光发求救信号时，可以把光源举高一点……</span></div>
+    <div class="obs-card"><span class="who">💬</span><span>有阻挡物时，我们应该移动光源，避开阻挡物，让光照到可能有人的地方。</span></div>
+    <div class="src">——课本「反思与评价」栏目</div>
+    <div class="mfoot"><button class="primary" data-close="maskReflect">知道了</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= 工具 ================= */
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* ================= 音效（Web Audio 合成，零外部音频） ================= */
+let AC=null;
+function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(freq,dur,type,gain,delay){
+  const ac=ensureAudio();if(!ac)return;
+  const t=ac.currentTime+(delay||0);
+  const o=ac.createOscillator(),gn=ac.createGain();
+  o.type=type||'sine';o.frequency.value=freq;
+  gn.gain.setValueAtTime(0.0001,t);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.001,gain||0.18),t+0.012);
+  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gn);gn.connect(ac.destination);o.start(t);o.stop(t+dur+0.05);
+}
+const sfx={
+  click(){tone(620,0.07,'triangle',0.12)},
+  rec(){tone(880,0.16,'sine',0.16);tone(1320,0.14,'sine',0.10,0.09)},
+  ok(){tone(660,0.12,'sine',0.16);tone(880,0.16,'sine',0.16,0.10)},
+  err(){tone(220,0.16,'square',0.10)},
+  win(){[523,659,784,1047].forEach((f,i)=>tone(f,0.22,'sine',0.16,i*0.12))}
+};
+
+/* ================= Three.js 场景 ================= */
+const CENTER=new THREE.Vector3(0,10,0);   /* 遮挡物中心 */
+const SCREEN_Z=-10;                        /* 投影屏平面 */
+const stage=$('stage'),canvas=$('lab');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x16233a);
+scene.fog=new THREE.Fog(0x16233a,40,110);
+
+const camera=new THREE.PerspectiveCamera(45,1,0.1,500);
+const defaultCamPos=new THREE.Vector3(24,17,26);
+camera.position.copy(defaultCamPos);
+
+const renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,9,-5);
+controls.enableDamping=true;
+controls.dampingFactor=0.06;
+controls.minDistance=10;controls.maxDistance=80;
+controls.maxPolarAngle=1.5;
+
+function fitStage(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  renderer.setPixelRatio(window.devicePixelRatio||1);
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+new ResizeObserver(fitStage).observe(stage);
+
+/* 环境光 + 手电筒光源 */
+const ambient=new THREE.AmbientLight(0xffffff,0.3);scene.add(ambient);
+const targetObj=new THREE.Object3D();targetObj.position.copy(CENTER);scene.add(targetObj);
+const spotLight=new THREE.SpotLight(0xfff3cf,2.6);
+spotLight.angle=Math.PI/7.5;spotLight.penumbra=0.25;
+spotLight.decay=1;spotLight.distance=200;
+spotLight.castShadow=true;
+spotLight.shadow.mapSize.width=2048;spotLight.shadow.mapSize.height=2048;
+spotLight.shadow.camera.near=1;spotLight.shadow.camera.far=120;
+spotLight.shadow.bias=-0.002;
+spotLight.target=targetObj;
+scene.add(spotLight);
+
+/* 手电筒模型（前大后小，发光面朝向遮挡物） */
+const flashGroup=new THREE.Group();
+const lensMat=new THREE.MeshBasicMaterial({color:0xfff3cf});       /* 发光面颜色随亮度变化 */
+const bodyMat=new THREE.MeshStandardMaterial({color:0x8fa3b8,metalness:0.4,roughness:0.45,emissive:0x2c3a4a,emissiveIntensity:0.55});
+{
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.5,3,28),bodyMat);
+  body.rotation.x=Math.PI/2;
+  const lens=new THREE.Mesh(new THREE.SphereGeometry(0.7,24,14,0,Math.PI*2,0,Math.PI/2),lensMat);
+  lens.rotation.x=Math.PI/2;lens.position.z=1.4;
+  flashGroup.add(body);flashGroup.add(lens);
+  flashGroup.scale.setScalar(1.4);                 /* 加大手电筒本体，保证画面内辨识度 */
+}
+/* 亮度光晕：亮度越大光晕越大越亮，强弱变化一眼可见 */
+function glowTexture(){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  const grd=g.createRadialGradient(64,64,0,64,64,64);
+  grd.addColorStop(0,'rgba(255,246,214,1)');grd.addColorStop(0.35,'rgba(255,230,150,.55)');grd.addColorStop(1,'rgba(255,220,120,0)');
+  g.fillStyle=grd;g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.74}));
+glow.position.z=1.6;glow.scale.setScalar(6.6);
+flashGroup.add(glow);
+scene.add(flashGroup);
+
+/* 光锥：从手电筒到遮挡物的半透明光路（让"手电筒发出光"看得见） */
+const beam=new THREE.Mesh(
+  new THREE.CylinderGeometry(0.32,1.7,1,24,1,true),
+  new THREE.MeshBasicMaterial({color:0xfff2cc,transparent:true,opacity:0.085,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+beam.geometry.translate(0,-0.5,0);                 /* 锥顶在原点，沿 -Y 伸展 */
+scene.add(beam);
+
+/* 地面、网格、投影屏、背景墙 */
+{
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,120),
+    new THREE.MeshStandardMaterial({color:0x223146,roughness:0.85}));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const grid=new THREE.GridHelper(120,40,0x33455f,0x33455f);grid.position.y=0.02;scene.add(grid);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(38,22),
+    new THREE.MeshStandardMaterial({color:0xf3f6f9,side:THREE.DoubleSide,roughness:0.9}));
+  screen.position.set(0,11,SCREEN_Z);screen.receiveShadow=true;scene.add(screen);
+  const se=new THREE.LineSegments(new THREE.EdgesGeometry(screen.geometry),
+    new THREE.LineBasicMaterial({color:0x5fb6ff}));
+  se.position.copy(screen.position);scene.add(se);
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(160,50),
+    new THREE.MeshStandardMaterial({color:0x1c2b42}));
+  wall.position.set(0,25,-32);scene.add(wall);
+}
+
+/* 支架：把遮挡物举到半空，影子投到屏上 */
+{
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,10,10),
+    new THREE.MeshStandardMaterial({color:0x8494a8,metalness:0.5,roughness:0.4}));
+  pole.position.set(0,5,0);scene.add(pole);
+}
+
+/* 遮挡物：课本材料超市五件 */
+const MATS={
+  glass:{name:'玻璃片',type:'transparent'},
+  frosted:{name:'半透明塑料片',type:'translucent'},
+  board:{name:'塑料板',type:'opaque'},
+  paper:{name:'纸片',type:'opaque'},
+  cup:{name:'纸杯',type:'opaque'}
+};
+const shadowOn={glass:false,frosted:false,board:true,paper:true,cup:true}; /* 透光性：透明不挡光、半透明只留浅影 */
+let currentMat='glass',obstacle=null;
+const matBoard=new THREE.MeshStandardMaterial({color:0x3f7fd4,roughness:0.55});
+const matPaper=new THREE.MeshStandardMaterial({color:0xf3eddc,roughness:0.85});
+const matCup=new THREE.MeshStandardMaterial({color:0xefe3c8,roughness:0.8,side:THREE.DoubleSide});
+const matGlass=new THREE.MeshPhysicalMaterial({color:0xdff2ff,transparent:true,opacity:0.14,roughness:0.05,transmission:1});
+const matFrost=new THREE.MeshPhysicalMaterial({color:0x9fd0e8,transparent:true,opacity:0.55,roughness:0.35,transmission:0.5});
+
+function buildObstacle(k){
+  if(obstacle){scene.remove(obstacle);obstacle=null;}
+  const m=MATS[k];
+  if(k==='cup'){
+    obstacle=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.15,3.4,26,1,true),matCup);
+    const bottom=new THREE.Mesh(new THREE.CircleGeometry(1.15,26),matCup);
+    bottom.rotation.x=-Math.PI/2;bottom.position.y=-1.68;obstacle.add(bottom);
+  }else{
+    obstacle=new THREE.Mesh(new THREE.BoxGeometry(5,5,0.18),
+      k==='glass'?matGlass:(k==='frosted'?matFrost:(k==='board'?matBoard:matPaper)));
+  }
+  obstacle.position.copy(CENTER);
+  obstacle.castShadow=!!shadowOn[k];
+  obstacle.receiveShadow=false;
+  /* 透明/半透明加白色轮廓线，让学生看清材料的位置 */
+  if(m.type!=='opaque'){
+    const eg=new THREE.LineSegments(new THREE.EdgesGeometry(obstacle.geometry),
+      new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.85}));
+    obstacle.add(eg);
+  }
+  scene.add(obstacle);
+  updateEdges();updateGhost();
+}
+
+/* 边缘光束（4 条青色虚线：光源→遮挡物轮廓→屏），呈现影子的边界 */
+const edgeGroup=new THREE.Group();scene.add(edgeGroup);
+const edgeMat=new THREE.LineDashedMaterial({color:0x35e0d8,dashSize:0.7,gapSize:0.45,transparent:true,opacity:0.85});
+const edgeLines=[];
+for(let i=0;i<4;i++){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const l=new THREE.Line(g,edgeMat);edgeLines.push(l);edgeGroup.add(l);
+}
+/* 半透明材料在屏上留下的浅影
+   注意：半透明塑料片是 5×5 的方片，影子的形状必须跟板子一致（方形），
+   所以这里用一块可动态改写顶点的四边形，而不是圆形。 */
+const ghostGeo=new THREE.BufferGeometry();
+ghostGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));
+ghostGeo.setIndex([0,1,2,0,2,3]);
+const ghost=new THREE.Mesh(ghostGeo,
+  new THREE.MeshBasicMaterial({color:0x27354c,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}));
+ghost.position.set(0,0,0);ghost.visible=false;ghost.frustumCulled=false;scene.add(ghost);
+
+function outlineR(){return currentMat==='cup'?1.8:2.6;}
+function updateEdges(){
+  const on=MATS[currentMat].type==='opaque';
+  edgeGroup.visible=on;
+  if(!on)return;
+  const L=spotLight.position;
+  const D=new THREE.Vector3().subVectors(CENTER,L).normalize();
+  const up=new THREE.Vector3(0,1,0);
+  let right=new THREE.Vector3().crossVectors(D,up);
+  if(right.lengthSq()<0.001)right.set(1,0,0);else right.normalize();
+  const realUp=new THREE.Vector3().crossVectors(right,D).normalize();
+  const r=outlineR();
+  const pts=[
+    new THREE.Vector3().copy(CENTER).addScaledVector(realUp,r),
+    new THREE.Vector3().copy(CENTER).addScaledVector(realUp,-r),
+    new THREE.Vector3().copy(CENTER).addScaledVector(right,r),
+    new THREE.Vector3().copy(CENTER).addScaledVector(right,-r)
+  ];
+  for(let i=0;i<4;i++){
+    const dir=new THREE.Vector3().subVectors(pts[i],L).normalize();
+    let t=(SCREEN_Z-L.z)/dir.z;if(t<0)t=60;
+    const hit=new THREE.Vector3().copy(L).addScaledVector(dir,t);
+    const p=edgeLines[i].geometry.attributes.position.array;
+    p[0]=L.x;p[1]=L.y;p[2]=L.z;p[3]=hit.x;p[4]=hit.y;p[5]=hit.z;
+    edgeLines[i].geometry.attributes.position.needsUpdate=true;
+    edgeLines[i].computeLineDistances();
+  }
+}
+function updateGhost(){
+  if(MATS[currentMat].type!=='translucent'){ghost.visible=false;return;}
+  ghost.visible=true;
+  ghost.material.opacity=0.16+0.16*brightB;         /* 半透明浅影随亮度深浅变化 */
+  /* 把方片的 4 个角沿光线投到屏上：得到的是真方形影子，
+     光源偏左/偏上时还会跟着轻微转动、拉长，和实物对得上。 */
+  const L=spotLight.position, z=SCREEN_Z+0.06, h=2.5;
+  const pos=ghost.geometry.attributes.position;
+  const dz=CENTER.z-L.z;
+  const cs=[[-h,-h],[h,-h],[h,h],[-h,h]];
+  for(let i=0;i<4;i++){
+    const cx=CENTER.x+cs[i][0], cy=CENTER.y+cs[i][1];
+    const t=(z-L.z)/dz;
+    pos.array[i*3]  =L.x+(cx-L.x)*t;
+    pos.array[i*3+1]=L.y+(cy-L.y)*t;
+    pos.array[i*3+2]=z;
+  }
+  pos.needsUpdate=true;
+}
+
+/* 光源球面坐标（远近 / 高低 / 左右）+ 亮度 */
+const slR=$('slR'),slPhi=$('slPhi'),slTheta=$('slTheta'),slB=$('slB');
+let brightB=0.8;                                     /* 亮度系数 0.2 ~ 1.0 */
+const lensDim=new THREE.Color(0xc89036),lensBright=new THREE.Color(0xfffbee);
+function updateLight(){
+  const r=parseFloat(slR.value)*3.2;               /* 滑块档位 → 场景距离 */
+  const phi=parseFloat(slPhi.value)*Math.PI/180;
+  const theta=parseFloat(slTheta.value)*Math.PI/180;
+  brightB=parseFloat(slB.value)/100;
+  $('cvR').textContent=slR.value;
+  $('cvPhi').textContent=slPhi.value+'°';
+  $('cvTheta').textContent=slTheta.value+'°';
+  $('cvB').textContent=slB.value+'%';
+  /* 亮度 → 光源强弱：手电筒更亮、光锥更亮、光晕更大，强弱变化在画面里直接可见 */
+  spotLight.intensity=0.15+3.2*brightB;
+  ambient.intensity=0.2+0.14*brightB;
+  beam.material.opacity=0.025+0.095*brightB;
+  bodyMat.emissiveIntensity=0.3+0.5*brightB;
+  lensMat.color.copy(lensDim).lerp(lensBright,(brightB-0.2)/0.8);
+  glow.material.opacity=0.3+0.55*brightB;
+  glow.scale.setScalar(3+4.5*brightB);
+  const y=CENTER.y+r*Math.sin(phi),h=r*Math.cos(phi);
+  const x=CENTER.x+h*Math.sin(theta),z=CENTER.z+h*Math.cos(theta);
+  spotLight.position.set(x,y,z);
+  flashGroup.position.set(x,y,z);
+  flashGroup.lookAt(CENTER);
+  /* 光锥随动：锥顶接手电筒，锥底张开到遮挡物 */
+  const dir=new THREE.Vector3().subVectors(CENTER,flashGroup.position);
+  beam.position.copy(flashGroup.position);
+  beam.scale.set(1,dir.length(),1);
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir.clone().normalize());
+  updateEdges();updateGhost();
+}
+slR.addEventListener('input',updateLight);
+slPhi.addEventListener('input',updateLight);
+slTheta.addEventListener('input',updateLight);
+slB.addEventListener('input',updateLight);
+
+/* ================= 记录表（课本实验一：观察光是否会被挡住，选项作答） ================= */
+const ROW_ANS={
+  glass:['能透过','没有'],
+  frosted:['能透过','有'],
+  board:['不能透过','有'],
+  paper:['不能透过','有']
+};
+const doneCells=new Set();
+let won1=false,won2=false;
+document.querySelectorAll('.opts').forEach(box=>{
+  const mat=box.dataset.mat,col=+box.dataset.col;
+  box.querySelectorAll('.opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      if(box.classList.contains('done'))return;
+      const ans=btn.textContent;
+      if(ans===ROW_ANS[mat][col]){
+        /* 选对：本格锁定为答案并闪绿 */
+        box.classList.add('done');
+        box.innerHTML='<span class="ans">'+ans+'</span>';
+        const td=box.closest('td');
+        td.classList.add('flash');setTimeout(()=>td.classList.remove('flash'),1100);
+        doneCells.add(mat+col);
+        sfx.rec();
+        if(doneCells.size===8&&!won1){
+          won1=true;setTimeout(()=>{toast('记录表全部完成了');confetti();sfx.win();},400);
+        }
+      }else{
+        /* 选错：抖动闪红，再观察 */
+        btn.classList.add('wrong');setTimeout(()=>btn.classList.remove('wrong'),450);
+        sfx.err();toast('再观察一下实验画面哦');
+      }
+    });
+  });
+});
+
+/* ================= 遮挡物切换 ================= */
+$('tabs').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab');if(!btn)return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  currentMat=btn.dataset.mat;
+  buildObstacle(currentMat);
+  sfx.click();
+});
+
+/* ================= 挖空填词（教材结论原话：候选卡片可拖到填空处，也可点选） ================= */
+const ANSW={透光性:'slot1',影子:'slot2'};
+function slotAt(x,y){
+  for(const id of ['slot1','slot2']){
+    const r=$(id).getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return $(id);
+  }
+  return null;
+}
+function fillSlot(slot,word,card){
+  slot.textContent=word;slot.classList.add('done');
+  card.disabled=true;sfx.ok();
+  if($('slot1').classList.contains('done')&&$('slot2').classList.contains('done')&&!won2){
+    won2=true;setTimeout(()=>{confetti();sfx.win();},350);
+  }
+}
+let dragCard=null,dragGhost=null,dragX0=0,dragY0=0,dragMoved=false;
+function clearHover(){$('slot1').classList.remove('hover');$('slot2').classList.remove('hover');}
+document.querySelectorAll('.word').forEach(w=>{
+  w.addEventListener('pointerdown',e=>{
+    if(w.disabled)return;
+    dragCard=w;dragX0=e.clientX;dragY0=e.clientY;dragMoved=false;
+    try{w.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  w.addEventListener('pointermove',e=>{
+    if(!dragCard)return;
+    if(!dragMoved&&Math.hypot(e.clientX-dragX0,e.clientY-dragY0)>8)dragMoved=true;
+    if(!dragMoved)return;
+    if(!dragGhost){                              /* 拖动时生成跟随指针的卡片影子 */
+      dragGhost=w.cloneNode(true);dragGhost.classList.add('drag-ghost');
+      dragGhost.style.width=w.offsetWidth+'px';dragGhost.style.height=w.offsetHeight+'px';
+      document.body.appendChild(dragGhost);
+    }
+    dragGhost.style.left=e.clientX+'px';dragGhost.style.top=e.clientY+'px';
+    const s=slotAt(e.clientX,e.clientY);
+    $('slot1').classList.toggle('hover',s===($('slot1')));
+    $('slot2').classList.toggle('hover',s===($('slot2')));
+  });
+  w.addEventListener('pointerup',e=>{
+    if(!dragCard)return;
+    const card=dragCard,word=card.dataset.w;
+    clearHover();
+    if(dragGhost){dragGhost.remove();dragGhost=null;}
+    if(!dragMoved){
+      /* 点选＝填进对应的空 */
+      if(!ANSW[word]){
+        card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),450);
+        sfx.err();toast('这个词不合适哦');
+      }else{
+        const slot=$(ANSW[word]);
+        if(slot.classList.contains('done')){sfx.click();return;}
+        fillSlot(slot,word,card);
+      }
+    }else{
+      /* 拖放＝拖到哪个空就填哪个空 */
+      const slot=slotAt(e.clientX,e.clientY);
+      if(slot){
+        if(slot.classList.contains('done')){toast('这里已经填好了');}
+        else if(ANSW[word]===slot.id){fillSlot(slot,word,card);}
+        else{slot.classList.add('shake');setTimeout(()=>slot.classList.remove('shake'),450);sfx.err();toast('这个词不合适哦');}
+      }
+    }
+    dragCard=null;dragMoved=false;
+  });
+  w.addEventListener('pointercancel',()=>{
+    if(dragGhost){dragGhost.remove();dragGhost=null;}
+    clearHover();dragCard=null;dragMoved=false;
+  });
+});
+
+/* ================= 弹窗 / 全屏 / 重置 / 撒花 ================= */
+document.querySelectorAll('.mask').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');});
+});
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click',()=>$(b.dataset.close).classList.remove('show'));
+});
+$('btnPrin').addEventListener('click',()=>{sfx.click();$('maskPrin').classList.add('show');});
+$('btnReflect').addEventListener('click',()=>{sfx.click();$('maskReflect').classList.add('show');});
+
+function syncFsBtn(){
+  $('fsBtn').textContent=(document.fullscreenElement||document.body.classList.contains('fs-pseudo'))?'⤡ 退出全屏':'⛶ 全屏';
+}
+function reqFs(){
+  const el=$('leftMain');
+  if(document.fullscreenElement){document.exitFullscreen();return;}
+  if(document.body.classList.contains('fs-pseudo')){
+    document.body.classList.remove('fs-pseudo','fs-active');syncFsBtn();return;
+  }
+  if(el.requestFullscreen)el.requestFullscreen();
+  else document.body.classList.add('fs-pseudo');
+  document.body.classList.add('fs-active');
+  syncFsBtn();
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement){document.body.classList.remove('fs-active','fs-pseudo');}
+  syncFsBtn();
+});
+$('fsBtn').addEventListener('click',()=>{sfx.click();reqFs();});
+function panelFs(){
+  const p=$('panelTable');
+  if(p.classList.contains('panel-fullscreen')){p.classList.remove('panel-fullscreen');return;}
+  p.classList.add('panel-fullscreen');
+}
+$('panelFs').addEventListener('click',()=>{sfx.click();panelFs();});
+$('panelExit').addEventListener('click',()=>$('panelTable').classList.remove('panel-fullscreen'));
+
+$('btnReset').addEventListener('click',()=>{
+  slR.value=6;slPhi.value=0;slTheta.value=0;slB.value=80;
+  updateLight();
+  camera.position.copy(defaultCamPos);
+  controls.target.set(0,9,-5);controls.update();
+  toast('已重置');
+});
+
+function confetti(){
+  const cs=['#f0943f','#2f7edb','#27a45d','#e05a8a','#f5c542'];
+  for(let i=0;i<80;i++){
+    const d=document.createElement('div');
+    d.className='cf';
+    d.style.left=Math.random()*100+'vw';
+    d.style.background=cs[i%cs.length];
+    d.style.animationDelay=(Math.random()*0.4)+'s';
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(),2400);
+  }
+}
+
+/* ================= 开物AI科学版权 =================
+   单击标题 → 舞台左上角显示版权标识，3.5 秒后自动淡出
+   双击标题 → 新标签页访问官网
+   点击页面其它区域 → 立即隐藏
+   ================================================= */
+const copyrightEl=document.getElementById('kaiming-copyright');
+const mainTitle=document.getElementById('main-title');
+let copyrightTimer=null;   /* 自动隐藏倒计时 */
+let titleClickTimer=null;  /* 单击 / 双击判定 */
+
+function showCopyright(){
+  if(copyrightTimer){clearTimeout(copyrightTimer);copyrightTimer=null;}
+  copyrightEl.style.display='block';
+  void copyrightEl.offsetWidth;              /* 强制重排，保证淡入生效 */
+  copyrightEl.style.opacity='1';
+  copyrightTimer=setTimeout(hideCopyright,3500);
+}
+function hideCopyright(){
+  if(copyrightTimer){clearTimeout(copyrightTimer);copyrightTimer=null;}
+  if(copyrightEl.style.display==='none')return;
+  copyrightEl.style.opacity='0';
+  setTimeout(()=>{if(copyrightEl.style.opacity==='0')copyrightEl.style.display='none';},500);
+}
+mainTitle.addEventListener('click',e=>{
+  e.stopPropagation();                       /* 阻止冒泡，避免触发“点击其它区域隐藏” */
+  if(titleClickTimer){                       /* 250ms 内第二次点击 = 双击 */
+    clearTimeout(titleClickTimer);
+    titleClickTimer=null;
+    hideCopyright();
+    window.open('https://www.kaiwuaiscience.com','_blank');
+    return;
+  }
+  titleClickTimer=setTimeout(()=>{titleClickTimer=null;showCopyright();},250);
+});
+document.addEventListener('click',e=>{
+  if(copyrightEl.contains(e.target)||mainTitle.contains(e.target))return;
+  hideCopyright();
+});
+
+/* ================= 启动 ================= */
+buildObstacle('glass');
+updateLight();
+fitStage();
+(function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>

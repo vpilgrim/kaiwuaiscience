@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>动物与环境变化 · 不同环境中的动物</title>
+<style>
+:root{
+  --c-main:#2e7d32; --c-accent:#f9a825; --c-ok:#43a047; --c-err:#e53935;
+  --c-rain:#1b5e20; --c-desert:#c98a2d; --c-grass:#4caf50; --c-polar:#4fc3f7;
+  --shadow-card:0 4px 12px rgba(0,0,0,.12); --shadow-hover:0 8px 24px rgba(0,0,0,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+html,body{width:100vw;height:100vh;overflow:hidden;font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;background:linear-gradient(160deg,#e8f5e9 0%,#f1f8e9 55%,#fffde7 100%);}
+#app{width:100vw;height:100vh;display:flex;flex-direction:column;position:relative;}
+/* ===== 顶栏 ===== */
+header{height:9.2vh;min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 1.6vw;background:rgba(255,255,255,.72);box-shadow:0 2px 8px rgba(46,125,50,.14);backdrop-filter:blur(8px);z-index:20;flex-shrink:0;}
+.h-left{display:flex;align-items:center;gap:1vw;}
+.h-logo{font-size:clamp(30px,4.6vh,48px);line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18));}
+.h-title{font-size:clamp(20px,3.2vh,32px);font-weight:800;color:var(--c-main);letter-spacing:1px;}
+.h-sub{display:none;}
+.h-right{display:flex;align-items:center;gap:1.2vw;font-weight:700;}
+.h-timer{font-size:clamp(20px,3vh,30px);color:#33691e;background:rgba(237,247,237,.85);padding:.6vh 1vw;border-radius:12px;font-variant-numeric:tabular-nums;}
+.h-wrong{font-size:clamp(18px,2.6vh,26px);color:#c62828;background:rgba(255,235,238,.85);padding:.6vh 1vw;border-radius:12px;}
+.h-best{font-size:clamp(16px,2.2vh,22px);color:#795548;background:rgba(255,249,231,.9);padding:.5vh .9vw;border-radius:12px;}
+/* ===== 关卡导航 ===== */
+nav{height:8.4vh;min-height:52px;display:flex;align-items:center;justify-content:center;gap:1vw;padding:.6vh 1vw;flex-shrink:0;z-index:19;}
+.pill{display:flex;align-items:center;gap:.4vw;padding:1vh 1.4vw;border-radius:999px;background:rgba(255,255,255,.85);font-size:clamp(16px,2.4vh,24px);font-weight:700;color:#455a64;box-shadow:var(--shadow-card);border:3px solid transparent;cursor:pointer;transition:all .25s;white-space:nowrap;}
+.pill.active{background:#fff8e1;border-color:var(--c-accent);color:#e65100;transform:scale(1.06);}
+.pill.done{background:#e8f5e9;color:#2e7d32;}
+.pill.done::after{content:' ✓';font-weight:900;}
+.pill .p-emoji{font-size:clamp(20px,3vh,30px);}
+/* ===== 主舞台 ===== */
+main{flex:1;position:relative;overflow:hidden;z-index:5;}
+.stage{position:absolute;inset:0;display:none;align-items:center;justify-content:center;animation:stageIn .45s ease;}
+.stage.on{display:flex;}
+@keyframes stageIn{from{opacity:0;transform:translateX(4vw);}to{opacity:1;transform:none;}}
+/* --- 关卡1 配对 --- */
+#st1{gap:2vw;padding:1.5vh 2.5vw;}
+.l1-left{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1.8vh 1.4vw;align-content:center;}
+#st1 .a-card{width:100%;max-width:300px;height:clamp(132px,19vh,215px);justify-self:center;}
+#st1 .a-card .a-emoji{font-size:clamp(46px,8.2vh,92px);}
+#st1 .a-card .a-name{font-size:clamp(18px,2.7vh,27px);}
+.l1-mid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1.4vh;}
+.l1-arrow{width:clamp(64px,6.5vw,104px);height:clamp(64px,6.5vw,104px);border-radius:50%;background:linear-gradient(135deg,#f9a825,#fbc02d);display:flex;align-items:center;justify-content:center;font-size:clamp(32px,3.8vw,58px);color:#fff;box-shadow:0 8px 20px rgba(249,168,37,.45);animation:midPulse 1.6s ease-in-out infinite;}
+@keyframes midPulse{0%,100%{transform:translateX(0) scale(1);}50%{transform:translateX(12px) scale(1.07);}}
+.l1-mid-tip{font-size:clamp(15px,1.8vw,22px);font-weight:800;color:#558b2f;background:rgba(255,255,255,.85);padding:.7vh 1.1vw;border-radius:999px;box-shadow:var(--shadow-card);white-space:nowrap;}
+.a-card{width:clamp(120px,13.5vw,190px);height:clamp(120px,17.5vh,180px);background:rgba(255,255,255,.9);border-radius:18px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid transparent;transition:all .25s;cursor:pointer;position:relative;}
+.a-card:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px);}
+.a-card.sel{border-color:var(--c-accent);background:#fffde7;transform:translateY(-8px) scale(1.06);box-shadow:var(--shadow-hover);}
+.a-card.ok{border-color:var(--c-ok);background:#e8f5e9;opacity:.9;cursor:default;}
+.a-card.err{animation:shake .45s;border-color:var(--c-err);background:#ffebee;}
+.a-card .a-emoji{font-size:clamp(44px,7.8vh,88px);line-height:1.1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15));}
+.a-card .a-name{font-size:clamp(18px,2.6vh,26px);font-weight:800;color:#37474f;margin-top:.4vh;}
+@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(10px);}60%{transform:translateX(-7px);}80%{transform:translateX(7px);}}
+.l1-right{flex:0 0 auto;width:clamp(300px,32vw,560px);display:grid;grid-template-rows:repeat(4,1fr);gap:1.8vh;align-self:stretch;}
+.e-card{width:100%;height:100%;border-radius:22px;box-shadow:var(--shadow-card);display:flex;align-items:center;padding:0 1.6vw;gap:1.4vw;cursor:pointer;border:4px solid rgba(255,255,255,.55);transition:all .25s;position:relative;overflow:hidden;}
+.e-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover);}
+.e-card.sel{border-color:#fff;box-shadow:0 0 0 5px var(--c-accent),var(--shadow-hover);}
+.e-card.hot{transform:scale(1.04);box-shadow:0 0 0 6px var(--c-accent),var(--shadow-hover);}
+#l1Cards .a-card{cursor:grab;}
+#l1Cards .a-card:active{cursor:grabbing;}
+.e-card .e-emoji{font-size:clamp(38px,6.2vh,68px);filter:drop-shadow(0 3px 6px rgba(0,0,0,.25));}
+.e-card .e-name{font-size:clamp(23px,3.7vh,38px);font-weight:800;color:#fff;letter-spacing:2px;text-shadow:-2px -2px 0 rgba(0,0,0,.65),2px -2px 0 rgba(0,0,0,.65),-2px 2px 0 rgba(0,0,0,.65),2px 2px 0 rgba(0,0,0,.65),-2px 0 0 rgba(0,0,0,.65),2px 0 0 rgba(0,0,0,.65),0 -2px 0 rgba(0,0,0,.65),0 2px 0 rgba(0,0,0,.65),0 4px 10px rgba(0,0,0,.45);}
+.e-card .e-hint{font-size:clamp(17px,2.5vh,24px);color:#fff;margin-top:.4vh;display:block;font-weight:600;text-shadow:-1px -1px 0 rgba(0,0,0,.7),1px -1px 0 rgba(0,0,0,.7),-1px 1px 0 rgba(0,0,0,.7),1px 1px 0 rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.5);}
+.e-card .e-count{position:absolute;right:1vw;top:.8vh;font-size:clamp(16px,2.3vh,23px);color:#fff;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 12px;font-weight:800;text-shadow:-1px -1px 0 rgba(0,0,0,.6),1px -1px 0 rgba(0,0,0,.6),-1px 1px 0 rgba(0,0,0,.6),1px 1px 0 rgba(0,0,0,.6);}
+.e-card.flash-ok{animation:eOk .5s;}
+@keyframes eOk{50%{transform:scale(1.06);}}
+.e-svg{position:absolute;right:-6%;bottom:-18%;opacity:.35;width:52%;height:150%;}
+/* --- 关卡2 调查表 --- */
+#st2{flex-direction:column;gap:1.2vh;padding:1vh 1.5vw;justify-content:center;}
+.tbl-wrap{width:min(88vw,1580px);background:rgba(255,255,255,.92);border-radius:20px;box-shadow:var(--shadow-card);padding:1.2vh 1.2vw;}
+.tbl-title{text-align:center;font-size:clamp(20px,2.9vh,28px);font-weight:900;color:var(--c-main);padding:.6vh 0 1vh;letter-spacing:1px;}
+table.survey{width:100%;border-collapse:collapse;table-layout:fixed;}
+table.survey th{background:var(--c-main);color:#fff;font-size:clamp(17px,2.4vh,23px);padding:.9vh .4vw;border:2px solid #a5d6a7;font-weight:800;}
+table.survey td{border:2px solid #c8e6c9;padding:.7vh .5vw;vertical-align:middle;font-size:clamp(16px,2.3vh,22px);color:#263238;background:#fff;}
+td.env-cell{font-weight:800;color:#fff;text-align:center;font-size:clamp(17px,2.5vh,24px);border-radius:4px;}
+td.trait-cell{line-height:1.5;color:#33691e;min-height:5vh;}
+tr.row-done td{background:#e8f5e9;}
+.trait-text{display:none;font-weight:700;}
+tr.row-done .trait-text{display:block;animation:fadeIn .6s;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.drop-slot{display:inline-flex;align-items:center;justify-content:center;width:clamp(74px,6.2vw,104px);height:clamp(52px,7.6vh,80px);border:3px dashed #aed581;border-radius:12px;background:rgba(237,247,237,.6);margin:0 .3vw;transition:all .2s;vertical-align:middle;}
+.drop-slot.hot{border-color:var(--c-accent);background:#fffde7;transform:scale(1.08);}
+.drop-slot.filled{border:3px solid var(--c-ok);background:#c8e6c9;cursor:default;}
+.drop-slot .d-emoji{font-size:clamp(28px,4.6vh,52px);line-height:1;}
+.drop-slot .d-q{font-size:clamp(20px,3vh,30px);color:#aed581;font-weight:900;}
+.shelf{display:flex;gap:1.2vw;justify-content:center;padding:1vh 0 0;flex-wrap:nowrap;}
+.s-card{width:clamp(96px,9.6vw,150px);height:clamp(96px,14vh,150px);background:#fff;border-radius:16px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid transparent;cursor:grab;transition:all .2s;position:relative;}
+.s-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);}
+.s-card.sel{border-color:var(--c-accent);background:#fffde7;transform:translateY(-6px);}
+.s-card.err{animation:shake .45s;border-color:var(--c-err);}
+.s-card.used{opacity:0;pointer-events:none;transform:scale(.5);}
+.s-card .a-emoji{font-size:clamp(38px,6.2vh,68px);}
+.s-card .a-name{font-size:clamp(16px,2.2vh,21px);font-weight:800;color:#37474f;}
+/* --- 关卡3 连线 --- */
+#st3{gap:3.5vw;padding:1vh 2vw;}
+.l3-col{display:grid;grid-template-rows:repeat(4,1fr);gap:2.6vh;height:100%;align-self:stretch;align-content:stretch;}
+.f-card{width:clamp(260px,25vw,400px);min-height:14vh;background:rgba(255,255,255,.94);border-radius:18px;box-shadow:var(--shadow-card);display:flex;align-items:center;padding:0 1.2vw;gap:.8vw;position:relative;cursor:pointer;border:3px solid transparent;transition:all .2s;}
+.f-card:hover{box-shadow:var(--shadow-hover);}
+.f-card.lk-ok{border-color:var(--c-ok);background:#e8f5e9;}
+.f-card .f-anchor{width:16px;height:16px;border-radius:50%;background:var(--c-accent);box-shadow:0 0 0 4px rgba(249,168,37,.25);flex-shrink:0;}
+.f-card.right .f-anchor{background:#4fc3f7;box-shadow:0 0 0 4px rgba(79,195,247,.25);}
+.f-card .f-text{font-size:clamp(17px,2.6vh,25px);font-weight:800;color:#37474f;line-height:1.45;}
+#linkSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;}
+/* --- 关卡4 判断 --- */
+#st4{flex-direction:column;gap:2vh;padding:1vh 4vw;}
+.q-card{width:min(84vw,1240px);background:rgba(255,255,255,.95);border-radius:24px;box-shadow:var(--shadow-card);padding:3vh 2.5vw;text-align:center;border-top:8px solid var(--c-accent);}
+.q-emoji{font-size:clamp(40px,7vh,78px);line-height:1.2;}
+.q-cond{font-size:clamp(22px,3.4vh,34px);font-weight:900;color:#e65100;margin:1.2vh 0 .6vh;}
+.q-ask{font-size:clamp(18px,2.8vh,27px);color:#455a64;font-weight:700;}
+.q-prog{display:flex;gap:.6vw;justify-content:center;margin-top:1.2vh;}
+.q-dot{width:clamp(14px,1.6vw,22px);height:clamp(14px,1.6vw,22px);border-radius:50%;background:#cfd8dc;}
+.q-dot.on{background:var(--c-accent);}
+.q-dot.hit{background:var(--c-ok);}
+.opts{display:flex;gap:2vw;justify-content:center;}
+.o-btn{min-width:clamp(220px,20vw,330px);min-height:11vh;background:#fff;border-radius:20px;box-shadow:var(--shadow-card);border:4px solid #b0bec5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vh;cursor:pointer;transition:all .22s;padding:1vh 1.4vw;}
+.o-btn:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:#78909c;}
+.o-btn .o-emoji{font-size:clamp(34px,5.6vh,62px);}
+.o-btn .o-text{font-size:clamp(17px,2.5vh,24px);font-weight:800;color:#37474f;}
+.o-btn.correct{border-color:var(--c-ok);background:#e8f5e9;transform:none;}
+.o-btn.wrong{border-color:var(--c-err);background:#ffebee;animation:shake .45s;}
+.o-btn[disabled]{cursor:default;opacity:.75;}
+.q-exp{display:none;width:min(84vw,1240px);background:#fffde7;border-radius:18px;border:3px dashed var(--c-accent);padding:1.6vh 2vw;font-size:clamp(17px,2.6vh,25px);font-weight:700;color:#8d6e63;line-height:1.6;text-align:center;}
+.q-exp.show{display:block;animation:fadeIn .5s;}
+.q-exp .q-star{color:var(--c-accent);font-size:clamp(20px,3vh,29px);}
+/* --- 关卡5 分类 --- */
+#st5{flex-direction:column;gap:2.2vh;padding:1.2vh 4vw;}
+.t-zones{display:flex;gap:3.5vw;justify-content:center;}
+.t-zone{width:clamp(320px,32vw,520px);min-height:34vh;border-radius:24px;display:flex;flex-direction:column;align-items:center;padding:2vh 1.2vw;gap:1.4vh;box-shadow:var(--shadow-card);border:5px dashed rgba(255,255,255,.7);transition:all .2s;position:relative;overflow:hidden;}
+.t-zone.hot{transform:scale(1.03);box-shadow:0 0 0 6px var(--c-accent);}
+.t-zone .t-title{font-size:clamp(24px,3.8vh,38px);font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.3);}
+.t-holes{display:flex;gap:1vw;min-height:14vh;align-items:center;justify-content:center;width:100%;flex-wrap:wrap;}
+.t-slot{width:clamp(96px,10vw,150px);height:clamp(96px,13vh,140px);border:3px dashed rgba(255,255,255,.9);border-radius:16px;display:flex;align-items:center;justify-content:center;}
+.t-slot .d-emoji{font-size:clamp(40px,6.4vh,72px);}
+.t-note{display:none;font-size:clamp(17px,2.5vh,24px);color:#fff;font-weight:800;background:rgba(0,0,0,.25);padding:.8vh 1.2vw;border-radius:12px;line-height:1.5;text-align:center;}
+.t-zone.done .t-note{display:block;animation:fadeIn .6s;}
+.t-cards{display:flex;gap:2.5vw;justify-content:center;}
+/* ===== 结论状态条 ===== */
+#toast{position:absolute;top:1.2vh;left:50%;transform:translate(-50%,-140%);background:rgba(46,125,50,.94);color:#fff;font-size:clamp(18px,2.8vh,28px);font-weight:800;padding:1.2vh 2vw;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:60;transition:transform .45s ease;white-space:nowrap;pointer-events:none;}
+#toast.show{transform:translate(-50%,0);}
+/* ===== 底栏 ===== */
+footer{height:9.5vh;min-height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 1.6vw;background:rgba(255,255,255,.75);box-shadow:0 -2px 8px rgba(46,125,50,.12);backdrop-filter:blur(8px);z-index:20;flex-shrink:0;}
+.f-btns{display:flex;gap:1vw;}
+.btn{padding:1.4vh 1.3vw;border:none;border-radius:14px;font-size:clamp(17px,2.5vh,24px);font-weight:800;cursor:pointer;box-shadow:var(--shadow-card);transition:all .2s;color:#fff;display:flex;align-items:center;gap:.4vw;white-space:nowrap;}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);}
+.btn:active{transform:scale(.96);}
+.btn-bling{background:linear-gradient(135deg,#7b1fa2,#9c27b0);}
+.btn-shuffle{background:linear-gradient(135deg,#00695c,#00897b);}
+.btn-reset{background:linear-gradient(135deg,#c62828,#e53935);}
+.btn-duel{background:linear-gradient(135deg,#e65100,#f57c00);}
+.btn-full{background:linear-gradient(135deg,#1565c0,#1e88e5);}
+.btn-sci{background:linear-gradient(135deg,#2e7d32,#43a047);}
+.safe-tip{display:none;}
+/* ===== 弹窗层 ===== */
+.overlay{position:fixed;inset:0;background:rgba(38,50,56,.55);z-index:110;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.overlay.on{display:flex;animation:fadeIn .3s;}
+.panel{width:min(88vw,1080px);max-height:88vh;overflow:auto;background:#fffdf6;border-radius:26px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:4vh 3vw;text-align:center;position:relative;}
+.panel h2{font-size:clamp(24px,4.2vh,42px);color:var(--c-main);margin-bottom:2.2vh;letter-spacing:2px;}
+.p-close{position:absolute;top:1.6vh;right:1.4vw;background:#eceff1;border:none;border-radius:50%;width:3.4em;height:3.4em;font-size:clamp(15px,2.2vh,21px);font-weight:900;color:#546e7a;cursor:pointer;}
+.sci-block{background:#f1f8e4;border-left:8px solid var(--c-ok);border-radius:0 14px 14px 0;text-align:left;padding:1.8vh 1.4vw;margin-bottom:1.8vh;font-size:clamp(17px,2.7vh,26px);line-height:1.7;font-weight:700;color:#33691e;}
+.sci-block .src{display:block;margin-top:.5vh;font-size:clamp(15px,2.1vh,19px);color:#8d6e63;font-weight:600;}
+.concl{font-size:clamp(20px,3.6vh,36px);font-weight:900;color:#e65100;line-height:1.6;margin:1.2vh 0;padding:1.6vh 1vw;background:#fff8e1;border:3px dashed var(--c-accent);border-radius:16px;}
+.steps3{display:flex;gap:1.2vw;justify-content:center;margin:2vh 0;flex-wrap:wrap;}
+.st3{background:#e0f2f1;border-radius:16px;padding:1.4vh 1.2vw;font-size:clamp(17px,2.6vh,25px);font-weight:900;color:#00695c;box-shadow:var(--shadow-card);}
+.st3-arrow{align-self:center;font-size:clamp(22px,3.4vh,34px);font-weight:900;color:#9e9d24;}
+.celeb-emoji{font-size:clamp(50px,9vh,96px);line-height:1.2;}
+.celeb-stats{display:flex;gap:2vw;justify-content:center;margin:1.6vh 0 2vh;flex-wrap:wrap;}
+.cstat{background:#f1f8e4;border-radius:14px;padding:1.2vh 2vw;font-size:clamp(18px,3vh,30px);font-weight:900;color:#558b2f;}
+.cstat b{color:#e65100;font-size:1.25em;}
+.ext-q{background:#e1f5fe;border-radius:14px;padding:1.4vh 1.6vw;font-size:clamp(17px,2.7vh,26px);font-weight:800;color:#0277bd;margin-top:1.8vh;}
+/* 撒花 */
+#confettiCv{position:fixed;inset:0;z-index:130;pointer-events:none;display:none;}
+/* ===== 双人对战 ===== */
+#duelOverlay{z-index:115;}
+.duel-wrap{width:96vw;height:94vh;background:linear-gradient(160deg,#fff3e0,#fffde7);border-radius:26px;box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.duel-head{height:9.4vh;display:flex;align-items:center;justify-content:space-between;padding:0 1.6vw;background:rgba(255,255,255,.8);border-bottom:3px solid #ffcc80;flex-shrink:0;}
+.duel-head h2{font-size:clamp(20px,3.4vh,34px);color:#e65100;margin:0;}
+.duel-timer{font-size:clamp(22px,3.6vh,38px);font-weight:900;color:#bf360c;font-variant-numeric:tabular-nums;background:#ffe0b2;padding:.6vh 1.4vw;border-radius:12px;}
+.duel-btns{display:flex;gap:.8vw;}
+.dbtn{padding:1.1vh 1.1vw;border:none;border-radius:12px;font-size:clamp(16px,2.4vh,23px);font-weight:900;color:#fff;cursor:pointer;box-shadow:var(--shadow-card);}
+.duel-body{flex:1;display:flex;gap:1.2vw;padding:1.4vh 1.2vw;overflow:hidden;}
+.duel-side{flex:1;background:rgba(255,255,255,.75);border-radius:20px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;padding:1.2vh 1vw;gap:1vh;border:4px solid transparent;transition:border-color .3s;overflow:auto;}
+.duel-side.win{border-color:var(--c-ok);}
+.duel-side .d-name{font-size:clamp(18px,2.9vh,28px);font-weight:900;text-align:center;padding:.4vh 0;border-radius:10px;color:#fff;}
+.duel-side .d-anim{display:flex;gap:.5vw;justify-content:center;font-size:clamp(24px,4.2vh,44px);min-height:5.4vh;align-items:center;}
+.duel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vh .6vw;}
+.dgrid-card{background:#fff;border-radius:14px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:3px solid transparent;transition:all .2s;min-height:10.5vh;padding:.4vh 0;}
+.dgrid-card.sel{border-color:var(--c-accent);background:#fffde7;transform:translateY(-4px);}
+.dgrid-card.ok{border-color:var(--c-ok);background:#e8f5e9;opacity:.85;}
+.dgrid-card.err{animation:shake .45s;border-color:var(--c-err);}
+.dgrid-card .d-emoji{font-size:clamp(26px,4.4vh,50px);line-height:1.15;}
+.dgrid-card .a-name{font-size:clamp(15px,2.2vh,20px);font-weight:800;color:#37474f;}
+.duel-envs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6vw;}
+.denv{border-radius:12px;padding:1vh .3vw;display:flex;flex-direction:column;align-items:center;gap:.2vh;cursor:pointer;transition:all .2s;border:3px solid rgba(255,255,255,.5);}
+.denv.sel{box-shadow:0 0 0 4px var(--c-accent);}
+.denv .e-emoji{font-size:clamp(20px,3.4vh,36px);}
+.denv .e-name{font-size:clamp(16px,2.4vh,23px);font-weight:900;color:#fff;}
+.denv .e-mini{font-size:clamp(13px,2vh,17px);color:rgba(255,255,255,.95);font-weight:600;}
+.duel-prog{height:2.2vh;background:#eceff1;border-radius:999px;overflow:hidden;flex-shrink:0;}
+.duel-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#66bb6a,#43a047);border-radius:999px;transition:width .4s;}
+.duel-result{display:none;position:absolute;top:9.4vh;left:0;right:0;bottom:0;background:rgba(255,248,225,.96);z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:1.6vh;border-radius:0 0 26px 26px;}
+.duel-result.show{display:flex;animation:fadeIn .4s;}
+.duel-result .dr-title{font-size:clamp(30px,6vh,60px);font-weight:900;color:#e65100;text-shadow:0 3px 8px rgba(0,0,0,.15);}
+.duel-result .dr-sub{font-size:clamp(18px,3vh,30px);font-weight:800;color:#558b2f;}
+.duel-result .dr-btns{display:flex;gap:1.2vw;margin-top:1vh;}
+.duel-result .dr-btns .dbtn{font-size:clamp(18px,2.8vh,26px);padding:1.4vh 2vw;}
+/* 拖拽幽灵 */
+#dragGhost{position:fixed;z-index:200;pointer-events:none;display:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3));transform:translate(-50%,-60%) scale(1.1);}
+/* 窄屏（偏竖屏）下关1回退：动物改回 2 列、隐藏箭头 */
+@media (max-aspect-ratio: 4/3){
+ .l1-left{grid-template-columns:repeat(2,1fr);}
+ #st1 .a-card{height:clamp(112px,15.5vh,185px);}
+ #st1 .a-card .a-emoji{font-size:clamp(40px,6.8vh,80px);}
+ .l1-mid{display:none;}
+ .l1-right{width:clamp(230px,36vw,430px);}
+}
+
+/* ===== 版权触发标题 ===== */
+#mainTitle {
+  cursor: pointer;
+  display: inline-block;
+  transition: color .25s ease, text-shadow .25s ease, transform .25s ease;
+}
+#mainTitle:hover {
+  color: #1b5e20;
+  text-shadow: 0 0 16px rgba(46, 125, 50, 0.55), 0 0 30px rgba(249, 168, 37, 0.35);
+  transform: scale(1.02);
+}
+
+/* ===== 开物AI科学版权 ===== */
+#kaiming-copyright {
+  position: fixed;
+  bottom: calc(9.5vh + 10px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  z-index: 999999;
+  transition: opacity 0.45s ease;
+  opacity: 0;
+  display: none;
+}
+#kaiming-copyright .inner {
+  display: inline-block;
+  background: rgba(26, 42, 28, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #eafaf2;
+  padding: 9px 26px;
+  border-radius: 60px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  border: 1px solid rgba(46, 125, 50, 0.6);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3), 0 0 18px rgba(46, 125, 50, 0.28);
+  font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  #kaiming-copyright { bottom: calc(9.5vh + 14px); }
+  #kaiming-copyright .inner { font-size: 12px; padding: 7px 18px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="h-left">
+      <div class="h-logo">🌍</div>
+      <div><span class="h-title" id="mainTitle" title="单击显示版权 · 双击或长按访问官网">动物与环境变化</span></div>
+    </div>
+    <div class="h-right">
+      <div class="h-best" id="hBest"></div>
+      <div class="h-timer" id="hTimer">⏱ 00:00</div>
+      <div class="h-wrong" id="hWrong">✗ 失误 0</div>
+    </div>
+  </header>
+  <nav id="nav">
+    <div class="pill" data-lv="1"><span class="p-emoji">🏡</span>送动物回家</div>
+    <div class="pill" data-lv="2"><span class="p-emoji">📋</span>动物调查员</div>
+    <div class="pill" data-lv="3"><span class="p-emoji">🔗</span>特征对对碰</div>
+    <div class="pill" data-lv="4"><span class="p-emoji">🌡️</span>环境变变变</div>
+    <div class="pill" data-lv="5"><span class="p-emoji">🦷</span>牙齿小侦探</div>
+  </nav>
+  <main id="main">
+    <div id="toast"></div>
+    <!-- 关1 -->
+    <section class="stage" id="st1">
+      <div class="l1-left" id="l1Cards"></div>
+      <div class="l1-mid">
+        <div class="l1-arrow">➜</div>
+        <div class="l1-mid-tip">点击或拖动 · 送回家</div>
+      </div>
+      <div class="l1-right" id="l1Envs"></div>
+    </section>
+    <!-- 关2 -->
+    <section class="stage" id="st2">
+      <div class="tbl-wrap">
+        <div class="tbl-title">📋 不同环境中的动物调查记录表</div>
+        <table class="survey">
+          <thead><tr><th style="width:12%">环境类型</th><th style="width:24%">环境特点</th><th style="width:30%">动物种类</th><th style="width:34%">动物特征和生活习性</th></tr></thead>
+          <tbody id="surveyBody"></tbody>
+        </table>
+      </div>
+      <div class="shelf" id="shelf"></div>
+    </section>
+    <!-- 关3 -->
+    <section class="stage" id="st3">
+      <div class="l3-col" id="l3Left"></div>
+      <svg id="linkSvg"></svg>
+      <div class="l3-col" id="l3Right"></div>
+    </section>
+    <!-- 关4 -->
+    <section class="stage" id="st4">
+      <div class="q-card" id="qCard">
+        <div class="q-emoji" id="qEmoji"></div>
+        <div class="q-cond" id="qCond"></div>
+        <div class="q-ask" id="qAsk"></div>
+        <div class="q-prog" id="qProg"></div>
+      </div>
+      <div class="opts" id="qOpts"></div>
+      <div class="q-exp" id="qExp"></div>
+    </section>
+    <!-- 关5 -->
+    <section class="stage" id="st5">
+      <div class="t-zones">
+        <div class="t-zone" id="zoneHerb" style="background:linear-gradient(150deg,#558b2f,#7cb342);">
+          <div class="t-title">🌿 食草动物</div>
+          <div class="t-holes" id="holesHerb"></div>
+          <div class="t-note">"食草动物的门牙像刀一样扁平，可以切断食物。"</div>
+        </div>
+        <div class="t-zone" id="zoneCarn" style="background:linear-gradient(150deg,#b71c1c,#e53935);">
+          <div class="t-title">🍖 食肉动物</div>
+          <div class="t-holes" id="holesCarn"></div>
+          <div class="t-note">"食肉动物的牙齿大多都是又尖又长，很锋利。"</div>
+        </div>
+      </div>
+      <div class="t-cards" id="tCards"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="f-btns">
+      <button class="btn btn-bling" id="btnAnswer">✨ 显示答案</button>
+      <button class="btn btn-shuffle" id="btnShuffle">🎲 随机打乱</button>
+      <button class="btn btn-reset" id="btnReset">🔄 重新开始</button>
+      <button class="btn btn-duel" id="btnDuel">⚔️ 双人对战</button>
+    </div>
+    <div class="f-btns">
+      <button class="btn btn-full" id="btnFull">⛶ 全屏</button>
+      <button class="btn btn-sci" id="btnSci">📖 科学原理</button>
+    </div>
+  </footer>
+</div>
+
+<!-- 科学原理 -->
+<div class="overlay" id="sciOverlay">
+  <div class="panel">
+    <button class="p-close" id="btnCloseSci">✕</button>
+    <h2>📖 科学原理</h2>
+    <div class="sci-block">探究要求："对比图中环境的特点，调查不同环境中的动物种类，了解这些动物都有哪些特征和生活习性。"<span class="src">—— 课本 P58 · 探究与结论</span></div>
+    <div class="concl">"适应环境者生存，不适应者就会被淘汰。"</div>
+    <div class="concl">"自然环境中的水、阳光、空气、温度的变化对动物的生存有着重要影响。"</div>
+    <div class="sci-block">结论补充（教学指南口径）：动物通过形态结构、行为习性适应环境，环境变化可能导致动物生存困难甚至灭绝。</div>
+    <div class="steps3">
+      <div class="st3">🔍 调查与观察</div><div class="st3-arrow">➜</div>
+      <div class="st3">🧩 总结规律</div><div class="st3-arrow">➜</div>
+      <div class="st3">💡 得出结论</div>
+    </div>
+    <div class="ext-q">💬 交流任务："和同学交流不同气候类型的环境变化对动物的影响。"</div>
+  </div>
+</div>
+
+<!-- 通关庆祝 -->
+<div class="overlay" id="celebOverlay">
+  <div class="panel">
+    <button class="p-close" id="btnCloseCeleb">✕</button>
+    <h2>🎉 全部通关！</h2>
+    <div class="celeb-emoji">🏆🌍🐾</div>
+    <div class="celeb-stats">
+      <div class="cstat">用时 <b id="cTime">--:--</b></div>
+      <div class="cstat">失误 <b id="cWrong">0</b></div>
+      <div class="cstat" id="cBest"></div>
+    </div>
+    <div class="concl">"适应环境者生存，不适应者就会被淘汰。"</div>
+    <div class="concl">"自然环境中的水、阳光、空气、温度的变化对动物的生存有着重要影响。"</div>
+    <div class="ext-q">💬 交流任务："和同学交流不同气候类型的环境变化对动物的影响。"</div>
+    <div class="sci-block" style="margin-top:2vh">课后观察：动物适应环境的方式多种多样（如储存食物、换毛、迁徙、冬眠等）。课后请继续观察本地动物（如麻雀、松鼠），记录它们适应环境的特征。</div>
+  </div>
+</div>
+
+<!-- 双人对战 -->
+<div class="overlay" id="duelOverlay">
+  <div class="duel-wrap">
+    <div class="duel-head">
+      <h2>⚔️ 双人对战 · 送动物回家</h2>
+      <div class="duel-timer" id="duelTimer">⏱ 00:00</div>
+      <div class="duel-btns">
+        <button class="dbtn" id="btnDuelComplete" style="background:#7b1fa2;">✨ 一键完成</button>
+        <button class="dbtn" id="btnExitDuel" style="background:#c62828;">✕ 结束对战</button>
+      </div>
+    </div>
+    <div class="duel-body">
+      <div class="duel-side" id="duelL">
+        <div class="d-name" style="background:#1565c0;">🔵 左队</div>
+        <div class="d-anim">🦧 🐪 🐑 🐻‍❄️ 🐎 🐧 🦊 🐃</div>
+        <div class="duel-grid" id="duelLGrid"></div>
+        <div class="duel-envs" id="duelLEnvs"></div>
+        <div class="duel-prog"><i id="duelLBar"></i></div>
+      </div>
+      <div class="duel-side" id="duelR">
+        <div class="d-name" style="background:#c62828;">🔴 右队</div>
+        <div class="d-anim">🦧 🐪 🐑 🐻‍❄️ 🐎 🐧 🦊 🐃</div>
+        <div class="duel-grid" id="duelRGrid"></div>
+        <div class="duel-envs" id="duelREnvs"></div>
+        <div class="duel-prog"><i id="duelRBar"></i></div>
+      </div>
+    </div>
+    <div class="duel-result" id="duelResult">
+      <div class="dr-title" id="drTitle">🏆 左队获胜！</div>
+      <div class="dr-sub" id="drSub"></div>
+      <div class="dr-btns">
+        <button class="dbtn" id="btnDuelAgain" style="background:#2e7d32;">🔄 再来一局</button>
+        <button class="dbtn" id="btnDuelClose2" style="background:#c62828;">✕ 结束对战</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="confettiCv"></canvas>
+<div id="dragGhost"></div>
+
+<!-- 开物AI科学版权 -->
+<div id="kaiming-copyright" role="status" aria-live="polite">
+  <div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div>
+</div>
+
+<script>
+/* ============ 底座：音效 ============ */
+var audioCtx=null;
+function getAudioContext(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playSound(type){
+  try{
+    var ctx=getAudioContext();if(ctx.state==='suspended')ctx.resume();
+    if(type==='correct'){[523,659,784].forEach(function(f,i){setTimeout(function(){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.35,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+.25);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25);},i*120);});}
+    else if(type==='error'){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=200;o.frequency.exponentialRampToValueAtTime(120,ctx.currentTime+.4);g.gain.setValueAtTime(.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+.4);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.4);}
+    else if(type==='win'){[523,659,784,1047,784,1047].forEach(function(f,i){setTimeout(function(){var o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+.3);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3);},i*150);});}
+    else if(type==='tap'){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+.12);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.12);}
+  }catch(e){}
+}
+/* ============ 数据（教材 P58~60 + 教学指南取词） ============ */
+var ENVS=[
+ {id:'rain',name:'热带雨林',emoji:'🌳',color:'#1b5e20',hint:'温暖、湿润',animals:['gibbon','macaw']},
+ {id:'desert',name:'沙漠',emoji:'🏜️',color:'#c98a2d',hint:'干旱、炎热、少雨、缺水',animals:['camel','scorpion']},
+ {id:'grass',name:'草原',emoji:'🌿',color:'#4caf50',hint:'开阔，降雨量适中',animals:['horse','sheep']},
+ {id:'polar',name:'极地',emoji:'🧊',color:'#4fc3f7',hint:'温度非常低，被冰雪覆盖',animals:['polarbear','penguin']}
+];
+var ANIMALS={
+ gibbon:{name:'长臂猿',emoji:'🦧',env:'rain'},
+ macaw:{name:'金刚鹦鹉',emoji:'🦜',env:'rain'},
+ camel:{name:'骆驼',emoji:'🐪',env:'desert'},
+ scorpion:{name:'蝎子',emoji:'🦂',env:'desert'},
+ horse:{name:'马',emoji:'🐎',env:'grass'},
+ sheep:{name:'绵羊',emoji:'🐑',env:'grass'},
+ polarbear:{name:'北极熊',emoji:'🐻‍❄️',env:'polar'},
+ penguin:{name:'企鹅',emoji:'🐧',env:'polar'},
+ fox:{name:'北极狐',emoji:'🦊',env:'polar'},
+ muskox:{name:'麝牛',emoji:'🐃',env:'polar'}
+};
+var L1_SET=['gibbon','camel','sheep','polarbear','horse','penguin','fox','muskox'];
+var SURVEY_TRAIT={
+ rain:'动物种类繁多，有的颜色特别鲜艳，有的适应在高大树木的树冠上生活。',
+ desert:'骆驼驼峰能储存脂肪，耐渴能力强；蝎子有外骨骼，能减少水分散失。',
+ grass:'有擅长奔跑、四肢发达的豹子，也有主要以草为食的长颈鹿、马、羊等。',
+ polar:'动物种类比较少，北极熊皮毛厚密，能耐寒；企鹅身体呈流线型，善于游泳。'
+};
+var L3_PAIRS=[
+ {l:'外骨骼或鳞片（沙漠里的昆虫或爬行动物）',r:'减少水分散失',le:'🦂',re:'💧'},
+ {l:'皮毛厚密（北极熊）',r:'能耐寒',le:'🐻‍❄️',re:'❄️'},
+ {l:'四肢发达（草原上的马）',r:'善于奔跑',le:'🐎',re:'🏃'},
+ {l:'毛很厚（寒冷地区的动物）',r:'抵御寒冷',le:'🐧',re:'🧣'}
+];
+var L4_QS=[
+ {emoji:'🌡️❄️',cond:'温度降低，天气越来越冷',ask:'哪种动物更能适应？',opts:[
+   {e:'🐻‍❄️',t:'皮毛厚密的北极熊',ok:true},{e:'🦂',t:'外骨骼的蝎子',ok:false},{e:'🦜',t:'颜色鲜艳的金刚鹦鹉',ok:false}],
+  exp:'"北极熊皮毛厚密，能耐寒。" —— 寒冷地区的动物，如企鹅、北极熊等皮毛都很厚密。'},
+ {emoji:'☀️🏜️',cond:'降水减少，环境变得干燥',ask:'哪种动物更能适应？',opts:[
+   {e:'🦂',t:'有外骨骼或鳞片的动物',ok:true},{e:'🐧',t:'皮毛厚密的企鹅',ok:false},{e:'🐑',t:'以草为食的绵羊',ok:false}],
+  exp:'"沙漠里的昆虫或爬行动物具有外骨骼或鳞片，可以减少水分散失。"'},
+ {emoji:'👀🐆',cond:'草原开阔，天敌出没',ask:'哪种动物更能适应？',opts:[
+   {e:'🐎',t:'四肢发达的马',ok:true},{e:'🦧',t:'树冠上的长臂猿',ok:false},{e:'🐢',t:'行动缓慢的乌龟',ok:false}],
+  exp:'"我发现草原上的马四肢发达，善于奔跑。"'}
+];
+var L5_SET=[
+ {id:'goat',name:'山羊',emoji:'🐐',type:'herb'},{id:'rabbit',name:'兔子',emoji:'🐰',type:'herb'},
+ {id:'tiger',name:'老虎',emoji:'🐯',type:'carn'},{id:'snake',name:'蛇',emoji:'🐍',type:'carn'}
+];
+/* ============ 全局状态 ============ */
+var state={level:1,wrong:0,secs:0,timerId:null,done:[false,false,false,false,false],started:false};
+function $(id){return document.getElementById(id);}
+var STAGE_IDS=['st1','st2','st3','st4','st5'];
+var ROW_IDS={rain:'row_rain',desert:'row_desert',grass:'row_grass',polar:'row_polar'};
+var DUEL_BASE={L:'duelL',R:'duelR'};
+function stageById(n){return document.getElementById(STAGE_IDS[n-1]);}
+function rowById(env){return document.getElementById(ROW_IDS[env]);}
+function duelById(sd,part){return document.getElementById(DUEL_BASE[sd]+part);}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+/* ============ 顶栏计时 ============ */
+function startTimer(){if(state.timerId)return;state.timerId=setInterval(function(){state.secs++;$('hTimer').textContent='⏱ '+fmt(state.secs);},1000);}
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return(m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;}
+function addWrong(){state.wrong++;$('hWrong').textContent='✗ 失误 '+state.wrong;}
+function showToast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2400);}
+/* ============ 关卡导航 ============ */
+function gotoLevel(n){
+  state.level=n;
+  document.querySelectorAll('.stage').forEach(function(s){s.classList.remove('on');});
+  stageById(n).classList.add('on');
+  document.querySelectorAll('.pill').forEach(function(p){
+    var lv=+p.dataset.lv;p.classList.toggle('active',lv===n);p.classList.toggle('done',state.done[lv-1]);
+  });
+  if(n===3)setTimeout(fitLink,80);
+}
+document.querySelectorAll('.pill').forEach(function(p){p.addEventListener('click',function(){gotoLevel(+p.dataset.lv);});});
+/* ============ 关卡1：送动物回家 ============ */
+var l1Sel=null;
+function l1Need(env){var n=0;L1_SET.forEach(function(id){if(ANIMALS[id].env===env)n++;});return n;}
+function buildL1(){
+  var box=$('l1Cards');box.innerHTML='';l1Sel=null;
+  shuffle(L1_SET.slice()).forEach(function(id){
+    var a=ANIMALS[id];var d=document.createElement('div');d.className='a-card';d.dataset.id=id;
+    d.innerHTML='<div class="a-emoji">'+a.emoji+'</div><div class="a-name">'+a.name+'</div>';
+    d.addEventListener('pointerdown',function(ev){startDragL1(ev,d,id);});
+    d.addEventListener('click',function(ev){
+      if(d.classList.contains('ok'))return;
+      document.querySelectorAll('#l1Cards .a-card.sel').forEach(function(c){c.classList.remove('sel');});
+      d.classList.add('sel');l1Sel=id;playSound('tap');
+    });
+    box.appendChild(d);
+  });
+  var ebox=$('l1Envs');ebox.innerHTML='';
+  ENVS.forEach(function(e){
+    var d=document.createElement('div');d.className='e-card';d.dataset.env=e.id;d.style.background='linear-gradient(135deg,'+e.color+','+shade(e.color)+')';
+    d.innerHTML='<div class="e-svg">'+envSvg(e.id)+'</div><div class="e-emoji">'+e.emoji+'</div><div><div class="e-name">'+e.name+'</div><span class="e-hint">'+e.hint+'</span></div><div class="e-count" data-c="0" data-need="'+l1Need(e.id)+'">0/'+l1Need(e.id)+'</div>';
+    d.addEventListener('click',function(){tryPlaceL1(d);});
+    ebox.appendChild(d);
+  });
+}
+/* L1 拖拽（Pointer，与点击并存） */
+function startDragL1(ev,card,id){
+  if(card.classList.contains('ok'))return;
+  dragData={kind:'s1',id:id};
+  document.addEventListener('pointermove',dragMoveL1);
+  document.addEventListener('pointerup',dragEndL1);
+  ev.preventDefault();
+}
+function dragMoveL1(ev){
+  if(!dragData)return;
+  var g=$('dragGhost');
+  if(g.style.display!=='block'){g.style.display='block';g.innerHTML=ghostHtml(ANIMALS[dragData.id].emoji,ANIMALS[dragData.id].name);}
+  g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  document.querySelectorAll('.e-card').forEach(function(c){c.classList.remove('hot');});
+  var ec=el&&el.closest?el.closest('.e-card'):null;
+  if(ec)ec.classList.add('hot');
+}
+function dragEndL1(ev){
+  if(!dragData)return;
+  document.removeEventListener('pointermove',dragMoveL1);
+  document.removeEventListener('pointerup',dragEndL1);
+  $('dragGhost').style.display='none';
+  document.querySelectorAll('.e-card').forEach(function(c){c.classList.remove('hot');});
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  var ec=el&&el.closest?el.closest('.e-card'):null;
+  if(ec&&dragData.kind==='s1')tryPlaceL1(ec,dragData.id);
+  dragData=null;
+}
+/* L1 放置判定（点击与拖拽共用） */
+function tryPlaceL1(d,forceId){
+  var id=forceId||l1Sel;
+  if(!id)return;
+  var envId=d.dataset.env;
+  if(ANIMALS[id].env===envId){
+    var card=document.querySelector('#l1Cards .a-card[data-id="'+id+'"]');
+    card.classList.remove('sel');card.classList.add('ok');
+    card.querySelector('.a-emoji').textContent='✔';
+    var cnt=+d.querySelector('.e-count').dataset.c+1;d.querySelector('.e-count').dataset.c=cnt;
+    d.querySelector('.e-count').textContent=cnt+'/'+l1Need(envId);
+    d.classList.remove('flash-ok');void d.offsetWidth;d.classList.add('flash-ok');
+    playSound('correct');
+    if(l1Sel===id)l1Sel=null;
+    if(document.querySelectorAll('#l1Cards .a-card.ok').length===8){
+      state.done[0]=true;showToast('🎉 8 只动物都找到家了！');playSound('win');
+      setTimeout(function(){gotoLevel(2);},1500);
+    }
+  }else{
+    addWrong();playSound('error');
+    var c=document.querySelector('#l1Cards .a-card[data-id="'+id+'"]');
+    if(c){c.classList.add('err');setTimeout(function(){c.classList.remove('err');},500);c.classList.remove('sel');}
+    if(l1Sel===id)l1Sel=null;
+  }
+}
+function shade(hex){var n=parseInt(hex.slice(1),16),r=(n>>16)+22,g=((n>>8)&255)+22,b=(n&255)+22;r=Math.min(255,r);g=Math.min(255,g);b=Math.min(255,b);return(((r<<16)|(g<<8)|b)>>>0).toString(16).padStart(6,'0');}
+function envSvg(id){
+  if(id==='rain')return '<svg viewBox="0 0 100 100" fill="rgba(255,255,255,.5)"><circle cx="22" cy="30" r="18"/><circle cx="45" cy="22" r="20"/><circle cx="68" cy="32" r="16"/><rect x="46" y="30" width="6" height="40" rx="3"/><path d="M10 92 Q30 78 50 92 T90 92" stroke="rgba(255,255,255,.4)" stroke-width="4" fill="none"/></svg>';
+  if(id==='desert')return '<svg viewBox="0 0 100 100" fill="rgba(255,255,255,.4)"><circle cx="72" cy="22" r="12"/><path d="M0 95 Q25 55 55 95 Z"/><path d="M30 95 Q55 60 90 95 Z"/></svg>';
+  if(id==='grass')return '<svg viewBox="0 0 100 100" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round" fill="none"><path d="M15 95 Q18 60 12 45"/><path d="M35 95 Q40 55 33 38"/><path d="M55 95 Q58 62 52 48"/><path d="M75 95 Q80 50 72 34"/></svg>';
+  return '<svg viewBox="0 0 100 100" fill="rgba(255,255,255,.55)"><path d="M8 80 Q22 62 40 74 T70 66 T94 76 L94 95 L8 95 Z"/><circle cx="60" cy="22" r="9"/></svg>';
+}
+/* ============ 关卡2：动物调查员 ============ */
+var s2Sel=null;
+function buildL2(){
+  var body=$('surveyBody');body.innerHTML='';s2Sel=null;
+  ENVS.forEach(function(e){
+    var tr=document.createElement('tr');tr.id='row_'+e.id;
+    tr.innerHTML='<td class="env-cell" style="background:'+e.color+'">'+e.name+'</td>'+
+      '<td style="font-weight:700">'+e.hint+'</td>'+
+      '<td>'+
+        '<span class="drop-slot" data-env="'+e.id+'" data-i="0"><span class="d-q">＋</span></span>'+
+        '<span class="drop-slot" data-env="'+e.id+'" data-i="1"><span class="d-q">＋</span></span></td>'+
+      '<td class="trait-cell"><span class="trait-text">'+SURVEY_TRAIT[e.id]+'</span></td>';
+    body.appendChild(tr);
+  });
+  var shelf=$('shelf');shelf.innerHTML='';
+  shuffle(['gibbon','macaw','camel','scorpion','horse','sheep','polarbear','penguin']).forEach(function(id){
+    var a=ANIMALS[id];var d=document.createElement('div');d.className='s-card';d.dataset.id=id;
+    d.innerHTML='<div class="a-emoji">'+a.emoji+'</div><div class="a-name">'+a.name+'</div>';
+    d.addEventListener('pointerdown',function(ev){startDragS2(ev,d,id);});
+    d.addEventListener('click',function(ev){
+      if(d.classList.contains('used'))return;
+      document.querySelectorAll('.s-card.sel').forEach(function(c){c.classList.remove('sel');});
+      d.classList.add('sel');s2Sel=id;playSound('tap');
+    });
+    shelf.appendChild(d);
+  });
+  document.querySelectorAll('.drop-slot').forEach(function(sl){
+    sl.addEventListener('click',function(){
+      if(sl.classList.contains('filled')||!s2Sel)return;
+      placeS2(sl,s2Sel);
+    });
+  });
+}
+function placeS2(slot,id){
+  var env=slot.dataset.env;
+  if(ANIMALS[id].env===env){
+    slot.classList.add('filled');slot.innerHTML='<span class="d-emoji">'+ANIMALS[id].emoji+'</span>';
+    var card=document.querySelector('.s-card[data-id="'+id+'"]');card.classList.add('used');
+    if(s2Sel===id)s2Sel=null;
+    document.querySelectorAll('.s-card.sel').forEach(function(c){c.classList.remove('sel');});
+    playSound('correct');
+    var row=rowById(env);
+    if(row.querySelectorAll('.drop-slot.filled').length===2)row.classList.add('row-done');
+    if(document.querySelectorAll('.drop-slot.filled').length===8){
+      state.done[1]=true;showToast('📋 调查记录表填好了！');playSound('win');
+      setTimeout(function(){gotoLevel(3);},1600);
+    }
+  }else{
+    addWrong();playSound('error');
+    var c=document.querySelector('.s-card[data-id="'+id+'"]');
+    if(c){c.classList.add('err');setTimeout(function(){c.classList.remove('err');},500);c.classList.remove('sel');}
+    s2Sel=null;
+  }
+}
+/* S2 拖拽（Pointer） */
+var dragData=null;
+function startDragS2(ev,card,id){
+  if(card.classList.contains('used'))return;
+  dragData={kind:'s2',id:id};
+  document.addEventListener('pointermove',dragMove);
+  document.addEventListener('pointerup',dragEnd);
+  ev.preventDefault();
+}
+function ghostHtml(emoji,name){
+  return '<div style="background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;align-items:center;gap:.6vw;padding:1vh 1.2vw"><span style="font-size:clamp(38px,6vh,64px)">'+emoji+'</span><span style="font-size:clamp(18px,2.6vh,24px);font-weight:800;color:#37474f">'+name+'</span></div>';
+}
+function dragMove(ev){
+  if(!dragData)return;
+  var g=$('dragGhost');
+  if(g.style.display!=='block'){g.style.display='block';g.innerHTML=ghostHtml(ANIMALS[dragData.id].emoji,ANIMALS[dragData.id].name);}
+  g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  document.querySelectorAll('.drop-slot').forEach(function(s){s.classList.remove('hot');});
+  var sl=el&&el.closest?el.closest('.drop-slot'):null;
+  if(sl&&!sl.classList.contains('filled'))sl.classList.add('hot');
+}
+function dragEnd(ev){
+  if(!dragData)return;
+  document.removeEventListener('pointermove',dragMove);
+  document.removeEventListener('pointerup',dragEnd);
+  $('dragGhost').style.display='none';
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  var slot=el&&el.closest?el.closest('.drop-slot'):null;
+  document.querySelectorAll('.drop-slot').forEach(function(s){s.classList.remove('hot');});
+  if(slot&&!slot.classList.contains('filled')&&dragData.kind==='s2')placeS2(slot,dragData.id);
+  dragData=null;
+}
+/* ============ 关卡3：特征对对碰（SVG 连线） ============ */
+var linkOrder=[],linkLines={},linkDrawing=null;
+function buildL3(){
+  var l=$('l3Left'),r=$('l3Right');l.innerHTML='';r.innerHTML='';
+  linkOrder=shuffle(L3_PAIRS.map(function(p,i){return i;}));
+  linkOrder.forEach(function(idx){
+    var p=L3_PAIRS[idx];
+    var d=document.createElement('div');d.className='f-card';d.dataset.side='l';d.dataset.idx=idx;
+    d.innerHTML='<div class="f-anchor"></div><div class="f-text">'+p.le+' '+p.l+'</div>';
+    l.appendChild(d);
+  });
+  shuffle(linkOrder.slice()).forEach(function(idx){
+    var p=L3_PAIRS[idx];
+    var d=document.createElement('div');d.className='f-card right';d.dataset.side='r';d.dataset.idx=idx;
+    d.innerHTML='<div class="f-anchor"></div><div class="f-text">'+p.re+' '+p.r+'</div>';
+    r.appendChild(d);
+  });
+  document.querySelectorAll('.f-card').forEach(function(c){
+    c.addEventListener('pointerdown',function(ev){startLink(ev,c);});
+  });
+  linkLines={};
+  $('linkSvg').innerHTML='';
+}
+function anchorPos(card){
+  var r=card.getBoundingClientRect(),m=$('main').getBoundingClientRect();
+  return{x:(card.dataset.side==='l'?r.right-m.left:r.left-m.left),y:r.top-m.top+r.height/2};
+}
+function linkPath(x1,y1,x2,y2){var mx=(x1+x2)/2;return 'M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2;}
+function startLink(ev,card){
+  if(card.dataset.side!=='l'||linkLines[card.dataset.idx])return;
+  linkDrawing={from:card,idx:card.dataset.idx};
+  document.addEventListener('pointermove',linkMove);
+  document.addEventListener('pointerup',linkEnd);
+  ev.preventDefault();
+}
+function linkMove(ev){
+  if(!linkDrawing)return;
+  var svg=$('linkSvg');
+  var m=$('main').getBoundingClientRect();
+  var a=anchorPos(linkDrawing.from);
+  var temp={x:ev.clientX-m.left,y:ev.clientY-m.top};
+  var path=document.getElementById('_tmpLink');
+  if(!path){path=document.createElementNS('http://www.w3.org/2000/svg','path');path.id='_tmpLink';path.setAttribute('stroke','#f9a825');path.setAttribute('stroke-width','6');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');svg.appendChild(path);}
+  path.setAttribute('d',linkPath(a.x,a.y,temp.x,temp.y));
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  document.querySelectorAll('.f-card.right').forEach(function(c){c.style.boxShadow='';});
+  var rc=el&&el.closest?el.closest('.f-card.right'):null;
+  if(rc)rc.style.boxShadow='0 0 0 5px #4fc3f7';
+}
+function linkEnd(ev){
+  document.removeEventListener('pointermove',linkMove);
+  document.removeEventListener('pointerup',linkEnd);
+  var tmp=document.getElementById('_tmpLink');if(tmp)tmp.remove();
+  if(!linkDrawing)return;
+  document.querySelectorAll('.f-card.right').forEach(function(c){c.style.boxShadow='';});
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  var target=el&&el.closest?el.closest('.f-card.right'):null;
+  if(target&&target.dataset.idx===linkDrawing.idx){
+    drawFinal(linkDrawing.from,target,linkDrawing.idx);
+    playSound('correct');
+    if(Object.keys(linkLines).length===4){
+      state.done[2]=true;showToast('🔗 特征与作用全连对了！');playSound('win');
+      setTimeout(function(){gotoLevel(4);},1500);
+    }
+  }else if(target){
+    addWrong();playSound('error');
+    target.classList.add('err');setTimeout(function(){target.classList.remove('err');},500);
+  }
+  linkDrawing=null;
+}
+function drawFinal(lc,rc,idx){
+  linkLines[idx]=true;
+  lc.classList.add('lk-ok');rc.classList.add('lk-ok');
+  var svg=$('linkSvg');
+  var a=anchorPos(lc),b=anchorPos(rc);
+  var path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',linkPath(a.x,a.y,b.x,b.y));
+  path.setAttribute('stroke','#43a047');path.setAttribute('stroke-width','7');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');
+  svg.appendChild(path);
+}
+function fitLink(){
+  var svg=$('linkSvg');
+  svg.innerHTML='';
+  Object.keys(linkLines).forEach(function(idx){
+    var lc=document.querySelector('.f-card[data-side="l"][data-idx="'+idx+'"]');
+    var rc=document.querySelector('.f-card[data-side="r"][data-idx="'+idx+'"]');
+    if(lc&&rc)drawFinal(lc,rc,idx);
+  });
+}
+/* ============ 关卡4：环境变变变 ============ */
+var qIdx=0;
+function buildL4(){
+  qIdx=0;renderQ();
+}
+function renderQ(){
+  var q=L4_QS[qIdx];
+  $('qEmoji').textContent=q.emoji;
+  $('qCond').textContent=q.cond;
+  $('qAsk').textContent=q.ask;
+  $('qExp').classList.remove('show');
+  var pg=$('qProg');pg.innerHTML='';
+  L4_QS.forEach(function(_,i){var d=document.createElement('div');d.className='q-dot'+(i<qIdx?' hit':i===qIdx?' on':'');pg.appendChild(d);});
+  var box=$('qOpts');box.innerHTML='';
+  shuffle(q.opts.map(function(o){return o;})).forEach(function(o){
+    var b=document.createElement('button');b.className='o-btn';
+    b.innerHTML='<div class="o-emoji">'+o.e+'</div><div class="o-text">'+o.t+'</div>';
+    b.addEventListener('click',function(){
+      if(b.disabled)return;
+      if(o.ok){
+        b.classList.add('correct');playSound('correct');
+        $('qExp').innerHTML='<span class="q-star">✨</span> '+q.exp;
+        $('qExp').classList.add('show');
+        document.querySelectorAll('.o-btn').forEach(function(x){x.disabled=true;});
+        setTimeout(function(){
+          qIdx++;
+          if(qIdx>=L4_QS.length){state.done[3]=true;showToast('🌡️ 环境变化难不倒你！');playSound('win');setTimeout(function(){gotoLevel(5);},1600);}
+          else renderQ();
+        },2200);
+      }else{
+        addWrong();playSound('error');b.classList.add('wrong');b.disabled=true;
+      }
+    });
+    box.appendChild(b);
+  });
+}
+/* ============ 关卡5：牙齿小侦探 ============ */
+var t5Done=0,s5Sel=null;
+function buildL5(){
+  t5Done=0;s5Sel=null;
+  var h=$('holesHerb'),c=$('holesCarn');h.innerHTML='';c.innerHTML='';
+  L5_SET.forEach(function(a){
+    var s=document.createElement('div');s.className='t-slot';s.dataset.id=a.id;
+    s.innerHTML='<span class="d-q" style="color:rgba(255,255,255,.85);font-size:clamp(20px,3vh,30px)">＋</span>';
+    (a.type==='herb'?h:c).appendChild(s);
+  });
+  ['zoneHerb','zoneCarn'].forEach(function(zid){
+    var z=$(zid);z.classList.remove('done');
+  });
+  var box=$('tCards');box.innerHTML='';
+  shuffle(L5_SET.slice()).forEach(function(a){
+    var d=document.createElement('div');d.className='a-card';d.style.width='clamp(120px,12vw,170px)';d.style.height='clamp(110px,15vh,160px)';d.dataset.id=a.id;
+    d.innerHTML='<div class="a-emoji">'+a.emoji+'</div><div class="a-name">'+a.name+'</div>';
+    d.addEventListener('pointerdown',function(ev){startDragS5(ev,d,a);});
+    d.addEventListener('click',function(ev){
+      if(d.classList.contains('ok'))return;
+      document.querySelectorAll('#tCards .a-card.sel').forEach(function(x){x.classList.remove('sel');});
+      d.classList.add('sel');s5Sel=a;playSound('tap');
+    });
+    box.appendChild(d);
+  });
+}
+function startDragS5(ev,card,a){
+  if(card.classList.contains('ok'))return;
+  dragData={kind:'s5',a:a};
+  document.addEventListener('pointermove',dragMove5);
+  document.addEventListener('pointerup',dragEnd5);
+  ev.preventDefault();
+}
+function dragMove5(ev){
+  if(!dragData)return;
+  var g=$('dragGhost');
+  if(g.style.display!=='block'){g.style.display='block';g.innerHTML=ghostHtml(dragData.a.emoji,dragData.a.name);}
+  g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  document.querySelectorAll('.t-zone').forEach(function(z){z.classList.remove('hot');});
+  var z=el&&el.closest?el.closest('.t-zone'):null;
+  if(z)z.classList.add('hot');
+}
+function dragEnd5(ev){
+  if(!dragData)return;
+  document.removeEventListener('pointermove',dragMove5);
+  document.removeEventListener('pointerup',dragEnd5);
+  $('dragGhost').style.display='none';
+  document.querySelectorAll('.t-zone').forEach(function(z){z.classList.remove('hot');});
+  var el=document.elementFromPoint(ev.clientX,ev.clientY);
+  var zone=el&&el.closest?el.closest('.t-zone'):null;
+  if(zone&&dragData.kind==='s5'){
+    var card=document.querySelector('#tCards .a-card[data-id="'+dragData.a.id+'"]');
+    placeS5(zone,dragData.a,card);
+  }
+  dragData=null;
+}
+function placeS5(zone,a,card){
+  if(!card||card.classList.contains('ok'))return;
+  var correct=(zone.id==='zoneHerb'&&a.type==='herb')||(zone.id==='zoneCarn'&&a.type==='carn');
+  if(correct){
+    card.classList.remove('sel');card.classList.add('ok');
+    card.querySelector('.a-emoji').textContent='✔';
+    var slot=zone.querySelector('.t-slot[data-id="'+a.id+'"]');
+    if(slot)slot.innerHTML='<span class="d-emoji">'+a.emoji+'</span>';
+    if(s5Sel&&s5Sel.id===a.id)s5Sel=null;
+    playSound('correct');
+    var zoneFull=Array.prototype.every.call(zone.querySelectorAll('.t-slot'),function(s){return s.querySelector('.d-emoji');});
+    if(zoneFull&&!zone.classList.contains('done')){zone.classList.add('done');t5Done++;}
+    if(t5Done===2){
+      state.done[4]=true;showToast('🦷 "山羊和兔子都是食草动物。"');playSound('win');
+      setTimeout(allComplete,1700);
+    }
+  }else{addWrong();playSound('error');card.classList.remove('sel');s5Sel=null;}
+}
+/* t-zone 点击补位（点选模式） */
+$('zoneHerb').addEventListener('click',function(ev){
+  if(!s5Sel)return;
+  var card=document.querySelector('#tCards .a-card[data-id="'+s5Sel.id+'"]');
+  if(s5Sel.type==='herb')placeS5($('zoneHerb'),s5Sel,card);else{addWrong();playSound('error');}
+  document.querySelectorAll('#tCards .a-card.sel').forEach(function(x){x.classList.remove('sel');});
+  s5Sel=null;
+});
+$('zoneCarn').addEventListener('click',function(ev){
+  if(!s5Sel)return;
+  var card=document.querySelector('#tCards .a-card[data-id="'+s5Sel.id+'"]');
+  if(s5Sel.type==='carn')placeS5($('zoneCarn'),s5Sel,card);else{addWrong();playSound('error');}
+  document.querySelectorAll('#tCards .a-card.sel').forEach(function(x){x.classList.remove('sel');});
+  s5Sel=null;
+});
+/* ============ 通关 ============ */
+function allComplete(){
+  if(state.timerId){clearInterval(state.timerId);state.timerId=null;}
+  $('cTime').textContent=fmt(state.secs);
+  $('cWrong').textContent=state.wrong;
+  var best=localStorage.getItem('aniEnvBest');
+  var isRec=!best||state.secs<+best;
+  if(isRec){localStorage.setItem('aniEnvBest',state.secs);best=state.secs;}
+  $('cBest').textContent=isRec?'⭐ 新纪录！':'最短纪录 '+fmt(+best);
+  loadBest();
+  $('celebOverlay').classList.add('on');
+  playSound('win');confetti();
+}
+function loadBest(){
+  var best=localStorage.getItem('aniEnvBest');
+  $('hBest').textContent=best?'🏅 纪录 '+fmt(+best):'';
+}
+/* ============ 撒花 ============ */
+function confetti(){
+  var cv=$('confettiCv');cv.style.display='block';
+  cv.width=innerWidth;cv.height=innerHeight;
+  var ctx=cv.getContext('2d');
+  var ps=[];var colors=['#f44336','#e91e63','#ff9800','#ffeb3b','#4caf50','#2196f3','#9c27b0'];
+  for(var i=0;i<160;i++)ps.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.4,r:6+Math.random()*8,c:colors[i%7],vy:2+Math.random()*4,vx:-1.5+Math.random()*3,rot:Math.random()*6.28,vr:-.1+Math.random()*.2});
+  var t0=Date.now();
+  (function tick(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.4);ctx.restore();});
+    if(Date.now()-t0<4200)requestAnimationFrame(tick);
+    else{cv.style.display='none';ctx.clearRect(0,0,cv.width,cv.height);}
+  })();
+}
+/* ============ 按钮组 ============ */
+$('btnSci').addEventListener('click',function(){$('sciOverlay').classList.add('on');});
+$('btnCloseSci').addEventListener('click',function(){$('sciOverlay').classList.remove('on');});
+$('sciOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
+$('btnCloseCeleb').addEventListener('click',function(){$('celebOverlay').classList.remove('on');});
+$('celebOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
+$('btnFull').addEventListener('click',function(){
+  if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();}
+  else{if(document.exitFullscreen)document.exitFullscreen();}
+});
+$('btnReset').addEventListener('click',function(){
+  state.wrong=0;state.secs=0;state.done=[false,false,false,false,false];
+  if(state.timerId){clearInterval(state.timerId);state.timerId=null;}
+  $('hWrong').textContent='✗ 失误 0';$('hTimer').textContent='⏱ 00:00';
+  buildL1();buildL2();buildL3();buildL4();buildL5();gotoLevel(1);
+  if(state.started)startTimer();
+  showToast('🔄 已重置');
+});
+$('btnShuffle').addEventListener('click',function(){
+  var n=state.level;
+  if(n===1)buildL1();
+  else if(n===2)shuffleArrInDom($('shelf'));
+  else if(n===3)buildL3();
+  else if(n===5)buildL5();
+  playSound('tap');
+});
+function shuffleArrInDom(par){
+  var kids=shuffle(Array.prototype.slice.call(par.children));
+  kids.forEach(function(k){par.appendChild(k);});
+}
+$('btnAnswer').addEventListener('click',function(){
+  var n=state.level;
+  if(n===1){
+    document.querySelectorAll('#l1Cards .a-card').forEach(function(c){
+      if(!c.classList.contains('ok')){c.classList.remove('sel');c.classList.add('ok');c.querySelector('.a-emoji').textContent='✔';}
+    });
+    document.querySelectorAll('.e-card').forEach(function(e){
+      var need=l1Need(e.dataset.env);
+      e.querySelector('.e-count').dataset.c=need;
+      e.querySelector('.e-count').textContent=need+'/'+need;
+    });
+    state.done[0]=true;showToast('✨ 已亮出全部答案');setTimeout(function(){gotoLevel(2);},1300);
+  }else if(n===2){
+    document.querySelectorAll('.drop-slot').forEach(function(sl){
+      if(!sl.classList.contains('filled')){
+        var env=sl.dataset.env,i=+sl.dataset.i;
+        var eid=ENVS.filter(function(e){return e.id===env;})[0].animals[i];
+        sl.classList.add('filled');sl.innerHTML='<span class="d-emoji">'+ANIMALS[eid].emoji+'</span>';
+        var card=document.querySelector('.s-card[data-id="'+eid+'"]');if(card)card.classList.add('used');
+      }
+    });
+    document.querySelectorAll('tr[id^="row_"]').forEach(function(r){r.classList.add('row-done');});
+    state.done[1]=true;showToast('✨ 已亮出全部答案');setTimeout(function(){gotoLevel(3);},1300);
+  }else if(n===3){
+    document.querySelectorAll('.f-card[data-side="l"]').forEach(function(c){
+      var idx=c.dataset.idx;
+      if(!linkLines[idx]){
+        var rc=document.querySelector('.f-card.right[data-idx="'+idx+'"]');
+        drawFinal(c,rc,+idx);
+      }
+    });
+    state.done[2]=true;showToast('✨ 已亮出全部答案');setTimeout(function(){gotoLevel(4);},1300);
+  }else if(n===4){
+    var q=L4_QS[qIdx];
+    var okOpt=q.opts.filter(function(o){return o.ok;})[0];
+    document.querySelectorAll('.o-btn').forEach(function(b){
+      b.disabled=true;
+      if(b.querySelector('.o-text').textContent===okOpt.t)b.classList.add('correct');
+    });
+    $('qExp').innerHTML='<span class="q-star">✨</span> '+q.exp;
+    $('qExp').classList.add('show');
+    qIdx++;
+    if(qIdx>=L4_QS.length){state.done[3]=true;setTimeout(function(){gotoLevel(5);},1400);}
+    else setTimeout(renderQ,1700);
+  }else if(n===5){
+    ['zoneHerb','zoneCarn'].forEach(function(zid){
+      var zone=$(zid);
+      zone.querySelectorAll('.t-slot').forEach(function(sl){
+        var id=sl.dataset.id;var a=L5_SET.filter(function(x){return x.id===id;})[0];
+        if(a&&!sl.querySelector('.d-emoji')){
+          sl.innerHTML='<span class="d-emoji">'+a.emoji+'</span>';
+          var card=document.querySelector('#tCards .a-card[data-id="'+id+'"]');
+          if(card&&!card.classList.contains('ok')){card.classList.add('ok');card.querySelector('.a-emoji').textContent='✔';}
+        }
+      });
+      if(!zone.classList.contains('done')){zone.classList.add('done');t5Done++;}
+    });
+    state.done[4]=true;showToast('✨ 已亮出全部答案');
+    setTimeout(allComplete,1300);
+  }
+  playSound('tap');
+});
+/* ============ 双人对战 ============ */
+var duel=null;
+$('btnDuel').addEventListener('click',openDuel);
+$('btnExitDuel').addEventListener('click',function(){closeDuel();});
+$('btnDuelComplete').addEventListener('click',function(){if(duel)completeDuelAll();});
+$('btnDuelAgain').addEventListener('click',function(){if(duel&&duel.tid){clearInterval(duel.tid);duel.tid=null;}duel=null;openDuel();});
+$('btnDuelClose2').addEventListener('click',function(){closeDuel();});
+function openDuel(){
+  if(duel&&duel.tid){clearInterval(duel.tid);duel.tid=null;}
+  $('duelOverlay').classList.add('on');
+  $('duelResult').classList.remove('show');
+  ['duelL','duelR'].forEach(function(id){$(id).classList.remove('win');});
+  $('duelLBar').style.width='0%';$('duelRBar').style.width='0%';
+  duel={sec:0,tid:setInterval(function(){duel.sec++;$('duelTimer').textContent='⏱ '+fmt(duel.sec);},1000),
+        L:{ok:0,sel:null},R:{ok:0,sel:null}};
+  $('duelTimer').textContent='⏱ 00:00';
+  buildDuelSide('L');buildDuelSide('R');
+  playSound('tap');
+}
+function buildDuelSide(sd){
+  var grid=duelById(sd,'Grid');grid.innerHTML='';
+  shuffle(L1_SET.slice()).forEach(function(id){
+    var a=ANIMALS[id];var d=document.createElement('div');d.className='dgrid-card';d.dataset.id=id;d.dataset.side=sd;
+    d.innerHTML='<div class="d-emoji">'+a.emoji+'</div><div class="a-name">'+a.name+'</div>';
+    d.addEventListener('click',function(){
+      if(d.classList.contains('ok'))return;
+      grid.querySelectorAll('.dgrid-card.sel').forEach(function(c){c.classList.remove('sel');});
+      d.classList.add('sel');duel[sd].sel=id;playSound('tap');
+    });
+    grid.appendChild(d);
+  });
+  var envs=duelById(sd,'Envs');envs.innerHTML='';
+  ENVS.forEach(function(e){
+    var d=document.createElement('div');d.className='denv';d.dataset.env=e.id;d.dataset.side=sd;d.style.background=e.color;
+    d.innerHTML='<div class="e-emoji">'+e.emoji+'</div><div class="e-name">'+e.name+'</div><div class="e-mini">'+e.hint+'</div>';
+    d.addEventListener('click',function(){duelPick(sd,d);});
+    envs.appendChild(d);
+  });
+}
+function duelPick(sd,envEl){
+  var side=duel[sd];
+  if(!side.sel)return;
+  var id=side.sel;
+  if(ANIMALS[id].env===envEl.dataset.env){
+    var card=document.querySelector('.dgrid-card[data-id="'+id+'"][data-side="'+sd+'"]');
+    card.classList.remove('sel');card.classList.add('ok');
+    side.ok++;side.sel=null;playSound('correct');
+    duelById(sd,'Bar').style.width=(side.ok/8*100)+'%';
+    if(side.ok>=8)finishDuel(sd);
+  }else{
+    addWrong();playSound('error');
+    var card=document.querySelector('.dgrid-card[data-id="'+id+'"][data-side="'+sd+'"]');
+    if(card){card.classList.remove('sel');card.classList.add('err');setTimeout(function(){card.classList.remove('err');},450);}
+    side.sel=null;
+  }
+}
+function completeDuelAll(){
+  if(!duel)return;
+  ['L','R'].forEach(function(sd){
+    duelById(sd,'Grid').querySelectorAll('.dgrid-card').forEach(function(c){c.classList.add('ok');});
+    duel[sd].ok=8;duelById(sd,'Bar').style.width='100%';
+  });
+  playSound('win');
+  $('drTitle').textContent='🤝 平局（演示完成）';
+  $('drSub').textContent='两队都完成了配对 · 用时 '+fmt(duel.sec);
+  $('duelResult').classList.add('show');
+  clearInterval(duel.tid);duel.tid=null;
+}
+function finishDuel(sd){
+  var name=sd==='L'?'左队 🔵':'右队 🔴';
+  duelById(sd,'').classList.add('win');
+  $('drTitle').textContent='🏆 '+name+'获胜！';
+  $('drSub').textContent='用时 '+fmt(duel.sec)+' · 全部动物回家';
+  $('duelResult').classList.add('show');
+  playSound('win');confetti();
+  clearInterval(duel.tid);duel.tid=null;
+  setTimeout(function(){duelById(sd,'').classList.remove('win');},3200);
+}
+function closeDuel(){
+  if(duel&&duel.tid)clearInterval(duel.tid);
+  duel=null;$('duelOverlay').classList.remove('on');
+}
+/* ============ 初始化：直接进入探究 ============ */
+buildL1();buildL2();buildL3();buildL4();buildL5();
+gotoLevel(1);loadBest();
+state.started=true;startTimer();
+window.addEventListener('resize',function(){if(state.level===3)fitLink();});
+</script>
+
+<!-- 版权交互脚本 -->
+<script>
+(function () {
+  "use strict";
+  const HOMEPAGE = "https://www.kaiwuaiscience.com";
+  const SHOW_MS = 3500;
+  const DBL_WINDOW = 280;
+  const LONG_PRESS_MS = 600;
+
+  function bindCopyright() {
+    const trigger = document.getElementById("mainTitle");
+    const box = document.getElementById("kaiming-copyright");
+    if (!trigger || !box) return;
+
+    let clickTimer = null;
+    let hideTimer = null;
+    let longPressTimer = null;
+    let longPressed = false;
+
+    function showCopyright() {
+      if (hideTimer) clearTimeout(hideTimer);
+      box.style.display = "block";
+      requestAnimationFrame(() => { box.style.opacity = "1"; });
+      hideTimer = setTimeout(() => {
+        box.style.opacity = "0";
+        setTimeout(() => {
+          if (box.style.opacity === "0") box.style.display = "none";
+        }, 450);
+      }, SHOW_MS);
+    }
+
+    function hideCopyright() {
+      if (hideTimer) clearTimeout(hideTimer);
+      if (box.style.display === "none") return;
+      box.style.opacity = "0";
+      setTimeout(() => {
+        if (box.style.opacity === "0") box.style.display = "none";
+      }, 450);
+    }
+
+    function openHomepage() {
+      hideCopyright();
+      window.open(HOMEPAGE, "_blank", "noopener,noreferrer");
+    }
+
+    /* 触屏备选入口：长按 600ms 打开官网（平板双击偶尔不触发） */
+    trigger.addEventListener("pointerdown", function () {
+      longPressed = false;
+      if (longPressTimer) clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(function () {
+        longPressTimer = null;
+        longPressed = true;
+        if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+        openHomepage();
+      }, LONG_PRESS_MS);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+      trigger.addEventListener(ev, function () {
+        if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+      });
+    });
+
+    trigger.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (longPressed) { longPressed = false; return; } // 长按已打开官网，忽略本次 click
+      if (clickTimer) return;
+      clickTimer = setTimeout(function () {
+        clickTimer = null;
+        showCopyright();
+      }, DBL_WINDOW);
+    });
+
+    trigger.addEventListener("dblclick", function (e) {
+      e.stopPropagation();
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+      openHomepage();
+    });
+
+    document.addEventListener("click", function (e) {
+      if (e.target === trigger || trigger.contains(e.target)) return;
+      hideCopyright();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindCopyright);
+  } else {
+    bindCopyright();
+  }
+})();
+</script>
+</body>
+</html>

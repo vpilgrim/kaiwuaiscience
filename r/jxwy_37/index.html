@@ -1,0 +1,3106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>声音的高低 · 互动实验</title>
+  <style>
+    :root {
+      --bg-card: #ffffff;
+      --bg-header: #172638;
+      --border-soft: #dfd8cb;
+      --text-main: #0f172a;
+      --accent-orange: #ea580c;
+      --accent-teal: #0f766e;
+      --accent-green: #15803d;
+      --accent-green-bg: #dcfce7;
+      --accent-red: #b91c1c;
+      --accent-red-bg: #fee2e2;
+      --shadow-card: 0 4px 18px rgba(23, 38, 56, 0.08);
+      --radius-card: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(155deg, #f6f3ec 0%, #eae4d8 100%);
+      color: var(--text-main);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 18px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      flex: 0 0 68px;
+      background: var(--bg-header);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.22);
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fef3c7;
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    .divider-v {
+      width: 2px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 24px;
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.10);
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      border-color: #fde68a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.4);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-btn {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 主工作区 */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 56% 1fr;
+      gap: 14px;
+      padding: 12px 16px;
+      overflow: hidden;
+    }
+
+    .left-main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .stage-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 44%, #ffffff 0%, #f8f5ee 100%);
+    }
+
+    #stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .fs-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      z-index: 10;
+    }
+
+    /* 控制栏 */
+    .controls {
+      flex: 0 0 auto;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 74px;
+      overflow: hidden;
+    }
+
+    .ctrl-params {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 4px 8px;
+    }
+
+    .ctrl-label {
+      font-size: 17px;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .param-btn {
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .param-btn.active {
+      background: var(--accent-teal);
+      border-color: #0f766e;
+      color: #ffffff;
+    }
+
+    .ctrl-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      height: 52px;
+      padding: 0 20px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+    }
+
+    .sub-btn {
+      height: 52px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sub-btn.active {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+    }
+
+    /* 实验区全屏 */
+    .left-main:fullscreen,
+    body.fs-pseudo .left-main {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 500;
+      background: #f4f1ea;
+      padding: 12px;
+    }
+
+    body.fs-active .stage-card .fs-btn {
+      display: none;
+    }
+
+    body.fs-active .controls {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: auto;
+      max-width: min(760px, calc(100vw - 48px));
+      flex-direction: column;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.96);
+      z-index: 520;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+    }
+
+    .only-fs { display: none; }
+    body.fs-active .only-fs { display: inline-flex; align-items: center; justify-content: center; }
+
+    /* 右列：记录表 + 统计图 + 初步结论 */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #faf8f3;
+      border-bottom: 1px solid #ece5d8;
+      gap: 8px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .panel-head-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .head-tool-btn {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .head-tool-btn.active {
+      background: #dcfce7;
+      border-color: #15803d;
+      color: #14532d;
+    }
+
+    .panel-fs {
+      height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .panel-reset-fs {
+      display: none;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 记录表与细胞格选择按钮 */
+    .panel-record { flex: 0 0 auto; }
+
+    .table-wrap {
+      padding: 8px 12px 10px;
+      overflow: hidden;
+    }
+
+    table.rec-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.rec-table th,
+    table.rec-table td {
+      border: 1px solid #d6cfc2;
+      padding: 5px 6px;
+      text-align: center;
+      font-size: 17px;
+      color: #0f172a;
+    }
+
+    table.rec-table th {
+      background: #f1ede4;
+      font-weight: 800;
+      padding: 8px 6px;
+    }
+
+    table.rec-table tr.row-new td {
+      background: #fffbeb;
+    }
+
+    .empty-cell {
+      padding: 24px 12px !important;
+      color: #64748b !important;
+      font-size: 18px !important;
+      font-weight: 600;
+      background: #fcfbf9;
+    }
+
+    .cell-opt-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 2px dashed #94a3b8;
+      background: #ffffff;
+      color: #64748b;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cell-opt-btn.chosen-speed {
+      border: 2px solid #0f766e;
+      background: #f0fdfa;
+      color: #0f766e;
+    }
+
+    .cell-opt-btn.chosen-pitch {
+      border: 2px solid #ea580c;
+      background: #fff7ed;
+      color: #c2410c;
+    }
+
+    /* 统计图区域（学生交互绘制） */
+    .panel-chart {
+      flex: 1;
+      min-height: 200px;
+    }
+
+    .chart-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      padding: 6px 10px 8px;
+    }
+
+    #chartCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* 初步结论（仅显示结论文本，删除子标题标签） */
+    .panel-summary { flex: 0 0 auto; }
+
+    .summary-body {
+      padding: 12px 16px;
+      background: #f0fdf4;
+      border-top: 1px solid #bbf7d0;
+    }
+
+    .summary-body.hidden {
+      display: none;
+    }
+
+    .summary-text {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #14532d;
+      line-height: 1.45;
+    }
+
+    /* 面板全屏 */
+    .panel.panel-fullscreen {
+      position: fixed;
+      inset: 14px;
+      z-index: 600;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    }
+
+    .panel.panel-fullscreen .panel-head { padding: 14px 22px; }
+    .panel.panel-fullscreen .panel-head h2 { font-size: 26px; }
+    .panel.panel-fullscreen .panel-reset-fs { display: inline-flex; align-items: center; }
+
+    .panel.panel-fullscreen table.rec-table th,
+    .panel.panel-fullscreen table.rec-table td {
+      font-size: 22px;
+      padding: 12px 12px;
+    }
+
+    .panel.panel-fullscreen .cell-opt-btn {
+      min-height: 52px;
+      font-size: 22px;
+    }
+
+    /* 记录表细胞格触屏选项弹层（纯按钮组，无下拉框） */
+    .option-popover {
+      position: fixed;
+      z-index: 760;
+      display: none;
+      background: #ffffff;
+      border: 2px solid #0f766e;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+      padding: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 460px;
+    }
+
+    .option-popover.open {
+      display: flex;
+    }
+
+    .pop-choice-btn {
+      height: 50px;
+      min-width: 72px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pop-choice-btn.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #ffffff;
+    }
+
+    /* 科学原理弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 700;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: min(760px, 94vw);
+      background: #ffffff;
+      border-radius: 18px;
+      border: 2px solid var(--border-soft);
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      background: var(--bg-header);
+      color: #ffffff;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h2 { margin: 0; font-size: 24px; font-weight: 800; color: #fef3c7; }
+
+    .modal-close {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 20px 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 19px;
+      line-height: 1.65;
+      color: #0f172a;
+    }
+
+    .principle-highlight {
+      background: #fef3c7;
+      border-left: 6px solid #d97706;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .principle-list {
+      margin: 0;
+      padding-left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 初步结论全屏综合归纳 */
+    .summary-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #f8f6f0 0%, #ebe5d8 100%);
+      z-index: 650;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .summary-overlay.open { display: flex; }
+
+    .sum-header {
+      flex: 0 0 68px;
+      background: var(--bg-header);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    .sum-header h2 { margin: 0; font-size: 26px; font-weight: 800; color: #fef3c7; }
+
+    .sum-content {
+      flex: 1;
+      min-height: 0;
+      padding: 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .sum-cards-grid {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .exp-find-card {
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .exp-find-card.done { border-color: #86efac; background: #f0fdf4; }
+
+    .exp-find-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .exp-find-head h3 { margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; }
+
+    .find-tag {
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .exp-find-card.done .find-tag { background: #15803d; color: #ffffff; }
+    .exp-find-body { margin: 0; font-size: 18px; line-height: 1.5; color: #334155; font-weight: 600; }
+    .exp-find-card.done .exp-find-body { color: #14532d; font-weight: 700; }
+
+    .fill-workshop {
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 18px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .fill-title-row { display: flex; align-items: center; justify-content: space-between; }
+    .fill-title-row h3 { margin: 0; font-size: 22px; font-weight: 800; color: #0f172a; }
+    .fill-progress { font-size: 18px; font-weight: 800; color: var(--accent-teal); }
+
+    .blank-sentence {
+      background: #fcfaf5;
+      border: 2px solid #e5dec9;
+      border-radius: 14px;
+      padding: 20px 24px;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 2.25;
+      color: #0f172a;
+    }
+
+    .blank-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 112px;
+      height: 50px;
+      margin: 0 6px;
+      padding: 0 16px;
+      border: 3px dashed #d97706;
+      border-radius: 10px;
+      background: #fffbeb;
+      color: #92400e;
+      font-size: 22px;
+      font-weight: 800;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    .blank-slot.hover-target { background: #fef3c7; border-style: solid; transform: scale(1.04); }
+    .blank-slot.filled { border: 3px solid #15803d; background: var(--accent-green-bg); color: #14532d; }
+    .blank-slot.shake-err { border-color: var(--accent-red); background: var(--accent-red-bg); animation: shakeX 0.36s ease; }
+
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px 0;
+    }
+
+    .word-tile {
+      height: 54px;
+      padding: 0 24px;
+      border-radius: 12px;
+      border: 2px solid #0f766e;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .word-tile.selected { background: #fef3c7; border-color: #ea580c; color: #9a3412; }
+    .word-tile.used { opacity: 0.28; pointer-events: none; }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 900;
+      pointer-events: none;
+      height: 54px;
+      padding: 0 24px;
+      border-radius: 12px;
+      border: 3px solid #ea580c;
+      background: #fffbeb;
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .sum-footer { display: flex; align-items: center; justify-content: flex-end; }
+    .sum-btn-group { display: flex; align-items: center; gap: 12px; }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 800;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    @media (max-height: 820px) {
+      .topbar { flex: 0 0 60px; }
+      .workspace { padding: 10px 12px; gap: 10px; }
+      .panel-head { padding: 6px 12px; }
+      .panel-head h2 { font-size: 18px; }
+      table.rec-table th, table.rec-table td { font-size: 16px; padding: 4px; }
+      .cell-opt-btn { min-height: 36px; font-size: 16px; }
+      .summary-text { font-size: 16px; }
+      .blank-sentence { padding: 14px 18px; font-size: 20px; line-height: 2.05; }
+      .blank-slot { height: 44px; font-size: 19px; }
+      .word-tile { height: 48px; font-size: 19px; padding: 0 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="brand-title">声音的高低</h1>
+        <div class="divider-v"></div>
+        <nav class="mode-tabs" aria-label="实验台切换">
+          <button class="tab-btn active" id="tabRuler" type="button">📏 钢尺实验</button>
+          <button class="tab-btn" id="tabPipa" type="button">🪕 琵琶琴弦</button>
+          <button class="tab-btn" id="tabPanpipes" type="button">🎋 排箫空气柱</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <button class="top-btn" id="btnPrinciple" type="button">📖 科学原理</button>
+        <button class="top-btn" id="btnResetAll" type="button">🔄 全部重置</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 左栏：实验装置与控制栏 -->
+      <section class="left-main" id="leftMain">
+        <div class="stage-card">
+          <canvas id="stageCanvas"></canvas>
+          <button class="fs-btn" id="btnStageFs" type="button">⛶ 全屏</button>
+        </div>
+
+        <div class="controls" id="controlsBar">
+          <div class="ctrl-params" id="ctrlParams"></div>
+          <div class="ctrl-actions">
+            <button class="action-btn" id="btnAction" type="button">🎵 拨动钢尺</button>
+            <button class="sub-btn" id="btnSlow" type="button">🐢 慢动作</button>
+            <button class="sub-btn" id="btnCtrlReset" type="button">🔄 重置</button>
+            <button class="sub-btn only-fs" id="btnStageExitFs" type="button">⤡ 退出全屏</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右栏：记录表 + 统计图 + 初步结论 -->
+      <aside class="right-col">
+        <section class="panel panel-record" id="panelRecord">
+          <div class="panel-head">
+            <h2 id="recTitle">📋 钢尺实验记录表</h2>
+            <div class="panel-head-btns">
+              <button class="panel-reset-fs" id="btnRecResetFs" type="button">🔄 重置</button>
+              <button class="panel-fs" id="btnRecFs" type="button">⛶</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="rec-table">
+              <thead id="recHead"></thead>
+              <tbody id="recBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel panel-chart" id="panelChart">
+          <div class="panel-head">
+            <h2 id="chartTitle">📊 统计图</h2>
+            <div class="panel-head-btns">
+              <button class="head-tool-btn" id="btnChartAnswer" type="button">👁️ 参考答案</button>
+              <button class="head-tool-btn" id="btnChartClear" type="button">🧹 清除答案</button>
+              <button class="panel-reset-fs" id="btnChartResetFs" type="button">🔄 重置</button>
+              <button class="panel-fs" id="btnChartFs" type="button">⛶</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chartCanvas"></canvas>
+          </div>
+        </section>
+
+        <section class="panel panel-summary" id="panelSummary">
+          <div class="panel-head">
+            <h2>💡 初步结论</h2>
+            <div class="panel-head-btns">
+              <button class="panel-fs" id="btnSumFs" type="button">⛶ 总结归纳</button>
+            </div>
+          </div>
+          <div class="summary-body hidden" id="summaryBody">
+            <p class="summary-text" id="summaryText"></p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 记录表细胞格触屏选项弹出框 -->
+  <div class="option-popover" id="optionPopover" role="listbox"></div>
+
+  <!-- 科学原理弹窗 -->
+  <div class="modal-backdrop" id="principleModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 科学原理</h2>
+        <button class="modal-close" id="btnClosePrinciple" type="button">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="principle-highlight">
+          大量实验表明：物体振动的快慢是影响声音高低的因素。物体振动越快，声音越高；物体振动越慢，声音越低。
+        </div>
+        <ul class="principle-list">
+          <li><strong>钢尺、琴弦等固体的振动：</strong>振动的部分较长、较大、较粗，振动得越慢，发出的声音就较低；振动的部分较短、较小、较细，振动得越快，发出的声音就较高。</li>
+          <li><strong>琵琶等弦乐器：</strong>四根琴弦粗细不同，粗的琴弦振动慢，发出的声音低；手指按住琴弦后，振动的琴弦长度变短，振动变快，发出的声音变高。</li>
+          <li><strong>排箫、笛子等吹奏乐器：</strong>长箫管里的空气柱长，振动得慢，发出的声音低；短箫管里的空气柱短，振动得快，发出的声音高。</li>
+          <li><strong>声带与口琴：</strong>口琴里有长短、薄厚不同的簧片；说话或唱歌时，声带越紧，振动越快，发出的声音就越高。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 初步结论全屏归纳 -->
+  <div class="summary-overlay" id="summaryOverlay" role="dialog" aria-modal="true">
+    <header class="sum-header">
+      <h2>💡 初步结论 · 规律总结</h2>
+    </header>
+    <div class="sum-content">
+      <div class="sum-cards-grid" id="sumCardsGrid"></div>
+      <section class="fill-workshop">
+        <div class="fill-title-row">
+          <h3>📝 总结规律</h3>
+          <span class="fill-progress" id="sumStatus"></span>
+        </div>
+        <div class="blank-sentence" id="blankSentence"></div>
+        <div class="word-bank" id="wordBank"></div>
+        <div class="sum-footer">
+          <div class="sum-btn-group">
+            <button class="sub-btn" id="btnSumReset" type="button">🔄 重置</button>
+            <button class="action-btn" id="btnSumExit" type="button">⤡ 退出全屏</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <canvas id="confettiCanvas"></canvas>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+
+      const RULER_DATA = {
+        6:  { len: 6,  freq: 523.25, visHz: 13.5, level: 4, speedLabel: "快",   pitchLabel: "高" },
+        10: { len: 10, freq: 392.00, visHz: 9.2,  level: 3, speedLabel: "较快", pitchLabel: "较高" },
+        15: { len: 15, freq: 293.66, visHz: 5.8,  level: 2, speedLabel: "较慢", pitchLabel: "较低" },
+        20: { len: 20, freq: 196.00, visHz: 3.4,  level: 1, speedLabel: "慢",   pitchLabel: "低" }
+      };
+
+      const PIPA_STRINGS = [
+        { id: 1, name: "1弦(最粗)", thick: "最粗", strokeW: 6.0, baseFreq: 164.81 },
+        { id: 2, name: "2弦(较粗)", thick: "较粗", strokeW: 4.4, baseFreq: 220.00 },
+        { id: 3, name: "3弦(较细)", thick: "较细", strokeW: 3.0, baseFreq: 293.66 },
+        { id: 4, name: "4弦(最细)", thick: "最细", strokeW: 1.8, baseFreq: 392.00 }
+      ];
+
+      const PIPA_FRETS = [
+        { key: "open", label: "空弦(最长)", lenText: "最长", ratio: 1.0,  mult: 1.0 },
+        { key: "mid",  label: "中把(较短)", lenText: "较短", ratio: 0.67, mult: 1.5 },
+        { key: "low",  label: "下把(最短)", lenText: "最短", ratio: 0.50, mult: 2.0 }
+      ];
+
+      const PANPIPES_DATA = [
+        { id: 1, label: "1号(最长)", shortName: "1号管", airText: "最长", ratio: 1.00, freq: 261.63, visHz: 3.4,  level: 1, speedLabel: "慢",   pitchLabel: "低" },
+        { id: 2, label: "2号(较长)", shortName: "2号管", airText: "较长", ratio: 0.86, freq: 293.66, visHz: 5.2,  level: 2, speedLabel: "较慢", pitchLabel: "较低" },
+        { id: 3, label: "3号(中等)", shortName: "3号管", airText: "中等", ratio: 0.72, freq: 329.63, visHz: 7.4,  level: 3, speedLabel: "中等", pitchLabel: "中等" },
+        { id: 4, label: "4号(较短)", shortName: "4号管", airText: "较短", ratio: 0.58, freq: 392.00, visHz: 10.2, level: 4, speedLabel: "较快", pitchLabel: "较高" },
+        { id: 5, label: "5号(最短)", shortName: "5号管", airText: "最短", ratio: 0.44, freq: 523.25, visHz: 13.8, level: 5, speedLabel: "快",   pitchLabel: "高" }
+      ];
+
+      function levelFromFreq(freq) {
+        if (freq <= 205) return { level: 1, speedLabel: "慢",   pitchLabel: "低" };
+        if (freq <= 275) return { level: 2, speedLabel: "较慢", pitchLabel: "较低" };
+        if (freq <= 360) return { level: 3, speedLabel: "中等", pitchLabel: "中等" };
+        if (freq <= 480) return { level: 4, speedLabel: "较快", pitchLabel: "较高" };
+        return { level: 5, speedLabel: "快", pitchLabel: "高" };
+      }
+
+      const LEVEL_SPECS = {
+        4: {
+          speedOpts: ["慢", "较慢", "较快", "快"],
+          pitchOpts: ["低", "较低", "较高", "高"],
+          ticks: ["慢 · 低", "较慢 · 较低", "较快 · 较高", "快 · 高"]
+        },
+        5: {
+          speedOpts: ["慢", "较慢", "中等", "较快", "快"],
+          pitchOpts: ["低", "较低", "中等", "较高", "高"],
+          ticks: ["慢 · 低", "较慢 · 较低", "中等", "较快 · 较高", "快 · 高"]
+        }
+      };
+
+      const state = {
+        mode: "ruler",
+        slowMo: false,
+        showChartAnswer: false,
+        studentBars: {}, // { [chartKey]: { speed: 0..max, pitch: 0..max } }
+        ruler: { len: 15, pressCm: 3, records: [], lastKey: null },
+        pipa: { stringIdx: 0, fretKey: "open", records: [], lastKey: null },
+        panpipes: { pipeIdx: 2, records: [], lastKey: null },
+        anim: {
+          phase: "idle",
+          t: 0,
+          approachDur: 0.26,
+          vibDur: 2.0,
+          soundTriggered: false,
+          dragNorm: 0,
+          visHz: 6,
+          ripples: []
+        },
+        summary: {
+          blanks: ["", "", "", "", ""],
+          answers: ["快慢", "越快", "高", "越慢", "低"],
+          tiles: ["快慢", "越快", "高", "越慢", "低", "幅度", "强", "弱"],
+          selectedWord: null,
+          solved: false
+        }
+      };
+
+      /* =========================================================
+       * Web Audio 合成音效
+       * ======================================================= */
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playRulerSound(freq) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.32, now);
+        master.gain.exponentialRampToValueAtTime(0.004, now + 1.55);
+        master.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 2.75, now);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.24, now);
+        g2.gain.exponentialRampToValueAtTime(0.005, now + 0.35);
+
+        osc1.connect(master);
+        osc2.connect(g2);
+        g2.connect(master);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 1.6);
+        osc2.stop(now + 0.4);
+      }
+
+      function playPipaSound(freq) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(freq * 6.5, now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.6), now + 0.75);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.36, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.004, now + 1.45);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = "sawtooth";
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.22, now);
+        g2.gain.exponentialRampToValueAtTime(0.004, now + 0.45);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 1.5);
+        osc2.stop(now + 0.5);
+      }
+
+      function playPanpipeSound(freq) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.30, now + 0.06);
+        gain.gain.setValueAtTime(0.28, now + 0.55);
+        gain.gain.exponentialRampToValueAtTime(0.004, now + 1.35);
+        gain.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.08, now);
+
+        osc1.connect(gain);
+        osc2.connect(g2);
+        g2.connect(gain);
+
+        const bufSize = Math.floor(ctx.sampleRate * 0.28);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(Math.min(2600, freq * 2.2), now);
+        bp.Q.setValueAtTime(2.5, now);
+
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.09, now);
+        ng.gain.exponentialRampToValueAtTime(0.003, now + 0.25);
+
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        noise.start(now);
+        osc1.stop(now + 1.4);
+        osc2.stop(now + 1.4);
+        noise.stop(now + 0.28);
+      }
+
+      function playChime(ok) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = ok ? "sine" : "square";
+        if (ok) {
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          g.gain.setValueAtTime(0.2, now);
+          g.gain.exponentialRampToValueAtTime(0.005, now + 0.25);
+        } else {
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(150, now + 0.16);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.005, now + 0.2);
+        }
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+
+      function playWinFanfare() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const now = ctx.currentTime;
+        notes.forEach((f, idx) => {
+          const t = now + idx * 0.1;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.005, t + 0.35);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
+
+      /* =========================================================
+       * Canvas 工具
+       * ======================================================= */
+      const stageCanvas = $("stageCanvas");
+      const stageCtx = stageCanvas.getContext("2d");
+      const chartCanvas = $("chartCanvas");
+      const chartCtx = chartCanvas.getContext("2d");
+      const confettiCanvas = $("confettiCanvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+
+      function resizeCanvasToParent(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth || 1;
+        const h = canvas.clientHeight || 1;
+        const tw = Math.round(w * dpr);
+        const th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
+        }
+        return { w, h, dpr };
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawLabelPill(ctx, text, cx, cy, bgColor, borderColor, textColor, fontPx) {
+        const fSize = Math.max(16, fontPx || 17);
+        ctx.font = "700 " + fSize + "px 'Microsoft YaHei', sans-serif";
+        const padX = 12;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + padX * 2;
+        const bh = fSize + 14;
+        ctx.save();
+        ctx.fillStyle = bgColor || "#ffffff";
+        ctx.strokeStyle = borderColor || "#94a3b8";
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = textColor || "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx, cy + 1);
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 实验触发、接触帧同步与记录写入（记录表保留选项待学生选择）
+       * ======================================================= */
+      function triggerExperiment(skipApproach) {
+        ensureAudio();
+        closeOptionPopover();
+        const anim = state.anim;
+        anim.t = 0;
+        anim.soundTriggered = false;
+        anim.ripples = [];
+        anim.approachDur = skipApproach ? 0 : (state.slowMo ? 0.45 : 0.24);
+        anim.vibDur = state.slowMo ? 3.2 : 1.9;
+        anim.phase = skipApproach ? "vibrating" : "approach";
+        if (skipApproach) fireContactEvent();
+      }
+
+      function fireContactEvent() {
+        const anim = state.anim;
+        if (anim.soundTriggered) return;
+        anim.soundTriggered = true;
+
+        if (state.mode === "ruler") {
+          const item = RULER_DATA[state.ruler.len];
+          anim.visHz = item.visHz;
+          playRulerSound(item.freq);
+
+          const g = getRulerGeometry();
+          anim.ripples.push({ x: g.edgeX + g.overPx * 0.65, y: g.deskY, r: 10, maxR: g.W * 0.35, alpha: 0.85 });
+
+          const exist = state.ruler.records.find((r) => r.len === item.len);
+          if (!exist) {
+            state.ruler.records.push({
+              key: "ruler-" + item.len,
+              len: item.len,
+              pressCm: state.ruler.pressCm,
+              userSpeed: "",
+              userPitch: "",
+              trueSpeed: item.speedLabel,
+              truePitch: item.pitchLabel,
+              level: item.level
+            });
+            state.ruler.records.sort((a, b) => a.len - b.len);
+          }
+          state.ruler.lastKey = item.len;
+        } else if (state.mode === "pipa") {
+          const s = PIPA_STRINGS[state.pipa.stringIdx];
+          const f = PIPA_FRETS.find((x) => x.key === state.pipa.fretKey);
+          const actualFreq = s.baseFreq * f.mult;
+          const res = levelFromFreq(actualFreq);
+          anim.visHz = 2.8 + res.level * 2.6;
+          playPipaSound(actualFreq);
+
+          const g = getPipaGeometry();
+          const stGeom = g.strings[state.pipa.stringIdx];
+          const midX = (stGeom.pressX + g.bridgeX) * 0.52;
+          anim.ripples.push({ x: midX, y: stGeom.yAt(midX), r: 10, maxR: g.W * 0.32, alpha: 0.85 });
+
+          const key = "pipa-" + s.id + "-" + f.key;
+          const exist = state.pipa.records.find((r) => r.key === key);
+          if (!exist) {
+            if (state.pipa.records.length >= 5) {
+              const removed = state.pipa.records.shift();
+              delete state.studentBars[removed.key];
+            }
+            state.pipa.records.push({
+              key,
+              label: s.id + "弦·" + f.lenText,
+              thick: s.name,
+              lenText: f.label,
+              userSpeed: "",
+              userPitch: "",
+              trueSpeed: res.speedLabel,
+              truePitch: res.pitchLabel,
+              level: res.level
+            });
+          }
+          state.pipa.lastKey = key;
+        } else {
+          const p = PANPIPES_DATA[state.panpipes.pipeIdx];
+          anim.visHz = p.visHz;
+          playPanpipeSound(p.freq);
+
+          const g = getPanpipesGeometry();
+          const pipe = g.pipes[state.panpipes.pipeIdx];
+          anim.ripples.push({ x: pipe.cx, y: g.topY, r: 8, maxR: g.W * 0.28, alpha: 0.85 });
+
+          const key = "pan-" + p.id;
+          const exist = state.panpipes.records.find((r) => r.id === p.id);
+          if (!exist) {
+            state.panpipes.records.push({
+              key,
+              id: p.id,
+              shortName: p.shortName,
+              airText: p.airText,
+              userSpeed: "",
+              userPitch: "",
+              trueSpeed: p.speedLabel,
+              truePitch: p.pitchLabel,
+              level: p.level
+            });
+            state.panpipes.records.sort((a, b) => a.id - b.id);
+          }
+          state.panpipes.lastKey = p.id;
+        }
+
+        renderRecordTable();
+        drawChart();
+        renderSummaryPanel();
+      }
+
+      /* =========================================================
+       * 舞台绘制：1. 钢尺 / 2. 琵琶 / 3. 排箫
+       * ======================================================= */
+      function getRulerGeometry() {
+        const w = stageCanvas.clientWidth || 900;
+        const h = stageCanvas.clientHeight || 500;
+        const deskY = h * 0.48;
+        const edgeX = w * 0.36;
+        const pxPerCm = Math.min((w * 0.48) / 20, (w - edgeX - 90) / 20);
+        const overPx = state.ruler.len * pxPerCm;
+        const totalPx = 30 * pxPerCm;
+        const rulerThick = Math.max(11, Math.min(16, h * 0.028));
+        const pressPx = Math.max(40, Math.min(68, h * 0.14));
+        return { W: w, H: h, deskY, edgeX, pxPerCm, overPx, totalPx, rulerThick, pressPx };
+      }
+
+      function drawRulerScene(ctx) {
+        const g = getRulerGeometry();
+        const { W, H, deskY, edgeX, pxPerCm, overPx, totalPx, rulerThick, pressPx } = g;
+        const anim = state.anim;
+
+        ctx.save();
+        ctx.fillStyle = "#e7e0d2";
+        ctx.fillRect(0, H - 22, W, 22);
+
+        const legX = Math.max(36, edgeX - 110);
+        const legGrad = ctx.createLinearGradient(legX, deskY + 26, legX + 34, deskY + 26);
+        legGrad.addColorStop(0, "#9a6b42");
+        legGrad.addColorStop(0.5, "#b98456");
+        legGrad.addColorStop(1, "#7c522f");
+        ctx.fillStyle = legGrad;
+        ctx.fillRect(legX, deskY + 24, 34, H - deskY - 36);
+
+        ctx.fillStyle = "#b37c4c";
+        ctx.fillRect(20, deskY + 22, edgeX - 30, 32);
+        ctx.strokeStyle = "#7c522f";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, deskY + 22, edgeX - 30, 32);
+
+        const deskGrad = ctx.createLinearGradient(0, deskY, 0, deskY + 24);
+        deskGrad.addColorStop(0, "#e2b887");
+        deskGrad.addColorStop(0.7, "#cfa06c");
+        deskGrad.addColorStop(1, "#9a6b42");
+        ctx.fillStyle = deskGrad;
+        drawRoundedRect(ctx, 14, deskY, edgeX - 14, 24, [6, 6, 3, 3]);
+        ctx.fill();
+        ctx.stroke();
+
+        drawLabelPill(ctx, "桌面", edgeX * 0.42, deskY + 38, "#fef3c7", "#b45309", "#0f172a", 16);
+
+        const tipX = edgeX + overPx;
+        const guideY = deskY - rulerThick * 0.5;
+        const lowGuideY = guideY + pressPx;
+
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, guideY);
+        ctx.lineTo(tipX + 26, guideY);
+        ctx.moveTo(edgeX + overPx * 0.45, lowGuideY);
+        ctx.lineTo(tipX + 26, lowGuideY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const brkX = tipX + 22;
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(brkX, guideY);
+        ctx.lineTo(brkX, lowGuideY);
+        ctx.moveTo(brkX - 6, guideY);
+        ctx.lineTo(brkX + 6, guideY);
+        ctx.moveTo(brkX - 6, lowGuideY);
+        ctx.lineTo(brkX + 6, lowGuideY);
+        ctx.stroke();
+        drawLabelPill(ctx, "下压 3 厘米", Math.min(W - 74, brkX + 66), (guideY + lowGuideY) * 0.5, "#fffbeb", "#d97706", "#0f172a", 16);
+
+        let deflectPx = 0;
+        let envelopePx = 0;
+        let fingerActive = false;
+        let fingerY = guideY;
+
+        if (anim.phase === "dragging") {
+          deflectPx = anim.dragNorm * pressPx;
+          fingerActive = true;
+          fingerY = guideY + deflectPx;
+        } else if (anim.phase === "approach") {
+          const p = Math.min(1, anim.t / Math.max(0.01, anim.approachDur));
+          deflectPx = (1 - Math.pow(1 - p, 2)) * pressPx;
+          fingerActive = true;
+          fingerY = guideY + deflectPx;
+        } else if (anim.phase === "vibrating") {
+          const speedScale = state.slowMo ? 0.34 : 1.0;
+          const decay = Math.exp(-1.7 * (anim.t / anim.vibDur));
+          envelopePx = pressPx * decay;
+          deflectPx = envelopePx * Math.cos(2 * Math.PI * anim.visHz * speedScale * anim.t);
+        }
+
+        function beamY(u, amp) {
+          return guideY + amp * (1.5 * u * u - 0.5 * u * u * u);
+        }
+
+        if (anim.phase === "vibrating" && envelopePx > 1.5) {
+          ctx.save();
+          ctx.beginPath();
+          const steps = 24;
+          ctx.moveTo(edgeX, guideY);
+          for (let i = 1; i <= steps; i++) ctx.lineTo(edgeX + overPx * (i / steps), beamY(i / steps, -envelopePx));
+          for (let i = steps; i >= 0; i--) ctx.lineTo(edgeX + overPx * (i / steps), beamY(i / steps, envelopePx));
+          ctx.closePath();
+          ctx.fillStyle = "rgba(15, 118, 110, 0.15)";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawRipples(ctx);
+
+        const leftStartX = edgeX - (totalPx - overPx);
+        ctx.beginPath();
+        const segs = 28;
+        ctx.moveTo(leftStartX, guideY - rulerThick / 2);
+        ctx.lineTo(edgeX, guideY - rulerThick / 2);
+        for (let i = 1; i <= segs; i++) ctx.lineTo(edgeX + overPx * (i / segs), beamY(i / segs, deflectPx) - rulerThick / 2);
+        for (let i = segs; i >= 0; i--) ctx.lineTo(edgeX + overPx * (i / segs), beamY(i / segs, deflectPx) + rulerThick / 2);
+        ctx.lineTo(leftStartX, guideY + rulerThick / 2);
+        ctx.closePath();
+
+        const steelGrad = ctx.createLinearGradient(0, guideY - rulerThick, 0, guideY + rulerThick);
+        steelGrad.addColorStop(0, "#f8fafc");
+        steelGrad.addColorStop(0.45, "#cbd5e1");
+        steelGrad.addColorStop(1, "#94a3b8");
+        ctx.fillStyle = steelGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.strokeStyle = "#1e293b";
+        for (let cm = 1; cm < 30; cm++) {
+          const xPos = leftStartX + cm * pxPerCm;
+          let yTop = guideY - rulerThick / 2;
+          if (xPos > edgeX) yTop = beamY((xPos - edgeX) / overPx, deflectPx) - rulerThick / 2;
+          const isMajor = cm % 5 === 0;
+          ctx.lineWidth = isMajor ? 2 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xPos, yTop);
+          ctx.lineTo(xPos, yTop + (isMajor ? rulerThick * 0.56 : rulerThick * 0.34));
+          ctx.stroke();
+        }
+
+        // 自然平压手掌模型
+        const padX = edgeX - 78;
+        ctx.fillStyle = "#334155";
+        drawRoundedRect(ctx, padX, guideY - rulerThick / 2 - 4, 76, 8, 4);
+        ctx.fill();
+
+        ctx.fillStyle = "#fcd5b5";
+        ctx.strokeStyle = "#c08457";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(18, padX - 96), deskY - 62);
+        ctx.quadraticCurveTo(padX - 30, deskY - 46, padX + 6, deskY - 36);
+        ctx.quadraticCurveTo(padX + 54, deskY - 38, padX + 68, guideY - rulerThick / 2 - 2);
+        ctx.quadraticCurveTo(padX + 74, guideY - rulerThick / 2 + 2, padX + 46, guideY - rulerThick / 2 + 2);
+        ctx.lineTo(padX - 18, deskY - 4);
+        ctx.lineTo(Math.max(18, padX - 110), deskY - 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        drawLabelPill(ctx, "按压固定", padX + 26, deskY - 62, "#ffffff", "#64748b", "#0f172a", 16);
+
+        if (fingerActive) {
+          ctx.fillStyle = "#fcd5b5";
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 2.2;
+          drawRoundedRect(ctx, tipX - 18, fingerY - 48, 30, 46, 14);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const dimY = guideY + pressPx + 42;
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, dimY - 10);
+        ctx.lineTo(edgeX, dimY + 10);
+        ctx.moveTo(tipX, dimY - 10);
+        ctx.lineTo(tipX, dimY + 10);
+        ctx.moveTo(edgeX, dimY);
+        ctx.lineTo(tipX, dimY);
+        ctx.stroke();
+        drawLabelPill(ctx, "伸出长度：" + state.ruler.len + " 厘米", (edgeX + tipX) * 0.5, dimY, "#f0fdfa", "#0f766e", "#0f172a", 17);
+
+        drawWaveIndicator(ctx, 24, H - 118, Math.min(250, edgeX - 46), 86);
+        ctx.restore();
+      }
+
+      function getPipaGeometry() {
+        const w = stageCanvas.clientWidth || 900;
+        const h = stageCanvas.clientHeight || 500;
+        const pipaW = Math.min(w * 0.86, h * 1.56);
+        const cx = w * 0.52;
+        const cy = h * 0.45;
+        const leftX = cx - pipaW * 0.46;
+        const nutX = cx - pipaW * 0.25;
+        const bodyStartX = cx - pipaW * 0.04;
+        const bridgeX = cx + pipaW * 0.35;
+        const rightX = cx + pipaW * 0.45;
+        const bellyH = pipaW * 0.34;
+        const neckH = pipaW * 0.068;
+
+        const fretObj = PIPA_FRETS.find((f) => f.key === state.pipa.fretKey);
+        const span = bridgeX - nutX;
+        const strings = PIPA_STRINGS.map((s, i) => {
+          const t = (i - 1.5) / 1.5;
+          const yLeft = cy + t * (neckH * 0.44);
+          const yRight = cy + t * (neckH * 0.72);
+          const pressX = nutX + span * (1 - fretObj.ratio);
+          return {
+            idx: i,
+            data: s,
+            yLeft,
+            yRight,
+            pressX,
+            yAt: (x) => yLeft + (yRight - yLeft) * ((x - nutX) / span)
+          };
+        });
+        return { W: w, H: h, pipaW, cx, cy, leftX, nutX, bodyStartX, bridgeX, rightX, bellyH, neckH, strings };
+      }
+
+      function drawPipaScene(ctx) {
+        const g = getPipaGeometry();
+        const { W, H, pipaW, cx, cy, leftX, nutX, bodyStartX, bridgeX, rightX, bellyH, neckH, strings } = g;
+        const anim = state.anim;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.08)";
+        ctx.beginPath();
+        ctx.ellipse(cx + pipaW * 0.06, cy + bellyH * 0.56, pipaW * 0.40, bellyH * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(nutX, cy - neckH * 0.72);
+        ctx.lineTo(bodyStartX, cy - neckH * 0.85);
+        ctx.bezierCurveTo(bodyStartX + pipaW * 0.10, cy - bellyH * 0.58, rightX - pipaW * 0.04, cy - bellyH * 0.62, rightX, cy);
+        ctx.bezierCurveTo(rightX - pipaW * 0.04, cy + bellyH * 0.62, bodyStartX + pipaW * 0.10, cy + bellyH * 0.58, bodyStartX, cy + neckH * 0.85);
+        ctx.lineTo(nutX, cy + neckH * 0.72);
+        ctx.closePath();
+
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#6b2f0e";
+        ctx.stroke();
+
+        const woodGrad = ctx.createLinearGradient(nutX, cy - bellyH * 0.5, bridgeX, cy + bellyH * 0.5);
+        woodGrad.addColorStop(0, "#f3d8ad");
+        woodGrad.addColorStop(0.55, "#e6b878");
+        woodGrad.addColorStop(1, "#d19852");
+        ctx.fillStyle = woodGrad;
+        ctx.fill();
+
+        ctx.fillStyle = "#5c270b";
+        drawRoundedRect(ctx, leftX, cy - neckH * 0.95, nutX - leftX + 4, neckH * 1.9, [26, 4, 4, 26]);
+        ctx.fill();
+
+        [-neckH * 1.25, -neckH * 0.65, neckH * 0.65, neckH * 1.25].forEach((po, k) => {
+          const px = leftX + (nutX - leftX) * (0.28 + (k % 2) * 0.34);
+          ctx.fillStyle = "#854d0e";
+          ctx.strokeStyle = "#3f1d0b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(px, cy + po, 9, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, nutX - 5, cy - neckH * 0.72, 10, neckH * 1.44, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#451a03";
+        drawRoundedRect(ctx, bridgeX - 6, cy - neckH * 1.1, 14, neckH * 2.2, 4);
+        ctx.fill();
+
+        [0.10, 0.21, 0.33, 0.42, 0.50, 0.58].forEach((fr) => {
+          const fx = nutX + (bridgeX - nutX) * fr;
+          const isKeyFret = Math.abs(fr - 0.33) < 0.01 || Math.abs(fr - 0.50) < 0.01;
+          ctx.fillStyle = isKeyFret ? "#f59e0b" : "#fefce8";
+          ctx.fillRect(fx - 2, cy - neckH * 0.75, 4, neckH * 1.5);
+        });
+
+        drawRipples(ctx);
+
+        const activeIdx = state.pipa.stringIdx;
+        strings.forEach((st, i) => {
+          const isSel = i === activeIdx;
+          const isVib = isSel && anim.phase === "vibrating";
+
+          ctx.strokeStyle = isSel ? "#b45309" : "#78716c";
+          ctx.lineWidth = st.data.strokeW * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(leftX + 18, cy + (i - 1.5) * 8);
+          ctx.lineTo(nutX, st.yLeft);
+          ctx.stroke();
+
+          ctx.strokeStyle = isSel ? "#d97706" : "#94a3b8";
+          ctx.lineWidth = st.data.strokeW;
+          ctx.beginPath();
+          ctx.moveTo(nutX, st.yLeft);
+          ctx.lineTo(st.pressX, st.yAt(st.pressX));
+          ctx.stroke();
+
+          let env = 0;
+          let vibOffset = 0;
+          if (isVib) {
+            const speedScale = state.slowMo ? 0.34 : 1.0;
+            const decay = Math.exp(-2.1 * (anim.t / anim.vibDur));
+            env = 14 * decay;
+            vibOffset = env * Math.cos(2 * Math.PI * anim.visHz * speedScale * anim.t);
+          }
+
+          if (isVib && env > 1.0) {
+            ctx.beginPath();
+            const px0 = st.pressX;
+            ctx.moveTo(px0, st.yAt(px0));
+            for (let k = 1; k <= 20; k++) {
+              const u = k / 20;
+              const x = px0 + (bridgeX - px0) * u;
+              ctx.lineTo(x, st.yAt(x) - Math.sin(Math.PI * u) * env);
+            }
+            for (let k = 20; k >= 0; k--) {
+              const u = k / 20;
+              const x = px0 + (bridgeX - px0) * u;
+              ctx.lineTo(x, st.yAt(x) + Math.sin(Math.PI * u) * env);
+            }
+            ctx.closePath();
+            ctx.fillStyle = "rgba(234, 88, 12, 0.22)";
+            ctx.fill();
+          }
+
+          ctx.strokeStyle = isSel ? "#ea580c" : "#64748b";
+          ctx.lineWidth = st.data.strokeW;
+          ctx.beginPath();
+          const px0 = st.pressX;
+          for (let k = 0; k <= 24; k++) {
+            const u = k / 24;
+            const x = px0 + (bridgeX - px0) * u;
+            const y = st.yAt(x) + Math.sin(Math.PI * u) * vibOffset;
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          drawLabelPill(ctx, st.data.id + "弦", nutX - 40, st.yLeft + (i - 1.5) * 14, isSel ? "#fef3c7" : "#ffffff", isSel ? "#ea580c" : "#cbd5e1", "#0f172a", 16);
+        });
+
+        const activeSt = strings[activeIdx];
+        if (state.pipa.fretKey !== "open") {
+          const pressY = activeSt.yAt(activeSt.pressX);
+          ctx.fillStyle = "#fcd5b5";
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 2;
+          drawRoundedRect(ctx, activeSt.pressX - 14, pressY - 52, 26, 52, 13);
+          ctx.fill();
+          ctx.stroke();
+          drawLabelPill(ctx, "按弦处", activeSt.pressX, pressY - 72, "#ffffff", "#d97706", "#0f172a", 16);
+        }
+
+        if (anim.phase === "approach") {
+          const p = Math.min(1, anim.t / Math.max(0.01, anim.approachDur));
+          const pluckX = activeSt.pressX + (bridgeX - activeSt.pressX) * 0.65;
+          const pickY = activeSt.yAt(pluckX) - 46 + p * 46;
+          ctx.fillStyle = "#fff7ed";
+          ctx.strokeStyle = "#9a3412";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pluckX, pickY);
+          ctx.lineTo(pluckX - 13, pickY - 26);
+          ctx.lineTo(pluckX + 13, pickY - 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const dimY = cy + bellyH * 0.52 + 22;
+        const fretObj = PIPA_FRETS.find((f) => f.key === state.pipa.fretKey);
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(activeSt.pressX, dimY - 10);
+        ctx.lineTo(activeSt.pressX, dimY + 10);
+        ctx.moveTo(bridgeX, dimY - 10);
+        ctx.lineTo(bridgeX, dimY + 10);
+        ctx.moveTo(activeSt.pressX, dimY);
+        ctx.lineTo(bridgeX, dimY);
+        ctx.stroke();
+        drawLabelPill(ctx, "振动部分：" + fretObj.lenText, (activeSt.pressX + bridgeX) * 0.5, dimY, "#f0fdfa", "#0f766e", "#0f172a", 17);
+
+        drawWaveIndicator(ctx, 22, H - 116, Math.min(250, W * 0.25), 86);
+        ctx.restore();
+      }
+
+      function getPanpipesGeometry() {
+        const w = stageCanvas.clientWidth || 900;
+        const h = stageCanvas.clientHeight || 500;
+        const count = PANPIPES_DATA.length;
+        const pipeW = Math.min(68, Math.max(42, w * 0.072));
+        const gap = Math.min(46, Math.max(20, w * 0.044));
+        const totalW = count * pipeW + (count - 1) * gap;
+        const startX = w * 0.54 - totalW * 0.5;
+        const topY = h * 0.16;
+        const maxLen = Math.min(h * 0.64, 380);
+
+        const pipes = PANPIPES_DATA.map((p, i) => {
+          const x = startX + i * (pipeW + gap);
+          const len = maxLen * p.ratio;
+          return { idx: i, data: p, x, cx: x + pipeW * 0.5, w: pipeW, topY, len, bottomY: topY + len };
+        });
+        return { W: w, H: h, topY, maxLen, pipeW, startX, totalW, pipes };
+      }
+
+      function drawPanpipesScene(ctx) {
+        const g = getPanpipesGeometry();
+        const { W, H, topY, maxLen, startX, totalW, pipes } = g;
+        const anim = state.anim;
+        const activeIdx = state.panpipes.pipeIdx;
+
+        drawRipples(ctx);
+
+        const barY = topY + maxLen * 0.22;
+        const barH = 26;
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.10)";
+        drawRoundedRect(ctx, startX - 18, barY + 6, totalW + 36, barH, 8);
+        ctx.fill();
+
+        pipes.forEach((p, idx) => {
+          const isSel = idx === activeIdx;
+          const isVib = isSel && anim.phase === "vibrating";
+
+          const bamGrad = ctx.createLinearGradient(p.x, p.topY, p.x + p.w, p.topY);
+          bamGrad.addColorStop(0, "#b88746");
+          bamGrad.addColorStop(0.32, "#f3dba1");
+          bamGrad.addColorStop(0.7, "#d9af62");
+          bamGrad.addColorStop(1, "#9a6c30");
+
+          ctx.fillStyle = bamGrad;
+          ctx.strokeStyle = isSel ? "#ea580c" : "#785020";
+          ctx.lineWidth = isSel ? 3.2 : 2;
+          drawRoundedRect(ctx, p.x, p.topY, p.w, p.len, [8, 8, 10, 10]);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#451a03";
+          ctx.beginPath();
+          ctx.ellipse(p.cx, p.topY + 4, p.w * 0.44, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const airX = p.x + p.w * 0.22;
+          const airW = p.w * 0.56;
+          const airTop = p.topY + 12;
+          const airBottom = p.bottomY - 18;
+          const airH = Math.max(24, airBottom - airTop);
+
+          ctx.fillStyle = isSel ? "rgba(224, 242, 254, 0.92)" : "rgba(241, 245, 249, 0.72)";
+          drawRoundedRect(ctx, airX, airTop, airW, airH, 6);
+          ctx.fill();
+
+          ctx.fillStyle = "#7c2d12";
+          drawRoundedRect(ctx, airX - 2, airBottom, airW + 4, 13, 4);
+          ctx.fill();
+
+          if (isVib) {
+            const speedScale = state.slowMo ? 0.34 : 1.0;
+            const decay = Math.exp(-1.5 * (anim.t / anim.vibDur));
+            const phase = 2 * Math.PI * anim.visHz * speedScale * anim.t;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(airX, airTop, airW, airH, 6);
+            ctx.clip();
+
+            const numWaves = 4 + idx * 2;
+            for (let k = 0; k < numWaves; k++) {
+              const frac = (k + 0.5) / numWaves;
+              const baseY = airTop + frac * airH;
+              const shift = Math.sin(phase + k * 0.9) * (6 * decay);
+              ctx.strokeStyle = "rgba(15, 118, 110, " + (0.78 * decay).toFixed(2) + ")";
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(airX + 4, baseY + shift);
+              ctx.quadraticCurveTo(p.cx, baseY - shift, airX + airW - 4, baseY + shift);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          drawLabelPill(ctx, p.data.shortName, p.cx, p.bottomY + 28, isSel ? "#fef3c7" : "#ffffff", isSel ? "#ea580c" : "#cbd5e1", "#0f172a", 16);
+        });
+
+        const beamGrad = ctx.createLinearGradient(0, barY, 0, barY + barH);
+        beamGrad.addColorStop(0, "#9a3412");
+        beamGrad.addColorStop(0.5, "#7c2d12");
+        beamGrad.addColorStop(1, "#431407");
+        ctx.fillStyle = beamGrad;
+        drawRoundedRect(ctx, startX - 18, barY, totalW + 36, barH, 8);
+        ctx.fill();
+
+        pipes.forEach((p) => {
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 2, barY + 2);
+          ctx.lineTo(p.x + p.w + 2, barY + barH - 2);
+          ctx.moveTo(p.x + p.w + 2, barY + 2);
+          ctx.lineTo(p.x - 2, barY + barH - 2);
+          ctx.stroke();
+        });
+
+        const activePipe = pipes[activeIdx];
+        drawLabelPill(ctx, "吹口", pipes[0].cx, topY - 26, "#ffffff", "#785020", "#0f172a", 16);
+        drawLabelPill(ctx, "空气柱(" + activePipe.data.airText + ")", activePipe.cx, activePipe.topY + activePipe.len * 0.62, "#f0fdfa", "#0f766e", "#0f172a", 16);
+
+        if (anim.phase === "approach" || anim.phase === "vibrating") {
+          const pProg = anim.phase === "approach" ? Math.min(1, anim.t / Math.max(0.01, anim.approachDur)) : 1;
+          const flowAlpha = anim.phase === "approach" ? 0.9 : Math.max(0, 1 - anim.t / 0.8);
+          if (flowAlpha > 0.04) {
+            ctx.strokeStyle = "rgba(14, 165, 233, " + flowAlpha.toFixed(2) + ")";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            const sx = activePipe.cx - 86;
+            const sy = topY - 56;
+            const ex = sx + (activePipe.cx - sx) * pProg;
+            const ey = sy + (topY - sy) * pProg;
+            [-7, 0, 7].forEach((dy) => {
+              ctx.beginPath();
+              ctx.moveTo(sx, sy + dy);
+              ctx.quadraticCurveTo((sx + ex) * 0.5, sy + dy + 10, ex, ey + dy * 0.3);
+              ctx.stroke();
+            });
+          }
+        }
+
+        drawWaveIndicator(ctx, 22, H - 116, Math.min(240, W * 0.24), 86);
+        ctx.restore();
+      }
+
+      function drawRipples(ctx) {
+        state.anim.ripples.forEach((rp) => {
+          ctx.save();
+          ctx.strokeStyle = "rgba(234, 88, 12, " + rp.alpha.toFixed(2) + ")";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, Math.PI * 0.58, Math.PI * 1.42);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // 仅展示波形图形，不剧透振动快慢文字答案
+      function drawWaveIndicator(ctx, x, y, w, h) {
+        const anim = state.anim;
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, x, y, w, h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 16px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("振动波形", x + 12, y + 8);
+
+        const midY = y + h * 0.65;
+        const padX = 14;
+        const innerW = w - padX * 2;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + padX, midY);
+        ctx.lineTo(x + padX + innerW, midY);
+        ctx.stroke();
+
+        if (anim.phase === "vibrating") {
+          const decay = Math.exp(-1.5 * (anim.t / anim.vibDur));
+          const amp = (h * 0.24) * decay;
+          const cycles = Math.max(1.5, anim.visHz * 0.45);
+          const speedScale = state.slowMo ? 0.34 : 1.0;
+          const phaseShift = anim.t * anim.visHz * speedScale * 4.5;
+
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const u = i / 60;
+            const px = x + padX + innerW * u;
+            const py = midY + Math.sin(u * Math.PI * 2 * cycles - phaseShift) * amp;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 画布直接交互
+       * ======================================================= */
+      let draggingRuler = false;
+
+      stageCanvas.addEventListener("pointerdown", (e) => {
+        ensureAudio();
+        closeOptionPopover();
+        const rect = stageCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        if (state.mode === "ruler") {
+          const g = getRulerGeometry();
+          const tipX = g.edgeX + g.overPx;
+          if (x >= g.edgeX - 10 && x <= tipX + 44 && Math.abs(y - g.deskY) <= g.pressPx + 46) {
+            draggingRuler = true;
+            state.anim.phase = "dragging";
+            state.anim.dragNorm = Math.max(0, Math.min(1, (y - g.deskY) / g.pressPx));
+            stageCanvas.setPointerCapture(e.pointerId);
+          } else {
+            triggerExperiment(false);
+          }
+        } else if (state.mode === "pipa") {
+          const g = getPipaGeometry();
+          let bestIdx = state.pipa.stringIdx;
+          let minD = 9999;
+          g.strings.forEach((st, i) => {
+            const sy = st.yAt(Math.max(g.nutX, Math.min(g.bridgeX, x)));
+            const d = Math.abs(y - sy);
+            if (d < minD) { minD = d; bestIdx = i; }
+          });
+          if (minD < 32 && x >= g.nutX - 60 && x <= g.bridgeX + 20) {
+            state.pipa.stringIdx = bestIdx;
+            const span = g.bridgeX - g.nutX;
+            const rel = (x - g.nutX) / span;
+            if (rel >= 0.43 && rel <= 0.57) state.pipa.fretKey = "low";
+            else if (rel >= 0.26 && rel <= 0.40) state.pipa.fretKey = "mid";
+            else if (rel >= 0 && rel <= 0.18) state.pipa.fretKey = "open";
+            renderControls();
+          }
+          triggerExperiment(false);
+        } else {
+          const g = getPanpipesGeometry();
+          const hit = g.pipes.find((p) => x >= p.x - 10 && x <= p.x + p.w + 10 && y >= p.topY - 24 && y <= p.bottomY + 46);
+          if (hit) {
+            state.panpipes.pipeIdx = hit.idx;
+            renderControls();
+          }
+          triggerExperiment(false);
+        }
+      });
+
+      stageCanvas.addEventListener("pointermove", (e) => {
+        if (!draggingRuler) return;
+        const rect = stageCanvas.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const g = getRulerGeometry();
+        state.anim.dragNorm = Math.max(0, Math.min(1.05, (y - g.deskY) / g.pressPx));
+      });
+
+      function endRulerDrag() {
+        if (!draggingRuler) return;
+        draggingRuler = false;
+        triggerExperiment(state.anim.dragNorm > 0.2);
+      }
+      stageCanvas.addEventListener("pointerup", endRulerDrag);
+      stageCanvas.addEventListener("pointercancel", endRulerDrag);
+
+      /* =========================================================
+       * 主动画循环
+       * ======================================================= */
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        const anim = state.anim;
+
+        if (anim.phase === "approach") {
+          anim.t += dt;
+          if (anim.t >= anim.approachDur) {
+            anim.phase = "vibrating";
+            anim.t = 0;
+            fireContactEvent();
+          }
+        } else if (anim.phase === "vibrating") {
+          anim.t += dt;
+          if (anim.t >= anim.vibDur) {
+            anim.phase = "idle";
+            anim.t = 0;
+          }
+        }
+
+        for (let i = anim.ripples.length - 1; i >= 0; i--) {
+          const rp = anim.ripples[i];
+          rp.r += dt * 165;
+          rp.alpha -= dt * 0.95;
+          if (rp.alpha <= 0 || rp.r > rp.maxR) anim.ripples.splice(i, 1);
+        }
+
+        const { w, h, dpr } = resizeCanvasToParent(stageCanvas);
+        stageCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        stageCtx.clearRect(0, 0, w, h);
+
+        if (state.mode === "ruler") drawRulerScene(stageCtx);
+        else if (state.mode === "pipa") drawPipaScene(stageCtx);
+        else drawPanpipesScene(stageCtx);
+
+        requestAnimationFrame(tick);
+      }
+
+      /* =========================================================
+       * 统计图（学生交互绘制柱形 + 参考答案切换 + 清除答案）
+       * ======================================================= */
+      function getChartItems() {
+        if (state.mode === "ruler") {
+          return state.ruler.records.map((r) => ({
+            key: r.key,
+            label: r.len + "厘米",
+            trueLevel: r.level,
+            trueSpeed: r.trueSpeed,
+            truePitch: r.truePitch
+          }));
+        }
+        if (state.mode === "pipa") {
+          return state.pipa.records.map((r) => ({
+            key: r.key,
+            label: r.label,
+            trueLevel: r.level,
+            trueSpeed: r.trueSpeed,
+            truePitch: r.truePitch
+          }));
+        }
+        return state.panpipes.records.map((r) => ({
+          key: r.key,
+          label: r.shortName,
+          trueLevel: r.level,
+          trueSpeed: r.trueSpeed,
+          truePitch: r.truePitch
+        }));
+      }
+
+      function getChartLayout(w, h) {
+        const isFs = $("panelChart").classList.contains("panel-fullscreen");
+        const maxLevel = state.mode === "ruler" ? 4 : 5;
+        const fontBase = isFs ? 20 : 16;
+        const padLeft = isFs ? 128 : 104;
+        const padRight = 22;
+        const padTop = isFs ? 56 : 42;
+        const padBottom = isFs ? 50 : 40;
+        const plotW = Math.max(120, w - padLeft - padRight);
+        const plotH = Math.max(80, h - padTop - padBottom);
+        return { isFs, maxLevel, fontBase, padLeft, padRight, padTop, padBottom, plotW, plotH };
+      }
+
+      function drawChart() {
+        const { w, h, dpr } = resizeCanvasToParent(chartCanvas);
+        const ctx = chartCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const items = getChartItems();
+        if (items.length === 0) {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "700 18px 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("还没有数据", w / 2, h / 2);
+          return;
+        }
+
+        const lay = getChartLayout(w, h);
+        const { isFs, maxLevel, fontBase, padLeft, padTop, plotW, plotH } = lay;
+        const spec = LEVEL_SPECS[maxLevel];
+
+        // 图例
+        ctx.font = "700 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const legY = padTop * 0.45;
+        ctx.fillStyle = "#0f766e";
+        ctx.fillRect(padLeft, legY - 8, 16, 16);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText("振动快慢", padLeft + 22, legY);
+
+        ctx.fillStyle = "#ea580c";
+        ctx.fillRect(padLeft + (isFs ? 150 : 114), legY - 8, 16, 16);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText("声音高低", padLeft + (isFs ? 172 : 136), legY);
+
+        if (state.showChartAnswer) {
+          ctx.strokeStyle = "#15803d";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(padLeft + (isFs ? 300 : 228), legY - 8, 16, 16);
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#15803d";
+          ctx.fillText("参考答案", padLeft + (isFs ? 322 : 250), legY);
+        }
+
+        // Y 轴刻度网格
+        ctx.textAlign = "right";
+        for (let lv = 1; lv <= maxLevel; lv++) {
+          const gy = padTop + plotH - (lv / maxLevel) * plotH;
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, gy);
+          ctx.lineTo(padLeft + plotW, gy);
+          ctx.stroke();
+
+          ctx.fillStyle = "#334155";
+          ctx.font = "700 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+          ctx.fillText(spec.ticks[lv - 1], padLeft - 10, gy);
+        }
+
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, padTop);
+        ctx.lineTo(padLeft, padTop + plotH);
+        ctx.lineTo(padLeft + plotW, padTop + plotH);
+        ctx.stroke();
+
+        // 绘制每组可作图柱槽、学生所画柱与可选参考答案虚线框
+        const groupW = plotW / items.length;
+        const bw = Math.min(isFs ? 44 : 28, groupW * 0.25);
+        const gapBars = Math.max(10, bw * 0.45);
+        const baseY = padTop + plotH;
+
+        items.forEach((it, idx) => {
+          const cx = padLeft + groupW * (idx + 0.5);
+          const x1 = cx - gapBars / 2 - bw;
+          const x2 = cx + gapBars / 2;
+          const drawn = state.studentBars[it.key] || { speed: 0, pitch: 0 };
+
+          // 虚线作图引导槽
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(15, 118, 110, 0.35)";
+          drawRoundedRect(ctx, x1, padTop, bw, plotH, [6, 6, 0, 0]);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(234, 88, 12, 0.35)";
+          drawRoundedRect(ctx, x2, padTop, bw, plotH, [6, 6, 0, 0]);
+          ctx.stroke();
+          ctx.restore();
+
+          // 学生画出的振动快慢柱
+          if (drawn.speed > 0) {
+            const h1 = (drawn.speed / maxLevel) * plotH;
+            ctx.fillStyle = "#0f766e";
+            drawRoundedRect(ctx, x1, baseY - h1, bw, h1, [6, 6, 0, 0]);
+            ctx.fill();
+
+            ctx.font = "700 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = "#0f766e";
+            ctx.fillText(spec.speedOpts[drawn.speed - 1], x1 + bw * 0.5, baseY - h1 - 4);
+          }
+
+          // 学生画出的声音高低柱
+          if (drawn.pitch > 0) {
+            const h2 = (drawn.pitch / maxLevel) * plotH;
+            ctx.fillStyle = "#ea580c";
+            drawRoundedRect(ctx, x2, baseY - h2, bw, h2, [6, 6, 0, 0]);
+            ctx.fill();
+
+            ctx.font = "700 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = "#ea580c";
+            ctx.fillText(spec.pitchOpts[drawn.pitch - 1], x2 + bw * 0.5, baseY - h2 - 4);
+          }
+
+          // 参考答案层（不覆盖学生柱形，仅在开启参考答案时显示）
+          if (state.showChartAnswer) {
+            const refH = (it.trueLevel / maxLevel) * plotH;
+            const refY = baseY - refH;
+
+            ctx.save();
+            ctx.fillStyle = "rgba(21, 128, 61, 0.16)";
+            ctx.strokeStyle = "#15803d";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            drawRoundedRect(ctx, x1 - 3, refY, bw + 6, refH, [6, 6, 0, 0]);
+            ctx.fill();
+            ctx.stroke();
+
+            drawRoundedRect(ctx, x2 - 3, refY, bw + 6, refH, [6, 6, 0, 0]);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // 若学生未画或与参考值不同，标注绿色参考字样（避免与学生字样重合）
+            ctx.font = "800 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = "#15803d";
+            if (drawn.speed !== it.trueLevel) {
+              const offsetY = (drawn.speed > 0 && Math.abs(drawn.speed - it.trueLevel) === 0) ? -22 : -4;
+              ctx.fillText(it.trueSpeed, x1 + bw * 0.5, refY + offsetY);
+            }
+            if (drawn.pitch !== it.trueLevel) {
+              ctx.fillText(it.truePitch, x2 + bw * 0.5, refY - 4);
+            }
+          }
+
+          // X 轴标签
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 " + fontBase + "px 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(it.label, cx, baseY + 10);
+        });
+      }
+
+      // 统计图交互作图（支持按压与连续滑动绘制柱高）
+      let drawingChart = false;
+      function applyChartPointer(e) {
+        const items = getChartItems();
+        if (items.length === 0) return;
+
+        const rect = chartCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const lay = getChartLayout(rect.width, rect.height);
+        const { maxLevel, padLeft, padTop, plotW, plotH } = lay;
+
+        if (x < padLeft || x > padLeft + plotW || y < padTop - 16 || y > padTop + plotH + 22) return;
+
+        const groupW = plotW / items.length;
+        const idx = Math.max(0, Math.min(items.length - 1, Math.floor((x - padLeft) / groupW)));
+        const it = items[idx];
+        const cx = padLeft + groupW * (idx + 0.5);
+        const series = x < cx ? "speed" : "pitch";
+
+        const rawRatio = (padTop + plotH - y) / plotH;
+        const lv = rawRatio <= 0.08 ? 0 : Math.max(1, Math.min(maxLevel, Math.round(rawRatio * maxLevel)));
+
+        if (!state.studentBars[it.key]) {
+          state.studentBars[it.key] = { speed: 0, pitch: 0 };
+        }
+        if (state.studentBars[it.key][series] !== lv) {
+          state.studentBars[it.key][series] = lv;
+          drawChart();
+        }
+      }
+
+      chartCanvas.addEventListener("pointerdown", (e) => {
+        ensureAudio();
+        drawingChart = true;
+        chartCanvas.setPointerCapture(e.pointerId);
+        applyChartPointer(e);
+      });
+
+      chartCanvas.addEventListener("pointermove", (e) => {
+        if (!drawingChart) return;
+        applyChartPointer(e);
+      });
+
+      function stopChartDraw() { drawingChart = false; }
+      chartCanvas.addEventListener("pointerup", stopChartDraw);
+      chartCanvas.addEventListener("pointercancel", stopChartDraw);
+
+      /* =========================================================
+       * 记录表触屏选项弹出框与渲染
+       * ======================================================= */
+      const popover = $("optionPopover");
+      let activePopTarget = null;
+
+      function closeOptionPopover() {
+        popover.classList.remove("open");
+        popover.innerHTML = "";
+        activePopTarget = null;
+      }
+
+      function openOptionPopover(btnEl, key, field) {
+        ensureAudio();
+        if (activePopTarget && activePopTarget.key === key && activePopTarget.field === field && popover.classList.contains("open")) {
+          closeOptionPopover();
+          return;
+        }
+        activePopTarget = { key, field };
+        const maxLevel = state.mode === "ruler" ? 4 : 5;
+        const spec = LEVEL_SPECS[maxLevel];
+        const opts = field === "speed" ? spec.speedOpts : spec.pitchOpts;
+
+        const list = getCurrentRecords();
+        const rec = list.find((r) => r.key === key);
+        const curVal = rec ? (field === "speed" ? rec.userSpeed : rec.userPitch) : "";
+
+        popover.innerHTML = "";
+        opts.forEach((opt) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pop-choice-btn" + (curVal === opt ? " active" : "");
+          b.textContent = opt;
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (rec) {
+              if (field === "speed") rec.userSpeed = opt;
+              else rec.userPitch = opt;
+            }
+            closeOptionPopover();
+            renderRecordTable();
+            renderSummaryPanel();
+          });
+          popover.appendChild(b);
+        });
+
+        popover.classList.add("open");
+        const rect = btnEl.getBoundingClientRect();
+        const pw = popover.offsetWidth || 320;
+        const ph = popover.offsetHeight || 72;
+        let left = rect.left + rect.width / 2 - pw / 2;
+        let top = rect.bottom + 6;
+        if (left < 12) left = 12;
+        if (left + pw > window.innerWidth - 12) left = window.innerWidth - pw - 12;
+        if (top + ph > window.innerHeight - 12) top = rect.top - ph - 6;
+        popover.style.left = left + "px";
+        popover.style.top = top + "px";
+      }
+
+      document.addEventListener("pointerdown", (e) => {
+        if (!popover.classList.contains("open")) return;
+        if (popover.contains(e.target)) return;
+        if (e.target.closest && e.target.closest(".cell-opt-btn")) return;
+        closeOptionPopover();
+      });
+
+      function getCurrentRecords() {
+        if (state.mode === "ruler") return state.ruler.records;
+        if (state.mode === "pipa") return state.pipa.records;
+        return state.panpipes.records;
+      }
+
+      function renderControls() {
+        const box = $("ctrlParams");
+        box.innerHTML = "";
+        const btnAction = $("btnAction");
+
+        if (state.mode === "ruler") {
+          btnAction.textContent = "🎵 拨动钢尺";
+          const grp = document.createElement("div");
+          grp.className = "ctrl-group";
+          const lbl = document.createElement("span");
+          lbl.className = "ctrl-label";
+          lbl.textContent = "伸出长度：";
+          grp.appendChild(lbl);
+
+          [6, 10, 15, 20].forEach((cm) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "param-btn" + (state.ruler.len === cm ? " active" : "");
+            b.textContent = cm + " 厘米";
+            b.addEventListener("click", () => {
+              state.ruler.len = cm;
+              state.anim.phase = "idle";
+              renderControls();
+            });
+            grp.appendChild(b);
+          });
+          box.appendChild(grp);
+        } else if (state.mode === "pipa") {
+          btnAction.textContent = "🎵 弹拨琴弦";
+          const grpStr = document.createElement("div");
+          grpStr.className = "ctrl-group";
+          const lblStr = document.createElement("span");
+          lblStr.className = "ctrl-label";
+          lblStr.textContent = "琴弦：";
+          grpStr.appendChild(lblStr);
+
+          ["1弦(粗)", "2弦", "3弦", "4弦(细)"].forEach((nm, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "param-btn" + (state.pipa.stringIdx === idx ? " active" : "");
+            b.textContent = nm;
+            b.addEventListener("click", () => {
+              state.pipa.stringIdx = idx;
+              state.anim.phase = "idle";
+              renderControls();
+            });
+            grpStr.appendChild(b);
+          });
+          box.appendChild(grpStr);
+
+          const grpFret = document.createElement("div");
+          grpFret.className = "ctrl-group";
+          const lblFret = document.createElement("span");
+          lblFret.className = "ctrl-label";
+          lblFret.textContent = "按弦：";
+          grpFret.appendChild(lblFret);
+
+          const fretShort = { open: "空弦", mid: "中把", low: "下把" };
+          PIPA_FRETS.forEach((f) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "param-btn" + (state.pipa.fretKey === f.key ? " active" : "");
+            b.textContent = fretShort[f.key];
+            b.addEventListener("click", () => {
+              state.pipa.fretKey = f.key;
+              state.anim.phase = "idle";
+              renderControls();
+            });
+            grpFret.appendChild(b);
+          });
+          box.appendChild(grpFret);
+        } else {
+          btnAction.textContent = "💨 吹响箫管";
+          const grp = document.createElement("div");
+          grp.className = "ctrl-group";
+          const lbl = document.createElement("span");
+          lbl.className = "ctrl-label";
+          lbl.textContent = "选择箫管：";
+          grp.appendChild(lbl);
+
+          PANPIPES_DATA.forEach((p, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "param-btn" + (state.panpipes.pipeIdx === idx ? " active" : "");
+            b.textContent = p.id + "号";
+            b.addEventListener("click", () => {
+              state.panpipes.pipeIdx = idx;
+              state.anim.phase = "idle";
+              renderControls();
+            });
+            grp.appendChild(b);
+          });
+          box.appendChild(grp);
+        }
+
+        const slowBtn = $("btnSlow");
+        slowBtn.classList.toggle("active", state.slowMo);
+        slowBtn.textContent = state.slowMo ? "🐢 慢动作：开" : "🐢 慢动作";
+      }
+
+      function renderRecordTable() {
+        const title = $("recTitle");
+        const head = $("recHead");
+        const body = $("recBody");
+        body.innerHTML = "";
+
+        let records = [];
+        let lastMatch = null;
+        if (state.mode === "ruler") {
+          title.textContent = "📋 钢尺实验记录表";
+          head.innerHTML = "<tr><th>伸出长度/厘米</th><th>下压高度/厘米</th><th>振动快慢</th><th>声音高低</th></tr>";
+          records = state.ruler.records;
+          lastMatch = (r) => r.len === state.ruler.lastKey;
+        } else if (state.mode === "pipa") {
+          title.textContent = "📋 琵琶琴弦记录表";
+          head.innerHTML = "<tr><th>琴弦粗细</th><th>振动长度</th><th>振动快慢</th><th>声音高低</th></tr>";
+          records = state.pipa.records;
+          lastMatch = (r) => r.key === state.pipa.lastKey;
+        } else {
+          title.textContent = "📋 排箫实验记录表";
+          head.innerHTML = "<tr><th>箫管编号</th><th>空气柱长短</th><th>振动快慢</th><th>声音高低</th></tr>";
+          records = state.panpipes.records;
+          lastMatch = (r) => r.id === state.panpipes.lastKey;
+        }
+
+        if (records.length === 0) {
+          body.innerHTML = '<tr><td colspan="4" class="empty-cell">还没有实验记录</td></tr>';
+          return;
+        }
+
+        records.forEach((r) => {
+          const tr = document.createElement("tr");
+          if (lastMatch(r)) tr.className = "row-new";
+
+          const c1 = document.createElement("td");
+          const c2 = document.createElement("td");
+          if (state.mode === "ruler") {
+            c1.textContent = String(r.len);
+            c2.textContent = String(r.pressCm);
+          } else if (state.mode === "pipa") {
+            c1.textContent = r.thick;
+            c2.textContent = r.lenText;
+          } else {
+            c1.textContent = r.shortName;
+            c2.textContent = r.airText;
+          }
+
+          const c3 = document.createElement("td");
+          const btnSpeed = document.createElement("button");
+          btnSpeed.type = "button";
+          btnSpeed.className = "cell-opt-btn" + (r.userSpeed ? " chosen-speed" : "");
+          btnSpeed.textContent = r.userSpeed || "请选择";
+          btnSpeed.addEventListener("click", () => openOptionPopover(btnSpeed, r.key, "speed"));
+          c3.appendChild(btnSpeed);
+
+          const c4 = document.createElement("td");
+          const btnPitch = document.createElement("button");
+          btnPitch.type = "button";
+          btnPitch.className = "cell-opt-btn" + (r.userPitch ? " chosen-pitch" : "");
+          btnPitch.textContent = r.userPitch || "请选择";
+          btnPitch.addEventListener("click", () => openOptionPopover(btnPitch, r.key, "pitch"));
+          c4.appendChild(btnPitch);
+
+          tr.appendChild(c1);
+          tr.appendChild(c2);
+          tr.appendChild(c3);
+          tr.appendChild(c4);
+          body.appendChild(tr);
+        });
+      }
+
+      // 分实验结论隔离（且删去“钢尺实验发现/琵琶琴弦发现/排箫实验发现”字样）
+      function getExperimentDiscovery(mode) {
+        if (mode === "ruler") {
+          const filled = state.ruler.records.filter((r) => r.userSpeed && r.userPitch).length;
+          return {
+            done: filled >= 2,
+            text: "钢尺伸出桌面越长，振动得越慢，声音越低；伸出越短，振动得越快，声音越高。"
+          };
+        }
+        if (mode === "pipa") {
+          const filled = state.pipa.records.filter((r) => r.userSpeed && r.userPitch).length;
+          return {
+            done: filled >= 2,
+            text: "琴弦越粗、振动的琴弦越长，振动得越慢，声音越低；琴弦越细、越短，振动得越快，声音越高。"
+          };
+        }
+        const filled = state.panpipes.records.filter((r) => r.userSpeed && r.userPitch).length;
+        return {
+          done: filled >= 2,
+          text: "箫管里的空气柱越长，振动得越慢，声音越低；空气柱越短，振动得越快，声音越高。"
+        };
+      }
+
+      function renderSummaryPanel() {
+        const disc = getExperimentDiscovery(state.mode);
+        const body = $("summaryBody");
+        if (disc.done) {
+          body.classList.remove("hidden");
+          $("summaryText").textContent = disc.text;
+        } else {
+          body.classList.add("hidden");
+        }
+        requestAnimationFrame(drawChart);
+      }
+
+      function syncChartButtons() {
+        const ansBtn = $("btnChartAnswer");
+        ansBtn.classList.toggle("active", state.showChartAnswer);
+        ansBtn.textContent = state.showChartAnswer ? "🙈 隐藏答案" : "👁️ 参考答案";
+      }
+
+      function switchMode(mode) {
+        closeOptionPopover();
+        state.mode = mode;
+        state.showChartAnswer = false;
+        state.anim.phase = "idle";
+        state.anim.t = 0;
+        state.anim.ripples = [];
+
+        $("tabRuler").classList.toggle("active", mode === "ruler");
+        $("tabPipa").classList.toggle("active", mode === "pipa");
+        $("tabPanpipes").classList.toggle("active", mode === "panpipes");
+
+        syncChartButtons();
+        renderControls();
+        renderRecordTable();
+        renderSummaryPanel();
+        drawChart();
+      }
+
+      function clearCurrentChart() {
+        const items = getChartItems();
+        items.forEach((it) => { delete state.studentBars[it.key]; });
+        state.showChartAnswer = false;
+        syncChartButtons();
+        drawChart();
+      }
+
+      function resetCurrentMode() {
+        closeOptionPopover();
+        state.anim.phase = "idle";
+        state.anim.t = 0;
+        state.anim.ripples = [];
+        state.showChartAnswer = false;
+
+        if (state.mode === "ruler") {
+          state.ruler.records.forEach((r) => { delete state.studentBars[r.key]; });
+          state.ruler.records = [];
+          state.ruler.lastKey = null;
+        } else if (state.mode === "pipa") {
+          state.pipa.records.forEach((r) => { delete state.studentBars[r.key]; });
+          state.pipa.records = [];
+          state.pipa.lastKey = null;
+        } else {
+          state.panpipes.records.forEach((r) => { delete state.studentBars[r.key]; });
+          state.panpipes.records = [];
+          state.panpipes.lastKey = null;
+        }
+
+        syncChartButtons();
+        renderRecordTable();
+        renderSummaryPanel();
+        drawChart();
+      }
+
+      function resetAll() {
+        state.ruler.records = [];
+        state.ruler.lastKey = null;
+        state.pipa.records = [];
+        state.pipa.lastKey = null;
+        state.panpipes.records = [];
+        state.panpipes.lastKey = null;
+        state.studentBars = {};
+        state.showChartAnswer = false;
+        resetSummaryBlanks();
+        switchMode(state.mode);
+      }
+
+      /* =========================================================
+       * 全屏控制
+       * ======================================================= */
+      function enterStageFullscreen() {
+        const target = $("leftMain");
+        document.body.classList.add("fs-active");
+        if (target.requestFullscreen) {
+          target.requestFullscreen().catch(() => document.body.classList.add("fs-pseudo"));
+        } else {
+          document.body.classList.add("fs-pseudo");
+        }
+      }
+
+      function exitStageFullscreen() {
+        document.body.classList.remove("fs-active", "fs-pseudo");
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && !document.body.classList.contains("fs-pseudo")) {
+          document.body.classList.remove("fs-active");
+        }
+      });
+
+      function togglePanelFullscreen(panelEl, btnEl) {
+        closeOptionPopover();
+        const on = !panelEl.classList.contains("panel-fullscreen");
+        $("panelRecord").classList.remove("panel-fullscreen");
+        $("panelChart").classList.remove("panel-fullscreen");
+        $("btnRecFs").textContent = "⛶";
+        $("btnChartFs").textContent = "⛶";
+
+        if (on) {
+          panelEl.classList.add("panel-fullscreen");
+          btnEl.textContent = "⤡ 退出全屏";
+        }
+        requestAnimationFrame(drawChart);
+      }
+
+      /* =========================================================
+       * 初步结论全屏归纳与拖词填空
+       * ======================================================= */
+      let confettiParticles = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const dpr = window.devicePixelRatio || 1;
+        confettiCanvas.width = Math.round(w * dpr);
+        confettiCanvas.height = Math.round(h * dpr);
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const colors = ["#f59e0b", "#ea580c", "#0f766e", "#1d4ed8", "#16a34a", "#ec4899"];
+        confettiParticles = [];
+        for (let i = 0; i < 95; i++) {
+          confettiParticles.push({
+            x: Math.random() * w,
+            y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 180,
+            vy: 180 + Math.random() * 240,
+            size: 8 + Math.random() * 8,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 8,
+            color: colors[i % colors.length],
+            life: 3.2
+          });
+        }
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        let prev = performance.now();
+        function stepConfetti(now) {
+          const dt = Math.min(0.05, (now - prev) / 1000);
+          prev = now;
+          confettiCtx.clearRect(0, 0, w, h);
+          let alive = 0;
+          confettiParticles.forEach((p) => {
+            if (p.life <= 0) return;
+            p.life -= dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 120 * dt;
+            p.rot += p.vr * dt;
+            if (p.y < h + 30 && p.life > 0) {
+              alive++;
+              confettiCtx.save();
+              confettiCtx.translate(p.x, p.y);
+              confettiCtx.rotate(p.rot);
+              confettiCtx.fillStyle = p.color;
+              confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+              confettiCtx.restore();
+            }
+          });
+          if (alive > 0) confettiRaf = requestAnimationFrame(stepConfetti);
+          else confettiCtx.clearRect(0, 0, w, h);
+        }
+        confettiRaf = requestAnimationFrame(stepConfetti);
+      }
+
+      function shuffleTiles(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function resetSummaryBlanks() {
+        state.summary.blanks = ["", "", "", "", ""];
+        state.summary.selectedWord = null;
+        state.summary.solved = false;
+        state.summary.tiles = shuffleTiles(["快慢", "越快", "高", "越慢", "低", "幅度", "强", "弱"]);
+        if ($("summaryOverlay").classList.contains("open")) renderSummaryOverlay();
+      }
+
+      function tryFillBlank(slotIdx, word) {
+        if (state.summary.blanks[slotIdx]) return;
+        const ok = word === state.summary.answers[slotIdx];
+        if (ok) {
+          state.summary.blanks[slotIdx] = word;
+          state.summary.selectedWord = null;
+          playChime(true);
+          if (state.summary.blanks.filter(Boolean).length === state.summary.answers.length) {
+            state.summary.solved = true;
+            playWinFanfare();
+            launchConfetti();
+          }
+          renderSummaryOverlay();
+        } else {
+          playChime(false);
+          state.summary.selectedWord = null;
+          renderSummaryOverlay();
+          const slots = $("blankSentence").querySelectorAll(".blank-slot");
+          if (slots[slotIdx]) {
+            slots[slotIdx].classList.remove("shake-err");
+            void slots[slotIdx].offsetWidth;
+            slots[slotIdx].classList.add("shake-err");
+          }
+        }
+      }
+
+      function renderSummaryOverlay() {
+        const grid = $("sumCardsGrid");
+        const configs = [
+          { mode: "ruler", icon: "📏", title: "钢尺实验" },
+          { mode: "pipa", icon: "🪕", title: "琵琶琴弦" },
+          { mode: "panpipes", icon: "🎋", title: "排箫空气柱" }
+        ];
+        grid.innerHTML = "";
+        configs.forEach((cfg) => {
+          const disc = getExperimentDiscovery(cfg.mode);
+          const card = document.createElement("div");
+          card.className = "exp-find-card" + (disc.done ? " done" : "");
+
+          const head = document.createElement("div");
+          head.className = "exp-find-head";
+          const h3 = document.createElement("h3");
+          h3.textContent = cfg.icon + " " + cfg.title;
+          const tag = document.createElement("span");
+          tag.className = "find-tag";
+          tag.textContent = disc.done ? "已完成" : "待实验";
+          head.appendChild(h3);
+          head.appendChild(tag);
+
+          const p = document.createElement("p");
+          p.className = "exp-find-body";
+          p.textContent = disc.done ? disc.text : "尚未完成对比观察";
+
+          card.appendChild(head);
+          card.appendChild(p);
+          grid.appendChild(card);
+        });
+
+        const parts = ["大量实验表明：物体振动的", 0, "是影响声音高低的因素。物体振动", 1, "，声音越", 2, "；物体振动", 3, "，声音越", 4, "。"];
+        const sentBox = $("blankSentence");
+        sentBox.innerHTML = "";
+        parts.forEach((part) => {
+          if (typeof part === "string") {
+            sentBox.appendChild(document.createTextNode(part));
+          } else {
+            const val = state.summary.blanks[part];
+            const slot = document.createElement("span");
+            slot.className = "blank-slot" + (val ? " filled" : "");
+            slot.dataset.idx = String(part);
+            slot.textContent = val || "　　";
+            slot.addEventListener("click", () => {
+              if (state.summary.selectedWord && !state.summary.blanks[part]) {
+                tryFillBlank(part, state.summary.selectedWord);
+              }
+            });
+            sentBox.appendChild(slot);
+          }
+        });
+
+        const filledCount = state.summary.blanks.filter(Boolean).length;
+        $("sumStatus").textContent = state.summary.solved
+          ? "🎉 全部完成！"
+          : "已完成 " + filledCount + " / " + state.summary.answers.length;
+
+        const usedWords = state.summary.blanks.filter(Boolean);
+        const bank = $("wordBank");
+        bank.innerHTML = "";
+        state.summary.tiles.forEach((word) => {
+          const tile = document.createElement("div");
+          const isUsed = usedWords.includes(word);
+          const isSel = state.summary.selectedWord === word;
+          tile.className = "word-tile" + (isUsed ? " used" : "") + (isSel ? " selected" : "");
+          tile.textContent = word;
+
+          if (!isUsed) {
+            tile.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              ensureAudio();
+              const startX = e.clientX;
+              const startY = e.clientY;
+              let moved = false;
+              let ghost = null;
+
+              function onMove(ev) {
+                const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+                if (dist > 8 && !moved) {
+                  moved = true;
+                  ghost = document.createElement("div");
+                  ghost.className = "drag-ghost";
+                  ghost.textContent = word;
+                  document.body.appendChild(ghost);
+                }
+                if (moved && ghost) {
+                  ghost.style.left = ev.clientX + "px";
+                  ghost.style.top = ev.clientY + "px";
+                  highlightDropSlot(ev.clientX, ev.clientY);
+                }
+              }
+
+              function onUp(ev) {
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+                window.removeEventListener("pointercancel", onUp);
+                if (ghost) {
+                  ghost.remove();
+                  clearSlotHover();
+                  const hitIdx = findHitBlankIndex(ev.clientX, ev.clientY);
+                  if (hitIdx >= 0) tryFillBlank(hitIdx, word);
+                } else {
+                  state.summary.selectedWord = state.summary.selectedWord === word ? null : word;
+                  renderSummaryOverlay();
+                }
+              }
+
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+              window.addEventListener("pointercancel", onUp);
+            });
+          }
+          bank.appendChild(tile);
+        });
+      }
+
+      function findHitBlankIndex(x, y) {
+        const slots = $("blankSentence").querySelectorAll(".blank-slot");
+        for (let i = 0; i < slots.length; i++) {
+          const r = slots[i].getBoundingClientRect();
+          if (x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12) {
+            return Number(slots[i].dataset.idx);
+          }
+        }
+        return -1;
+      }
+
+      function highlightDropSlot(x, y) {
+        const slots = $("blankSentence").querySelectorAll(".blank-slot");
+        slots.forEach((s) => {
+          const r = s.getBoundingClientRect();
+          const hit = x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+          s.classList.toggle("hover-target", hit && !s.classList.contains("filled"));
+        });
+      }
+
+      function clearSlotHover() {
+        $("blankSentence").querySelectorAll(".blank-slot").forEach((s) => s.classList.remove("hover-target"));
+      }
+
+      /* =========================================================
+       * 事件绑定与初始化
+       * ======================================================= */
+      $("tabRuler").addEventListener("click", () => switchMode("ruler"));
+      $("tabPipa").addEventListener("click", () => switchMode("pipa"));
+      $("tabPanpipes").addEventListener("click", () => switchMode("panpipes"));
+
+      $("btnAction").addEventListener("click", () => triggerExperiment(false));
+      $("btnSlow").addEventListener("click", () => { state.slowMo = !state.slowMo; renderControls(); });
+      $("btnCtrlReset").addEventListener("click", resetCurrentMode);
+      $("btnResetAll").addEventListener("click", resetAll);
+
+      $("btnStageFs").addEventListener("click", enterStageFullscreen);
+      $("btnStageExitFs").addEventListener("click", exitStageFullscreen);
+
+      $("btnRecFs").addEventListener("click", () => togglePanelFullscreen($("panelRecord"), $("btnRecFs")));
+      $("btnRecResetFs").addEventListener("click", resetCurrentMode);
+
+      $("btnChartAnswer").addEventListener("click", () => {
+        state.showChartAnswer = !state.showChartAnswer;
+        syncChartButtons();
+        drawChart();
+      });
+      $("btnChartClear").addEventListener("click", clearCurrentChart);
+      $("btnChartFs").addEventListener("click", () => togglePanelFullscreen($("panelChart"), $("btnChartFs")));
+      $("btnChartResetFs").addEventListener("click", resetCurrentMode);
+
+      $("btnPrinciple").addEventListener("click", () => $("principleModal").classList.add("open"));
+      $("btnClosePrinciple").addEventListener("click", () => $("principleModal").classList.remove("open"));
+      $("principleModal").addEventListener("click", (e) => {
+        if (e.target === $("principleModal")) $("principleModal").classList.remove("open");
+      });
+
+      $("btnSumFs").addEventListener("click", () => {
+        closeOptionPopover();
+        state.summary.tiles = shuffleTiles(state.summary.tiles);
+        renderSummaryOverlay();
+        $("summaryOverlay").classList.add("open");
+      });
+      $("btnSumExit").addEventListener("click", () => {
+        $("summaryOverlay").classList.remove("open");
+        confettiParticles = [];
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      });
+      $("btnSumReset").addEventListener("click", resetSummaryBlanks);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        closeOptionPopover();
+        if ($("principleModal").classList.contains("open")) {
+          $("principleModal").classList.remove("open");
+        } else if ($("summaryOverlay").classList.contains("open")) {
+          $("summaryOverlay").classList.remove("open");
+        } else if ($("panelRecord").classList.contains("panel-fullscreen")) {
+          togglePanelFullscreen($("panelRecord"), $("btnRecFs"));
+        } else if ($("panelChart").classList.contains("panel-fullscreen")) {
+          togglePanelFullscreen($("panelChart"), $("btnChartFs"));
+        } else if (document.body.classList.contains("fs-pseudo") || document.body.classList.contains("fs-active")) {
+          exitStageFullscreen();
+        }
+      });
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => drawChart());
+        ro.observe(chartCanvas.parentElement);
+      }
+      window.addEventListener("resize", () => { closeOptionPopover(); drawChart(); });
+
+      switchMode("ruler");
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
