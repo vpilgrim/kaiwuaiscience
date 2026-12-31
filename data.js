@@ -1097,11 +1097,8 @@ try{n+=PROMPTS.length}catch(e){}try{n+=WEB_ITEMS.length}catch(e){}
 try{n+=TOOLS.length}catch(e){}try{n+=DESIGNS.length}catch(e){}
 try{n+=ARTICLES.length}catch(e){}try{n+=CASES.length}catch(e){}
 try{n+=VIDEOS.length}catch(e){}return n}
-function dw(){try{return parseInt(localStorage.getItem('kwDl')||'0',10)||0}catch(e){return 0}}
-document.addEventListener('click',function(e){
-var b=e.target.closest&&e.target.closest('button[data-dl],a[data-dl]');
-if(!b)return;try{localStorage.setItem('kwDl',dw()+1)}catch(err){}
-},true);
+/* 累计下载已由 index.html 云端统计在下载成功时累加，不再按本机按钮点击覆盖 */
+function dw(){try{return parseInt(localStorage.getItem('kw_dl')||'0',10)||0}catch(e){return 0}}
 function labLeaf(label){
 var best=null;
 document.querySelectorAll('span,div,b,p,i,em,dt,dd,h3,h4').forEach(function(el){
@@ -1125,7 +1122,7 @@ if(n===leaf||n.children.length>0)continue;
 var t=(n.textContent||'').trim(),m=t.match(/^([\d,]{1,9})(\s*[^\d,].*)?$/);
 if(m){n.textContent=String(val)+(m[2]||'');return true}}
 return false}
-function assertStats(){setStat('资源总数',TOTAL());setStat('累计下载',dw())}
+function assertStats(){setStat('资源总数',TOTAL())}
 setTimeout(assertStats,400);setInterval(assertStats,1500);
 
 /* E) 视频页：双系列卡置顶(点击平滑滚动) + 每系列一张连续网格(主题=通栏分隔条) */

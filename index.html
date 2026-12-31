@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>开物AI科学 · AI赋能教育教学全流程</title>
-<script src="data.js?v=20"></script>
+<script src="data.js?v=21"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -600,22 +600,29 @@ document.querySelectorAll('svg.qr').forEach(function(el){
   el.innerHTML=rects;
 });
 
-/* ================= 访客计数（localStorage） =================
-   想让数字从一个基数起步，改下面两个值即可 */
-var TOTAL_BASE=0;   /* 累计到访基数 */
-var DL_BASE=0;      /* 累计下载基数 */
+/* ================= 访客计数（云端全站统计 + 本机个人到访） =================
+   累计到访、累计下载：存 Cloudflare D1，全站所有访客共享；
+   您的到访：当前访客在这台设备浏览器上的到访次数（每个会话计 1 次） */
+var TOTAL_BASE=0;
+var DL_BASE=0;
 var KEY_T='kw_total',KEY_V='kw_visits',KEY_D='kw_dl',KEY_OK='kw_day';
-var total=(+(localStorage.getItem(KEY_T)||TOTAL_BASE))+1;
-var visits=(+(localStorage.getItem(KEY_V)||0))+1;
-var dl=+(localStorage.getItem(KEY_D)||DL_BASE);
-localStorage.setItem(KEY_T,total);localStorage.setItem(KEY_V,visits);
+var visits=1,total=visits,dl=DL_BASE;
+try{
+  var _v0=parseInt(localStorage.getItem(KEY_V)||'0',10)||0;
+  var _countedSess=false;try{_countedSess=sessionStorage.getItem('kw_sess_visit_v1')==='1'}catch(e){}
+  visits=_v0+(_countedSess?0:1);
+  localStorage.setItem(KEY_V,String(visits));
+  try{sessionStorage.setItem('kw_sess_visit_v1','1')}catch(e){}
+  dl=parseInt(localStorage.getItem(KEY_D)||String(DL_BASE),10)||DL_BASE;
+}catch(e){}
 var RES_TOTAL=HAS_DATA?(PROMPTS.length+WEB_ITEMS.length+TOOLS.length+DESIGNS.length):0;
 
 /* ================= 数字滚动 ================= */
 function countUp(el,target,dur){
   dur=dur||1400;
-  var t0=performance.now();
+  var t0=performance.now(),run=(el.__kwRun||0)+1;el.__kwRun=run;
   function tick(t){
+    if(el.__kwRun!==run)return;
     var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
     el.textContent=Math.round(target*e).toLocaleString('zh-Hans-CN');
     if(p<1)requestAnimationFrame(tick);
@@ -628,6 +635,72 @@ countUp(document.getElementById('stRes'),RES_TOTAL);
 countUp(document.getElementById('stDl'),dl);
 document.getElementById('hdTotal').textContent=total.toLocaleString('zh-Hans-CN');
 document.getElementById('hdVisits').textContent=visits;
+
+/* ================= 云端全站计数同步 ================= */
+(function(){
+  var API_REL='/api/stats',API_ABS='https://www.kaiwuaiscience.com/api/stats';
+  var gVisits=null,gDl=null;
+  function fmt(n){return Number(n||0).toLocaleString('zh-Hans-CN')}
+  function apply(){
+    if(gVisits!==null){
+      var st=document.getElementById('stTotal'),hd=document.getElementById('hdTotal');
+      if(st){st.__kwRun=(st.__kwRun||0)+1;st.textContent=fmt(gVisits);}
+      if(hd)hd.textContent=fmt(gVisits);
+    }
+    if(gDl!==null){
+      var sd=document.getElementById('stDl');
+      if(sd){sd.__kwRun=(sd.__kwRun||0)+1;sd.textContent=fmt(gDl);}
+    }
+  }
+  function doFetch(url,opts){
+    return fetch(url,Object.assign({credentials:'omit',cache:'no-store'},opts||{})).then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      return r.json();
+    }).then(function(j){
+      if(!j||typeof j.visits!=='number'||typeof j.downloads!=='number')throw new Error('bad payload');
+      return j;
+    });
+  }
+  function callApi(opts){
+    if(location.protocol==='file:')return Promise.reject(new Error('file'));
+    return doFetch(API_REL,opts).catch(function(){return doFetch(API_ABS,opts)});
+  }
+  function kwVid(){
+    try{
+      var v=localStorage.getItem('kw_vid');
+      if(!v){v='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('kw_vid',v)}
+      return v;
+    }catch(e){return ''}
+  }
+  function postAction(action,extra){
+    var body=Object.assign({action:action},extra||{});
+    if(action==='visit')body.vid=kwVid();
+    return callApi({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  }
+  window.kwRecordDownload=function(){
+    postAction('download').then(function(j){
+      gDl=j.downloads;if(gVisits===null)gVisits=j.visits;apply();
+    }).catch(function(){
+      gDl=(gDl===null?0:gDl)+1;apply();
+    });
+  };
+  function syncVisit(){
+    callApi({method:'GET'}).then(function(j){
+      gVisits=j.visits;gDl=j.downloads;apply();
+      var sent=false;try{sent=sessionStorage.getItem('kw_srv_visit_sent')==='1'}catch(e){}
+      if(!sent){
+        return postAction('visit').then(function(r){
+          gVisits=r.visits;gDl=r.downloads;apply();
+          try{sessionStorage.setItem('kw_srv_visit_sent','1')}catch(e){}
+        });
+      }
+    }).catch(function(){});
+  }
+  syncVisit();
+  setInterval(function(){
+    callApi({method:'GET'}).then(function(j){gVisits=j.visits;gDl=j.downloads;apply()}).catch(function(){});
+  },60000);
+})();
 if(HAS_DATA){
   var cntMap={cntPrompts:PROMPTS.length,cntLabs:WEB_ITEMS.length+TOOLS.length,cntDesign:DESIGNS.length};
   for(var cid in cntMap){var ce=document.getElementById(cid);if(ce)ce.textContent=cntMap[cid];}
@@ -689,7 +762,7 @@ function closeModal(){modal.classList.remove('open');modal.setAttribute('aria-hi
 function kwGate(name,url){
   if(!HAS_DATA){toast('数据未加载：请检查仓库中的 data.js');return}
   if(isTodo(url)){toast('该资源整理中，敬请期待 🙌');return}
-  if(kwIsVerified(url)){window.open(url,'_blank');return}
+  if(kwIsVerified(url)){if(window.kwRecordDownload)window.kwRecordDownload();window.open(url,'_blank');return}
   openModal(name,url);
 }
 window.kwGate=kwGate;
@@ -708,8 +781,7 @@ document.getElementById('codeBtn').addEventListener('click',function(){
   if(!curUrl){mErr.textContent='请回到资源列表点击具体资源的「下载资源」按钮后再输入对应下载码';return}
   if(kwVerify(curUrl,v)){
     var _okm=kwOkMap();_okm[curUrl]=1;try{localStorage.setItem('kw_ok_fixed',JSON.stringify(_okm))}catch(e){}
-    dl+=1;localStorage.setItem(KEY_D,dl);
-    document.getElementById('stDl').textContent=dl.toLocaleString('zh-Hans-CN');
+    if(window.kwRecordDownload)window.kwRecordDownload();
     closeModal();
     toast('校验通过 · 开始下载');
     if(curUrl)window.open(curUrl,'_blank');
