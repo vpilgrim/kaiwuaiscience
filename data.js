@@ -258,15 +258,15 @@ AR模式：打开后背景摄像头画面变清楚，就像真的在现实里操
 
 /* ---------- 教学设计 9（大象版AI生成教案合集，对齐Excel） ---------- */
 const DESIGNS = [
-{id:"d01",t:"大象版一年级上册教学设计",g:"一年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqpva",cd:"279x",d:"大象版科学一年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d02",t:"大象版二年级上册教学设计",g:"二年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqpwb",cd:"50d9",d:"大象版科学二年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d03",t:"大象版三年级上册教学设计",g:"三年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqoxc",cd:"audk",d:"大象版科学三年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d04",t:"大象版四年级上册教学设计",g:"四年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqp0f",cd:"ct66",d:"大象版科学四年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d05",t:"大象版五年级上册教学设计",g:"五年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqp2h",cd:"d9yr",d:"大象版科学五年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d06",t:"大象版六年级上册教学设计",g:"六年级上册",lk:"https://wwdj.lanzoul.com/b00g4hqp5a",cd:"bn8z",d:"大象版科学六年级上册 AI 生成教学设计（教案）合集。"},
-{id:"d07",t:"大象版一年级下册教学设计",g:"一年级下册",lk:"https://wwdj.lanzoul.com/b00g4hqp7c",cd:"6fe1",d:"大象版科学一年级下册 AI 生成教学设计（教案）合集。"},
-{id:"d08",t:"大象版二年级下册教学设计",g:"二年级下册",lk:"https://wwdj.lanzoul.com/b00g4hqpaf",cd:"f2mq",d:"大象版科学二年级下册 AI 生成教学设计（教案）合集。"},
-{id:"d09",t:"大象版三年级下册教学设计",g:"三年级下册",lk:"https://wwdj.lanzoul.com/b00g4hqpch",cd:"5p2j",d:"大象版科学三年级下册 AI 生成教学设计（教案）合集。"},
+{id:"d01",t:"大象版一年级上册教学设计",g:"一年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqova",cd:"279x",d:"大象版科学一年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d02",t:"大象版二年级上册教学设计",g:"二年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqowb",cd:"50d9",d:"大象版科学二年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d03",t:"大象版三年级上册教学设计",g:"三年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqoxc",cd:"audk",d:"大象版科学三年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d04",t:"大象版四年级上册教学设计",g:"四年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqp0f",cd:"ct66",d:"大象版科学四年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d05",t:"大象版五年级上册教学设计",g:"五年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqp2h",cd:"d9yr",d:"大象版科学五年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d06",t:"大象版六年级上册教学设计",g:"六年级上册",lk:"https://wwbdj.lanzoul.com/b00g4hqp5a",cd:"bm8z",d:"大象版科学六年级上册 AI 生成教学设计（教案）合集。"},
+{id:"d07",t:"大象版一年级下册教学设计",g:"一年级下册",lk:"https://wwbdj.lanzoul.com/b00g4hqp7c",cd:"6fe1",d:"大象版科学一年级下册 AI 生成教学设计（教案）合集。"},
+{id:"d08",t:"大象版二年级下册教学设计",g:"二年级下册",lk:"https://wwbdj.lanzoul.com/b00g4hqpaf",cd:"f2mq",d:"大象版科学二年级下册 AI 生成教学设计（教案）合集。"},
+{id:"d09",t:"大象版三年级下册教学设计",g:"三年级下册",lk:"https://wwbdj.lanzoul.com/b00g4hqpch",cd:"5p2j",d:"大象版科学三年级下册 AI 生成教学设计（教案）合集。"},
 ];
 /* ============================================================
    追加模块：AI实践经验 / AI教学案例 / AI科普视频 + 全站自动增强
