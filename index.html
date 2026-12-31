@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>开物AI科学 · AI赋能教育教学全流程</title>
-<script src="data.js?v=18"></script>
+<script src="data.js?v=19"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -497,15 +497,15 @@ footer{border-top:1px solid var(--ink)}
       <h3 id="mTitle">获取资源下载码</h3>
       <ol class="m-steps">
         <li><i>1</i><span>扫码关注公众号「开物AI科学」</span></li>
-        <li><i>2</i><span>在对话框回复关键词：<b>下载码</b></span></li>
-        <li><i>3</i><span>输入收到的下载码，验证后立即下载</span></li>
+        <li><i>2</i><span>在公众号发送标题：<b id="mKwWord">对应资源的标题</b> <button type="button" id="mKwCopy" style="margin-left:4px;padding:2px 8px;font-size:12px;border:1px solid #d8d2c4;background:#fff;border-radius:5px;cursor:pointer">复制标题</button></span></li>
+        <li><i>3</i><span>收到该资源的专属固定码后填入，验证后立即下载</span></li>
       </ol>
       <div class="m-input">
-        <input id="codeInput" maxlength="5" placeholder="输入 5 位下载码" autocomplete="off" inputmode="numeric">
+        <input id="codeInput" maxlength="12" placeholder="输入该资源的固定下载码" autocomplete="off">
         <button id="codeBtn" type="button">验证并下载</button>
       </div>
       <p class="m-err" id="mErr"></p>
-      <p class="m-tip">下载码每日 0 点自动更换；昨日码当晚 24 点前仍可使用。验证通过后，当天内再次下载免验证。</p>
+      <p class="m-tip">每个资源对应一个固定下载码，长期有效。请发送上方显示的完整标题领取对应码（不同资源的码不通用）。验证通过后，本资源再次下载免验证。</p>
     </div>
   </div>
 </div>
@@ -679,6 +679,7 @@ var curName='',curUrl=null;
 function openModal(name,url){
   curName=name||'';curUrl=url||null;
   document.getElementById('mTitle').textContent=name?('获取「'+name+'」下载码'):'获取资源下载码';
+  document.getElementById('mKwWord').textContent=curName||'（先点击具体资源的下载按钮）';
   mErr.textContent='';codeInput.value='';
   modal.classList.add('open');modal.setAttribute('aria-hidden','false');
   setTimeout(function(){codeInput.focus()},320);
@@ -688,16 +689,25 @@ function closeModal(){modal.classList.remove('open');modal.setAttribute('aria-hi
 function kwGate(name,url){
   if(!HAS_DATA){toast('数据未加载：请检查仓库中的 data.js');return}
   if(isTodo(url)){toast('该资源整理中，敬请期待 🙌');return}
-  if(localStorage.getItem(KEY_OK)===ymd()){window.open(url,'_blank');return}
+  if(kwIsVerified(url)){window.open(url,'_blank');return}
   openModal(name,url);
 }
 window.kwGate=kwGate;
+function kwNorm(v){return String(v==null?'':v).replace(/\s+/g,'').toUpperCase()}
+function kwOkMap(){try{return JSON.parse(localStorage.getItem('kw_ok_fixed')||'{}')}catch(e){return {}}}
+function kwIsVerified(u){if(!u)return false;var m=kwOkMap();return !!m[u]}
+window.kwIsVerified=kwIsVerified;
+function kwVerify(u,v){if(!u)return false;var M=window.KW_ITEM_CODES||{};var ent=M[u];return !!(ent&&kwNorm(v)===kwNorm(ent.c))}
+window.kwVerify=kwVerify;
+var _kwCopyBtn=document.getElementById('mKwCopy');
+if(_kwCopyBtn)_kwCopyBtn.addEventListener('click',function(e){e.stopPropagation();if(curName)copyText(curName);});
 
 document.getElementById('codeBtn').addEventListener('click',function(){
   var v=codeInput.value.trim();
   if(!HAS_DATA){mErr.textContent='数据未加载：请检查 data.js';return}
-  if(v===String(dayCode())||v===String(dayCode(1))){
-    localStorage.setItem(KEY_OK,ymd());
+  if(!curUrl){mErr.textContent='请回到资源列表点击具体资源的「下载资源」按钮后再输入对应下载码';return}
+  if(kwVerify(curUrl,v)){
+    var _okm=kwOkMap();_okm[curUrl]=1;try{localStorage.setItem('kw_ok_fixed',JSON.stringify(_okm))}catch(e){}
     dl+=1;localStorage.setItem(KEY_D,dl);
     document.getElementById('stDl').textContent=dl.toLocaleString('zh-Hans-CN');
     closeModal();
@@ -705,7 +715,7 @@ document.getElementById('codeBtn').addEventListener('click',function(){
     if(curUrl)window.open(curUrl,'_blank');
   }else{
     mErr.className='m-err';
-    mErr.textContent='下载码不正确：请扫码关注公众号后按步骤获取今日码';
+    mErr.textContent='下载码不正确：每个资源的固定码不同，请核对是否为「'+curName+'」的专属下载码';
     mPanel.classList.remove('shake');void mPanel.offsetWidth;
     mPanel.classList.add('shake');
   }
@@ -833,7 +843,7 @@ var PAGES={
     '<div class="sec-head" style="margin-top:2.6rem"><span class="sec-no">04 — ABOUT</span><h2>关于站长</h2><p>好东西，应该拿出来分享。</p></div>'+
     '<div class="kgrid" style="grid-template-columns:1.4fr .9fr;align-items:start">'+
     '<div class="kcard" style="cursor:default">'+(typeof ABOUT!=='undefined'?ABOUT.split('\n').map(function(x){return '<p style="font-size:13.5px;color:var(--ink-soft);line-height:2;margin:.35em 0">'+esc(x)+'</p>'}).join(''):'')+
-    '<div class="knote">🔑 <b>每日下载码</b>：关注公众号「开物AI科学」，回复关键词「下载码」获取当日 5 位下载码。每天 0 点更换，昨日码当晚 24 点前仍可用。</div></div>'+
+    '<div class="knote">🔑 <b>专属固定码</b>：关注公众号「开物AI科学」，发送资源的名称（如「气温计」）即可获取该资源的专属固定下载码，长期有效。每个资源的下载码各不相同。</div></div>'+
     '<div class="kcard" style="cursor:default;text-align:center">'+(HAS_DATA&&CONFIG.QR?'<img src="'+esc(CONFIG.QR)+'" alt="公众号二维码" style="width:160px;height:160px;object-fit:contain;margin:0 auto;background:#fff;border:1px solid var(--line);padding:8px">':'')+
     '<b style="font:700 15px var(--serif);margin-top:.6em">公众号 · 开物AI科学</b>'+
     '<p style="font-size:12.5px;color:var(--ink2);margin-top:.5em;line-height:1.9">资源上新与下载码，都在这里发放。<br>微信扫一扫，即刻关注。</p></div>'+

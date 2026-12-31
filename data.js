@@ -724,7 +724,7 @@ mo.observe(cont,{childList:true,subtree:true});
 })();
 /* ---------- 追加补丁 v6：七色色散图(光线靠拢) + 下载码修复 ---------- */
 /* 下载码兜底名单：把公众号每日发的码填在这里（可同时放多个，建议把明天的也提前加上） */
-window.KW_CODES=["KWLPTK"];
+window.KW_CODES=[];
 (function(){
 function ready(fn){document.readyState!=='loading'?fn():document.addEventListener('DOMContentLoaded',fn)}
 ready(function(){
@@ -1184,9 +1184,9 @@ return 'KW'+c}
 function dstr(d){return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
 function code(off){var d=new Date();d.setDate(d.getDate()+off);return kwCode(dstr(d))}
 /* 手动名单：你自己定的码放这里（长期保留即可） */
-var BASE=["KWNJRR","KWLPTK"];
-window.KW_CODES=window.KW_CODES&&window.KW_CODES.length?window.KW_CODES:[];
-function sync(){BASE.concat([code(0),code(-1)]).forEach(function(c){if(window.KW_CODES.indexOf(c)<0)window.KW_CODES.push(c)})}
+var BASE=[];
+window.KW_CODES=[];
+function sync(){window.KW_CODES=[]}
 sync();setInterval(sync,5*60*1000);
 
 /* 秘密管理页：访问 网址#/kw-set-2025 （可改成你自己的秘密段） */
@@ -1207,11 +1207,18 @@ document.head.appendChild(st);
 var ov=document.getElementById('kwAdmin');
 if(!ov){ov=document.createElement('div');ov.id='kwAdmin';document.body.appendChild(ov)}
 function renderAdmin(){
-ov.innerHTML='<div class="box"><h3>开物AI科学 · 下载码管理</h3>'
-+[['今日码',code(0),'TODAY'],['昨日码',code(-1),'昨日仍有效'],['明日码',code(1),'提前备好']].map(function(r){
-return '<div class="row"><span>'+r[0]+' <em>'+r[2]+'</em></span><b>'+r[1]+'</b></div>'}).join('')
-+'<p class="tip">每天把「今日码」填进公众号自动回复即可，网站端自动识别（昨日码同时有效）。<br>手动名单：'+window.KW_CODES.join('、')+'</p>'
+var M=window.KW_ITEM_CODES||{},keys=Object.keys(M);
+ov.innerHTML='<div class="box" style="max-width:560px"><h3>开物AI科学 · 各资源固定下载码查询</h3>'
++'<input id="kwAdSearch" placeholder="输入资源名称筛选" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border:1px solid var(--line,#D8D2C4);font-size:14px">'
++'<div id="kwAdList" style="max-height:55vh;overflow:auto"></div>'
 +'<button id="kwAdClose">关闭</button></div>';
+function fill(q){
+  var h='';
+  keys.forEach(function(u){var e=M[u];if(q&&e.t.indexOf(q)<0)return;h+='<div class="row"><span style="color:var(--ink,#26221C)">'+e.t+'</span><b>'+e.c+'</b></div>'});
+  ov.querySelector('#kwAdList').innerHTML=h||'<p class="tip">未找到匹配资源</p>';
+}
+fill('');
+ov.querySelector('#kwAdSearch').oninput=function(){fill(this.value.trim())};
 ov.querySelector('#kwAdClose').onclick=function(){location.hash=''};
 }
 function check(){(location.hash===ADMIN)?(renderAdmin(),ov.classList.add('on')):ov.classList.remove('on')}
@@ -1427,3 +1434,6 @@ window.addEventListener('hashchange',function(){setTimeout(renderLabs,60)});
 setTimeout(function(){renderLabs()},400);setTimeout(function(){renderLabs()},900);
 });
 })();
+
+/* ---------- 追加补丁 v18：各资源专属固定下载码（长期不变，一资源一码） ---------- */
+window.KW_ITEM_CODES={"https://wwdj.lanzoul.com/iWzQ48z4x0f": {"c": "KW4YGK", "t": "气温计"}, "https://wwdj.lanzoul.com/iCgA248z4wwb": {"c": "KW7VUM", "t": "沉浸体验活字印刷"}, "https://wwdj.lanzoul.com/i02w948z4wsh": {"c": "KWWWBW", "t": "探究条形磁铁磁性最强"}, "https://wwdj.lanzoul.com/if1aI48z4vmf": {"c": "KWKAGR", "t": "磁针总是指南北吗"}, "https://wwdj.lanzoul.com/iLV6P48z4vsb": {"c": "KWDJN8", "t": "听话的小车"}, "https://wwdj.lanzoul.com/irq6Z48z4v7a": {"c": "KWJYDA", "t": "人体消化系统"}, "https://wwdj.lanzoul.com/iCGw48z4v5i": {"c": "KWNVEG", "t": "人体呼吸系统"}, "https://wwdj.lanzoul.com/ieidq48z4vyh": {"c": "KW4WE9", "t": "寻找彩虹"}, "https://wwdj.lanzoul.com/iUNn48z4wla": {"c": "KWBFEA", "t": "空气受热体积变化"}, "https://wwdj.lanzoul.com/iwSr348z4wfe": {"c": "KWD8QG", "t": "给水加热"}, "https://wwdj.lanzoul.com/iSpiF48z4wuj": {"c": "KWH994", "t": "小水珠从哪来"}, "https://wwdj.lanzoul.com/iqmle48z4wnc": {"c": "KWCQ74", "t": "水结冰"}, "https://wwdj.lanzoul.com/i8lKi48z4wqf": {"c": "KWWJZ6", "t": "水与金属的冷热变化"}, "https://wwdj.lanzoul.com/iKrdm48z4vha": {"c": "KW36DQ", "t": "阳光下的影子"}, "https://wwdj.lanzoul.com/icWa48z4v4h": {"c": "KWAN57", "t": "地球的形状观察实验"}, "https://wwdj.lanzoul.com/iVqQa48z4vdg": {"c": "KWRSMT", "t": "太阳与地球-两种学说"}, "https://wwdj.lanzoul.com/iUpGq48z4vad": {"c": "KW5WH3", "t": "太阳系中的行星"}, "https://wwdj.lanzoul.com/ivNgr48z4vpi": {"c": "KW2WMN", "t": "太阳系（AR）"}, "https://wwdj.lanzoul.com/iohGb48z4vfi": {"c": "KWFMFY", "t": "月球的表面"}, "https://wwdj.lanzoul.com/itZ6U48z4v7g": {"c": "KWTH5E", "t": "动物的感知本领"}, "https://wwdj.lanzoul.com/ilbUI48z4waj": {"c": "KWSNG2", "t": "寻访动物的家"}, "https://wwdj.lanzoul.com/iNnC48z4x6b": {"c": "KWUHAH", "t": "饲养小动物-小仓鼠"}, "https://wwdj.lanzoul.com/iEZ8348z4ywf": {"c": "KWCSX2", "t": "动物与四季变化"}, "https://wwdj.lanzoul.com/i4kwI48z4vkd": {"c": "KWWG5J", "t": "影子的形成"}, "https://wwdj.lanzoul.com/iiJjv48z4wcb": {"c": "KWCPMF", "t": "杠杆"}, "https://wwdj.lanzoul.com/iwaU48z4wji": {"c": "KWZPMR", "t": "滑轮"}, "https://wwdj.lanzoul.com/ifFTn48z4wze": {"c": "KW8CEV", "t": "毛线推演-食物网"}, "https://wwdj.lanzoul.com/i76W48z4x3i": {"c": "KW8VYF", "t": "能量大转盘"}, "https://wwdj.lanzoul.com/iAnN48z4w0j": {"c": "KWR2RH", "t": "近视的成因（版本一）"}, "https://wwdj.lanzoul.com/i8DyO48z4w3c": {"c": "KWA35K", "t": "近视的成因（版本二）"}, "https://wwdj.lanzoul.com/i42kk48z4vve": {"c": "KWWVVS", "t": "火箭发射分离控制"}, "https://wwbdj.lanzoul.com/irukO4l5qtwd": {"c": "KWB87C", "t": "光从哪里来"}, "https://wwbdj.lanzoul.com/imJrY4l5quyb": {"c": "KWNJU3", "t": "光会被挡住吗"}, "https://wwbdj.lanzoul.com/iW9344l5qvbe": {"c": "KWZ3BU", "t": "声音是怎样产生的"}, "https://wwbdj.lanzoul.com/ie7o44l5qxje": {"c": "KWTJA8", "t": "声音怎样传播"}, "https://wwbdj.lanzoul.com/iQQRO4l5qxoj": {"c": "KWUJNC", "t": "声音的强弱"}, "https://wwbdj.lanzoul.com/iL6Vq4l5qy0b": {"c": "KWYQDB", "t": "声音的高低"}, "https://wwbdj.lanzoul.com/iKNTU4l5qy3e": {"c": "KWJD3F", "t": "声音检测仪"}, "https://wwbdj.lanzoul.com/i6KUL4l5qyfg": {"c": "KWMASN", "t": "我的求救预案"}, "https://wwbdj.lanzoul.com/iVJKd4l5qyja": {"c": "KWNWPD", "t": "动物与环境变化"}, "https://wwdj.lanzoul.com/isbHM4z54uh": {"c": "KWSWHU", "t": "舰队积分指挥系统"}, "https://wwdj.lanzoul.com/iHCVt48z551e": {"c": "KWUXU9", "t": "月相积分系统"}, "https://wwdj.lanzoul.com/iPJ6E48z54sf": {"c": "KWDK73", "t": "呼吸系统小组积分"}, "https://wwdj.lanzoul.com/iOdsI48z550d": {"c": "KWH3WB", "t": "消化系统积分"}, "https://wwdj.lanzoul.com/i09z348z54wi": {"c": "KW8CWX", "t": "冷与热小组积分系统"}, "https://wwdj.lanzoul.com/iANm48z53vc": {"c": "KWWB8Q", "t": "哺乳动物积分系统"}, "https://wwdj.lanzoul.com/iCXwR48z53xe": {"c": "KWTX6J", "t": "磁悬浮积分系统"}, "https://wwdj.lanzoul.com/i4Iv048z53zg": {"c": "KWC28N", "t": "运动积分系统"}, "https://wwdj.lanzoul.com/isYr48z54kh": {"c": "KW3B8W", "t": "3年级随机点名系统"}, "https://wwdj.lanzoul.com/iTr9t48z54na": {"c": "KWY5KM", "t": "AI随机点名系统"}, "https://wwdj.lanzoul.com/iWFR48z54qd": {"c": "KWMAAZ", "t": "乾坤随机点名"}, "https://wwdj.lanzoul.com/iFaJu48z54pc": {"c": "KWCVXB", "t": "磁极随机点名"}, "https://wwdj.lanzoul.com/i8JCm48z544b": {"c": "KWKW7H", "t": "3D粒子点名系统"}, "https://wwdj.lanzoul.com/ijSsH48z54ah": {"c": "KWVBSR", "t": "计时器"}, "https://wwdj.lanzoul.com/igBZ848z545c": {"c": "KWJCCG", "t": "倒计时器"}, "https://wwdj.lanzoul.com/ioDui48z54bi": {"c": "KWR64W", "t": "智慧课堂 专注森林"}, "https://wwdj.lanzoul.com/iTHDX48z54fc": {"c": "KW684T", "t": "专注森林（升级版）"}, "https://wwbdj.lanzoul.com/b00g4hqova": {"c": "KWFW8H", "t": "大象版一年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqowb": {"c": "KW3MG7", "t": "大象版二年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqoxc": {"c": "KWFNFY", "t": "大象版三年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqp0f": {"c": "KWWWWZ", "t": "大象版四年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqp2h": {"c": "KW4QDA", "t": "大象版五年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqp5a": {"c": "KWN5JC", "t": "大象版六年级上册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqp7c": {"c": "KWCPXG", "t": "大象版一年级下册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqpaf": {"c": "KWBFTX", "t": "大象版二年级下册教学设计"}, "https://wwbdj.lanzoul.com/b00g4hqpch": {"c": "KWU9S8", "t": "大象版三年级下册教学设计"}};
