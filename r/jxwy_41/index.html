@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>设计小乐器</title>
+<style>
+  :root{
+    --bg-top:#F7F0DF; --bg-bot:#E9DCBE; --paper:#FFFDF6; --paper-alt:#F9F2E2;
+    --ink:#3B2312; --ink-soft:#6E4B2E; --border:#D4BC94;
+    --wood:#7C4D25; --wood-dark:#543114; --seal:#B83A28;
+    --amber:#D97706; --amber-soft:#FEF3C7; --indigo:#28587B; --indigo-soft:#EBF4FA;
+    --green:#2A7B4C; --green-soft:#E8F6EE; --red:#C53929; --red-soft:#FDECEC;
+    --fs-key:48px; --fs-title:36px; --fs-body:24px; --fs-sub:20px;
+    --shadow-card:0 6px 20px rgba(72,42,16,.10);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; user-select:none; -webkit-user-select:none; }
+  html,body{
+    width:100%; height:100%; overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    font-size:var(--fs-body); color:var(--ink);
+    background:linear-gradient(155deg,var(--bg-top) 0%,var(--bg-bot) 100%);
+    touch-action:manipulation;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(to right, rgba(124,77,37,.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(124,77,37,.045) 1px, transparent 1px);
+    background-size:36px 36px;
+  }
+
+  .app{
+    position:fixed; inset:0; z-index:1;
+    padding:42px 48px 54px;
+    display:flex; flex-direction:column; gap:14px; overflow:hidden;
+  }
+  body.fs-pseudo .app, body.fs-active .app{ padding:24px 36px 32px; }
+
+  .topbar{
+    flex:0 0 auto; height:68px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--paper); border:2px solid var(--border); border-radius:18px;
+    padding:8px 16px; box-shadow:var(--shadow-card);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+  .seal-badge{
+    width:46px; height:46px; border-radius:10px; background:var(--seal); color:#FFF8EC;
+    font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center;
+    border:2px solid #8F2516;
+  }
+  .title-text{ font-size:var(--fs-title); font-weight:900; color:var(--wood-dark); line-height:1.1; }
+
+  .step-nav{ display:flex; align-items:center; gap:10px; flex:1 1 auto; justify-content:center; }
+  .step-pill{
+    min-height:48px; min-width:64px; padding:6px 14px; border-radius:999px;
+    border:2px solid var(--border); background:var(--paper-alt); color:var(--ink-soft);
+    font-family:inherit; font-size:20px; font-weight:800; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .step-pill:active{ transform:scale(.97); }
+  .step-pill.active{ background:linear-gradient(135deg,#D97706,#B45309); border-color:#92400E; color:#FFFDF7; }
+  .step-pill.done{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .step-pill.active.done{ background:linear-gradient(135deg,#2A7B4C,#1F5E39); border-color:#16482B; color:#FFFDF7; }
+
+  .tools-bar{ display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+
+  .btn{
+    min-height:48px; min-width:64px; padding:8px 16px; border-radius:14px;
+    border:2px solid var(--border); background:var(--paper); color:var(--ink);
+    font-family:inherit; font-size:22px; font-weight:800; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    box-shadow:0 3px 8px rgba(72,42,16,.08);
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn:disabled{ opacity:.38; cursor:not-allowed; transform:none; }
+  .btn-primary{ background:linear-gradient(135deg,#D97706,#B45309); border-color:#92400E; color:#FFFDF7; }
+  .btn-seal{ background:linear-gradient(135deg,#C84330,#9D2B1B); border-color:#7E2114; color:#FFFDF7; }
+  .btn-indigo{ background:linear-gradient(135deg,#2E648B,#204966); border-color:#18374E; color:#FFFDF7; }
+  .btn-sm{ min-height:48px; padding:6px 14px; font-size:20px; }
+
+  .side-nav-btn{
+    position:fixed; top:54%; transform:translateY(-50%); z-index:70;
+    width:64px; height:96px; border-radius:32px;
+    border:2px solid rgba(124,77,37,.45);
+    background:rgba(255,253,246,.82); color:var(--wood-dark);
+    font-size:44px; font-weight:900; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 20px rgba(59,35,18,.18);
+  }
+  .side-nav-btn:active{ transform:translateY(-50%) scale(.94); }
+  .side-nav-btn:disabled{ opacity:.22; cursor:default; }
+  .side-prev{ left:10px; }
+  .side-next{ right:10px; }
+
+  .main-stage{ flex:1 1 0; min-height:0; position:relative; overflow:hidden; }
+  .step-view{ display:none; width:100%; height:100%; overflow:hidden; }
+  .step-view.active{ display:grid; gap:16px; }
+  .grid-56-44{ grid-template-columns:56fr 44fr; }
+  .grid-58-42{ grid-template-columns:58fr 42fr; }
+  .grid-1{ grid-template-columns:1fr; }
+  .grid-battle{ grid-template-columns:1fr 1.15fr 1fr; }
+
+  .panel{
+    position:relative; height:100%; min-height:0;
+    background:var(--paper); border:2px solid var(--border); border-radius:20px;
+    padding:16px 22px; box-shadow:var(--shadow-card);
+    display:flex; flex-direction:column; gap:14px; overflow:hidden;
+  }
+  .panel-head{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding-bottom:10px; border-bottom:2px dashed #DFC9A4;
+  }
+  .panel-title{ font-size:28px; font-weight:900; color:var(--wood-dark); }
+
+  /* 环节1 */
+  .inst-cards{ flex:1 1 0; min-height:0; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .inst-card{
+    height:100%; min-height:0; border:3px solid var(--border); border-radius:18px;
+    background:linear-gradient(180deg,#FFFDF8 0%,#F7EEDB 100%);
+    padding:14px 12px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;
+  }
+  .inst-card:active{ transform:scale(.98); }
+  .inst-card.selected{
+    border-color:var(--amber); background:linear-gradient(180deg,#FFFDF5 0%,#FDE8C4 100%);
+    box-shadow:0 0 0 4px rgba(217,119,6,.22), var(--shadow-card);
+  }
+  .inst-svg-box{ flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
+  .inst-svg-box svg{ width:100%; height:100%; max-height:310px; }
+  .inst-name{ font-size:30px; font-weight:900; color:var(--wood-dark); }
+  .inst-type{ font-size:20px; font-weight:800; color:var(--wood); background:rgba(124,77,37,.10); padding:4px 14px; border-radius:999px; }
+  .inst-audio-tag{
+    min-height:48px; padding:6px 16px; border-radius:12px; background:var(--paper); border:2px solid var(--border);
+    font-size:20px; font-weight:800; color:var(--indigo); display:inline-flex; align-items:center;
+  }
+
+  .slots-wrap{ display:flex; flex-direction:column; gap:14px; flex:0 0 auto; margin-top:6px; }
+  .slot-row{ display:grid; grid-template-columns:168px 1fr; align-items:center; gap:12px; }
+  .slot-label{ font-size:24px; font-weight:900; color:var(--wood-dark); }
+  .dropzone{
+    min-height:70px; border:3px dashed #B9986B; border-radius:14px; background:var(--paper-alt);
+    padding:8px 16px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:800; color:var(--ink-soft); cursor:pointer;
+  }
+  .dropzone.hot{ border-color:var(--indigo); background:var(--indigo-soft); }
+  .dropzone.filled{ border-style:solid; border-color:var(--green); background:var(--green-soft); color:var(--green); }
+  .dropzone.shake{ animation:shakeErr .36s ease; border-color:var(--red); background:var(--red-soft); }
+
+  .word-pool{ display:grid; grid-template-columns:1fr 1fr; gap:14px; flex:0 0 auto; margin-top:8px; }
+  .word-card{
+    min-height:72px; padding:10px 14px; border-radius:14px; border:3px solid #C5A472;
+    background:linear-gradient(180deg,#FFFFFF,#FAF0DB);
+    font-size:22px; font-weight:800; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    cursor:grab; touch-action:none; box-shadow:0 3px 10px rgba(72,42,16,.10);
+  }
+  .word-card.picked{ border-color:var(--amber); background:var(--amber-soft); transform:scale(1.03); }
+  .word-card.used{ opacity:.30; pointer-events:none; }
+  .word-card.excluded{ opacity:.66; pointer-events:none; background:#F1EBE0; border-style:dashed; color:#7A6855; }
+  .word-card.dragging{ opacity:.35; }
+
+  .verdict-box{
+    margin-top:auto; padding:12px 16px; border-radius:14px;
+    background:var(--green-soft); border:2px solid var(--green);
+    color:var(--green); font-size:24px; font-weight:900; display:none; align-items:center;
+  }
+  .verdict-box.show{ display:flex; }
+
+  /* 环节2：图纸与实物模型架 */
+  .blueprint-stage{
+    flex:1 1 0; min-height:0; border:2px solid #9EB6C8; border-radius:16px;
+    background-color:#FBF8EE;
+    background-image:
+      linear-gradient(to right, rgba(40,88,123,.09) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(40,88,123,.09) 1px, transparent 1px);
+    background-size:28px 28px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; padding:8px;
+  }
+  .blueprint-stage svg{ width:100%; height:100%; }
+
+  .parts-tray{ display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:0 0 auto; }
+  .part-card{
+    min-height:76px; padding:6px 12px; border-radius:14px; border:3px solid #C5A472;
+    background:linear-gradient(180deg,#FFFFFF,#FAF0DB);
+    display:flex; align-items:center; gap:10px;
+    font-size:22px; font-weight:800; color:var(--ink);
+    cursor:grab; touch-action:none; box-shadow:0 3px 8px rgba(72,42,16,.09);
+  }
+  .part-card.picked{ border-color:var(--amber); background:var(--amber-soft); box-shadow:0 0 0 4px rgba(217,119,6,.24); }
+  .part-card.done{ border-color:var(--green); background:var(--green-soft); color:var(--green); pointer-events:none; }
+  .part-card.next-hint{ border-color:var(--indigo); }
+  .part-card.dragging{ opacity:.35; }
+  .part-step-num{
+    width:30px; height:30px; border-radius:50%; flex:0 0 auto; background:var(--wood); color:#FFFDF7;
+    font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .part-card.done .part-step-num{ background:var(--green); }
+  .part-model-svg{
+    width:72px; height:54px; flex:0 0 auto;
+    border-radius:10px; background:#FDF9EE; border:1px solid #E4D2B4;
+    display:flex; align-items:center; justify-content:center; padding:2px;
+  }
+  .part-model-svg svg{ width:100%; height:100%; }
+  .part-label{ flex:1 1 auto; line-height:1.2; font-size:21px; }
+
+  .data-table-wrap{ flex:1 1 0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  table.craft-table{
+    width:100%; border-collapse:collapse; font-size:20px;
+    background:var(--paper); border-radius:12px; overflow:hidden; border:2px solid var(--border);
+  }
+  .craft-table th{ background:#EFE2C7; color:var(--wood-dark); font-weight:900; padding:10px; text-align:left; border-bottom:2px solid var(--border); }
+  .craft-table td{ padding:9px 10px; border-bottom:1px solid #E8D9BE; font-weight:700; color:var(--ink); }
+  .craft-table tr.row-ok td{ background:#F3FAF6; color:#1E5C38; }
+  .empty-cell{ text-align:center !important; color:var(--ink-soft) !important; padding:20px 12px !important; }
+
+  /* 环节3：试音检验 */
+  .ctrl-strip{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    background:var(--paper-alt); border:2px solid var(--border); border-radius:14px; padding:10px 14px;
+  }
+  .ctrl-group{ display:flex; align-items:center; gap:8px; }
+  .ctrl-label{ font-size:22px; font-weight:900; color:var(--wood-dark); }
+  .seg-btn{
+    min-height:48px; min-width:64px; padding:6px 14px; border-radius:12px;
+    border:2px solid var(--border); background:var(--paper); color:var(--ink);
+    font-family:inherit; font-size:20px; font-weight:800; cursor:pointer;
+  }
+  .seg-btn.active{ background:var(--indigo); border-color:#18374E; color:#FFFDF7; }
+
+  .lab-stage{
+    flex:1 1 0; min-height:0; border:2px solid var(--border); border-radius:16px;
+    background:linear-gradient(180deg,#FDF9EE 0%,#F1E4C9 100%);
+    display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden;
+  }
+  .lab-stage svg{ width:100%; height:100%; }
+
+  .vib-row{ flex:0 0 auto; height:150px; display:grid; grid-template-columns:1.2fr 1fr; gap:14px; }
+  .vib-canvas-box{ height:100%; border:2px solid var(--border); border-radius:14px; background:#211912; overflow:hidden; }
+  .vib-canvas-box canvas{ width:100%; height:100%; display:block; }
+  .readout-card{
+    height:100%; border:2px solid var(--border); border-radius:14px; background:var(--paper-alt);
+    padding:10px 16px; display:flex; flex-direction:column; justify-content:center; gap:6px;
+  }
+  .read-main{ font-size:26px; font-weight:900; color:var(--seal); line-height:1.15; }
+  .read-sub{ font-size:20px; font-weight:800; color:var(--wood-dark); }
+
+  .check-pair{ display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:0 0 auto; }
+  .check-badge{
+    min-height:54px; padding:8px 12px; border-radius:12px; border:2px solid var(--border);
+    background:var(--paper-alt); color:var(--ink-soft); font-size:20px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .check-badge.pass{ border-color:var(--green); background:var(--green-soft); color:var(--green); }
+
+  /* 环节4：设计方案 */
+  .proposal-card-body{
+    flex:1 1 0; min-height:0; border:3px solid #C8B088; border-radius:16px;
+    background:#FFFDF7; padding:22px 28px;
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:24px; overflow:hidden;
+  }
+  .prop-lines{ display:flex; flex-direction:column; justify-content:space-around; gap:12px; }
+  .prop-item{ font-size:24px; line-height:1.5; color:var(--ink); background:var(--paper-alt); padding:12px 18px; border-radius:12px; border-left:6px solid var(--wood); }
+  .prop-key{ font-weight:900; color:var(--wood-dark); }
+  .prop-thumb{
+    border:2px dashed #9EB6C8; border-radius:16px; background:#F9F6EC; padding:14px;
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between; overflow:hidden;
+  }
+  .prop-thumb svg{ width:100%; height:100%; max-height:560px; }
+  .prop-stamp{
+    align-self:flex-end; padding:6px 18px; border:3px solid var(--seal); border-radius:10px;
+    color:var(--seal); font-size:24px; font-weight:900; transform:rotate(-4deg);
+  }
+  .panel.panel-fullscreen{ position:fixed; inset:0; z-index:90; border-radius:0; padding:36px 52px 84px; background:var(--paper); }
+  .panel.panel-fullscreen .panel-title{ font-size:36px; }
+  .panel.panel-fullscreen .prop-item{ font-size:28px; }
+  .panel-exit{ display:none; position:fixed; right:48px; bottom:54px; z-index:95; min-height:56px; padding:10px 24px; font-size:22px; font-weight:900; }
+  .panel.panel-fullscreen .panel-exit{ display:inline-flex; }
+
+  /* 环节5：双人对战检测 */
+  .battle-side{
+    height:100%; min-height:0; border-radius:20px; border:3px solid var(--border);
+    background:var(--paper); padding:18px 20px;
+    display:flex; flex-direction:column; gap:14px; box-shadow:var(--shadow-card); overflow:hidden;
+  }
+  .battle-p1{ border-color:#DC685A; background:linear-gradient(180deg,#FFFDF9 0%,#FDF0ED 100%); }
+  .battle-p2{ border-color:#4A86B5; background:linear-gradient(180deg,#FFFDF9 0%,#ECF4FA 100%); }
+  .player-head{ display:flex; align-items:center; justify-content:space-between; padding-bottom:10px; border-bottom:2px dashed var(--border); }
+  .player-tag{ font-size:28px; font-weight:900; padding:6px 16px; border-radius:12px; color:#FFFDF7; }
+  .p1-tag{ background:var(--seal); } .p2-tag{ background:var(--indigo); }
+  .battle-score{ font-size:var(--fs-key); font-weight:900; color:var(--wood-dark); line-height:1; }
+  .player-status{
+    min-height:50px; border-radius:12px; padding:8px 14px;
+    background:rgba(255,255,255,.78); border:2px solid var(--border);
+    font-size:22px; font-weight:800; color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .player-status.win-round{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .player-status.lock-round{ background:var(--red-soft); border-color:var(--red); color:var(--red); }
+
+  .battle-opts{ flex:1 1 0; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:16px; }
+  .battle-opt-btn{
+    min-height:76px; padding:12px 18px; border-radius:16px; border:3px solid var(--border);
+    background:var(--paper); color:var(--ink); font-family:inherit; font-size:22px; font-weight:800;
+    text-align:left; cursor:pointer; touch-action:none;
+    display:flex; align-items:center; gap:10px; box-shadow:0 4px 10px rgba(59,35,18,.08);
+  }
+  .battle-opt-btn:active{ transform:scale(.97); }
+  .battle-opt-btn.opt-right{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .battle-opt-btn.opt-wrong{ background:var(--red-soft); border-color:var(--red); color:var(--red); animation:shakeErr .36s ease; }
+  .battle-opt-btn.opt-dim{ opacity:.42; pointer-events:none; }
+
+  .battle-center{
+    height:100%; min-height:0; border-radius:20px; border:3px solid var(--wood);
+    background:var(--paper); padding:20px 24px;
+    display:flex; flex-direction:column; justify-content:space-between; gap:14px;
+    box-shadow:var(--shadow-card); overflow:hidden;
+  }
+  .battle-round-bar{ display:flex; align-items:center; justify-content:space-between; }
+  .round-pill{ font-size:22px; font-weight:900; color:var(--indigo); background:var(--indigo-soft); padding:6px 16px; border-radius:999px; }
+  .battle-q-text{ font-size:28px; font-weight:900; color:var(--wood-dark); line-height:1.4; }
+  .battle-visual{
+    flex:1 1 0; min-height:0; border:2px dashed var(--border); border-radius:16px;
+    background:var(--paper-alt); display:flex; align-items:center; justify-content:center; padding:10px; overflow:hidden;
+  }
+  .battle-visual svg{ width:100%; height:100%; max-height:240px; }
+  .battle-explain{
+    min-height:76px; padding:12px 16px; border-radius:14px;
+    background:var(--amber-soft); border:2px solid var(--amber);
+    color:var(--wood-dark); font-size:21px; font-weight:800; line-height:1.4;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+  .battle-explain.ok{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .battle-winner-banner{ font-size:var(--fs-key); font-weight:900; color:var(--seal); text-align:center; line-height:1.25; }
+  .battle-ctrl-row{ display:flex; align-items:center; justify-content:center; gap:14px; flex:0 0 auto; }
+
+  .modal-mask{
+    display:none; position:fixed; inset:0; z-index:120;
+    background:rgba(36,22,10,.55); align-items:center; justify-content:center; padding:48px;
+  }
+  .modal-mask.show{ display:flex; }
+  .modal-box{
+    width:min(820px,90vw); background:var(--paper); border:3px solid var(--wood);
+    border-radius:22px; padding:26px 30px; box-shadow:0 18px 48px rgba(0,0,0,.30);
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; border-bottom:2px dashed var(--border); padding-bottom:12px; }
+  .modal-title{ font-size:32px; font-weight:900; color:var(--wood-dark); }
+  .modal-item{
+    font-size:24px; line-height:1.5; font-weight:700; color:var(--ink);
+    background:var(--paper-alt); border-left:6px solid var(--amber); padding:12px 16px; border-radius:10px;
+  }
+  .ghost{ position:fixed; z-index:200; pointer-events:none; opacity:.94; transform:rotate(-1.5deg) scale(1.04); box-shadow:0 14px 32px rgba(0,0,0,.25); }
+  .toast{
+    position:fixed; left:50%; top:118px; transform:translateX(-50%) translateY(-10px);
+    z-index:220; pointer-events:none; background:rgba(46,29,15,.94); color:#FFFDF7;
+    font-size:24px; font-weight:800; padding:12px 26px; border-radius:999px;
+    opacity:0; transition:opacity .22s, transform .22s;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #confettiCanvas{ position:fixed; inset:0; z-index:210; pointer-events:none; display:none; }
+  @keyframes shakeErr{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  @media (max-height:840px){
+    .app{ padding:16px 32px 22px; gap:10px; }
+    .topbar{ height:58px; }
+    .vib-row{ height:124px; }
+    .panel{ padding:12px 16px; gap:10px; }
+    .part-card{ min-height:66px; }
+    .battle-opt-btn{ min-height:64px; }
+  }
+  @media (max-width:1460px){
+    .title-text{ font-size:30px; }
+    .step-pill{ font-size:20px; padding:6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="appRoot">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal-badge">乐</div>
+      <div class="title-text">设计小乐器</div>
+    </div>
+
+    <nav class="step-nav" id="stepNav">
+      <button class="step-pill active" data-step="0">① 选型定规</button>
+      <button class="step-pill" data-step="1">② 绘制图纸</button>
+      <button class="step-pill" data-step="2">③ 试音检验</button>
+      <button class="step-pill" data-step="3">④ 设计方案</button>
+      <button class="step-pill" data-step="4">⑤ 对战检测</button>
+    </nav>
+
+    <div class="tools-bar">
+      <button class="btn btn-indigo btn-sm" id="btnPrinciple">📖 科学原理</button>
+      <button class="btn btn-sm" id="btnMute">🔊 声音开</button>
+      <button class="btn btn-sm" id="btnFs">⛶ 全屏</button>
+      <button class="btn btn-sm" id="btnResetAll">🔄 重置</button>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <!-- 环节 1：选型定规 -->
+    <section class="step-view grid-56-44 active" id="step0">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">挑选设计原型（轻触即可试听）</div></div>
+        <div class="inst-cards" id="instCards"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title" id="step1MatchTitle">明确发声与变音规律</div></div>
+        <div class="slots-wrap" id="step1Slots">
+          <div class="slot-row"><div class="slot-label">发声部位：</div><div class="dropzone" data-slot="0">待匹配</div></div>
+          <div class="slot-row"><div class="slot-label">声音变强：</div><div class="dropzone" data-slot="1">待匹配</div></div>
+          <div class="slot-row"><div class="slot-label">音高变高：</div><div class="dropzone" data-slot="2">待匹配</div></div>
+        </div>
+        <div class="word-pool" id="step1Pool"></div>
+        <div class="verdict-box" id="step1Status"></div>
+      </div>
+    </section>
+
+    <!-- 环节 2：绘制图纸 -->
+    <section class="step-view grid-58-42" id="step1">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="blueprintTitle">土琵琶结构设计图</div>
+          <button class="btn btn-sm" id="btnResetStep2">🔄 重绘图纸</button>
+        </div>
+        <div class="blueprint-stage" id="blueprintStage">
+          <svg id="blueprintSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">零件模型架</div>
+          <span style="font-size:22px;font-weight:900;color:var(--indigo)" id="step2Progress">0 / 5</span>
+        </div>
+        <div class="parts-tray" id="step2Parts"></div>
+        <div class="data-table-wrap">
+          <table class="craft-table">
+            <thead><tr><th style="width:76px">步骤</th><th style="width:166px">部件名称</th><th>设计作用</th></tr></thead>
+            <tbody id="step2TableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 环节 3：试音检验 -->
+    <section class="step-view grid-58-42" id="step2">
+      <div class="panel">
+        <div class="ctrl-strip">
+          <div class="ctrl-group">
+            <span class="ctrl-label">用力：</span>
+            <div id="forceBtns" class="ctrl-group">
+              <button class="seg-btn" data-force="0">轻力</button>
+              <button class="seg-btn active" data-force="1">中力</button>
+              <button class="seg-btn" data-force="2">大力</button>
+            </div>
+          </div>
+          <div class="ctrl-group" id="instrumentTuneBar"></div>
+        </div>
+
+        <div class="lab-stage" id="playStageWrap">
+          <svg id="playSvg" viewBox="0 0 760 350" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+        <div class="vib-row">
+          <div class="vib-canvas-box"><canvas id="vibCanvas"></canvas></div>
+          <div class="readout-card">
+            <div class="read-main" id="readLoudness">待试奏</div>
+            <div class="read-sub" id="readPitch">音高：—</div>
+            <div class="read-sub" id="readVib">振动：—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">强弱与音高检验</div>
+          <div class="ctrl-group">
+            <button class="btn btn-indigo btn-sm" id="btnEnsemble">▶ 示范合奏</button>
+            <button class="btn btn-sm" id="btnClearRec">清空</button>
+          </div>
+        </div>
+        <div class="check-pair">
+          <div class="check-badge" id="chkStrength">○ 声音强弱能变化</div>
+          <div class="check-badge" id="chkPitch">○ 声音高低能变化</div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="craft-table">
+            <thead><tr><th>操作部位</th><th>用力</th><th>振动变化</th><th>声音结果</th></tr></thead>
+            <tbody id="recTableBody"></tbody>
+          </table>
+        </div>
+        <div class="verdict-box" id="step3Verdict"></div>
+      </div>
+    </section>
+
+    <!-- 环节 4：纯设计方案展示 -->
+    <section class="step-view grid-1" id="step3">
+      <div class="panel" id="proposalPanel">
+        <div class="panel-head">
+          <div class="panel-title" id="propName">土琵琶设计方案</div>
+          <div class="ctrl-group">
+            <div class="ctrl-group" id="propSwitchBar"></div>
+            <button class="btn btn-indigo btn-sm" id="btnProposalFs">⛶ 放大展示</button>
+          </div>
+        </div>
+        <div class="proposal-card-body">
+          <div class="prop-lines">
+            <div class="prop-item"><span class="prop-key">设计目的：</span><span id="propPurpose"></span></div>
+            <div class="prop-item"><span class="prop-key">科学原理：</span><span id="propPrinciple"></span></div>
+            <div class="prop-item"><span class="prop-key">所需材料：</span><span id="propMaterials"></span></div>
+            <div class="prop-item"><span class="prop-key">制作步骤：</span><span id="propSteps"></span></div>
+            <div class="prop-item"><span class="prop-key">检验结论：</span><span id="propVerdict"></span></div>
+          </div>
+          <div class="prop-thumb">
+            <svg id="propThumbSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="prop-stamp">方案审定</div>
+          </div>
+        </div>
+        <button class="btn btn-seal panel-exit" id="btnProposalExit">⤡ 退出全屏</button>
+      </div>
+    </section>
+
+    <!-- 环节 5：双人对战检测（12题随机抽6题 + 选项位置随机打乱） -->
+    <section class="step-view grid-battle" id="step4">
+      <div class="battle-side battle-p1">
+        <div class="player-head">
+          <span class="player-tag p1-tag">1号同学</span>
+          <span class="battle-score" id="p1Score">0</span>
+        </div>
+        <div class="player-status" id="p1Status">准备抢答</div>
+        <div class="battle-opts" id="p1Opts"></div>
+      </div>
+
+      <div class="battle-center">
+        <div class="battle-round-bar">
+          <span class="round-pill" id="battleRound">第 1 / 6 题</span>
+          <button class="btn btn-sm" id="btnBattleRestart">🔄 再战一局</button>
+        </div>
+        <div class="battle-q-text" id="battleQText"></div>
+        <div class="battle-visual" id="battleSvgWrap"></div>
+        <div class="battle-winner-banner" id="battleWinnerBanner" style="display:none"></div>
+        <div class="battle-explain" id="battleExplain">随机抽 6 题且选项乱序，双人抢答</div>
+        <div class="battle-ctrl-row">
+          <button class="btn btn-primary" id="btnBattleNext" style="display:none">下一题 →</button>
+        </div>
+      </div>
+
+      <div class="battle-side battle-p2">
+        <div class="player-head">
+          <span class="player-tag p2-tag">2号同学</span>
+          <span class="battle-score" id="p2Score">0</span>
+        </div>
+        <div class="player-status" id="p2Status">准备抢答</div>
+        <div class="battle-opts" id="p2Opts"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="side-nav-btn side-prev" id="btnSidePrev" aria-label="上一环节">‹</button>
+<button class="side-nav-btn side-next" id="btnSideNext" aria-label="下一环节">›</button>
+
+<div class="modal-mask" id="modalPrinciple">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">📖 设计小乐器的科学原理</div>
+      <button class="btn btn-sm" id="closePrinciple">✕ 关闭</button>
+    </div>
+    <div class="modal-item">1. 改变声音的强弱：物体振动的幅度越大，声音越强；振幅越小，声音越弱。用力弹、用力敲、用力吹，声音就强。</div>
+    <div class="modal-item">2. 改变声音的高低：物体振动越快，声音越高；振动越慢，声音越低。</div>
+    <div class="modal-item">3. 变音规律：弦越短、越细、越紧，音高越高；管乐器空气柱越短，音高越高；敲击玻璃瓶时，水柱越短，音高越高。</div>
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function showToast(msg, ms = 1800){
+  const el = $('toastEl');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ==================== Web Audio 合成引擎 ==================== */
+const AudioEngine = (() => {
+  let ctx = null, muted = false;
+  function ensure(){
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function beep(freq = 560, dur = 0.12, type = 'sine', gainVal = 0.15){
+    if (muted) return;
+    const c = ensure(), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+  }
+  function playPluck(pitchRatio, loudIdx){
+    if (muted) return;
+    const c = ensure(), now = c.currentTime, f = 196 * pitchRatio, vol = [0.12, 0.30, 0.58][loudIdx];
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), filt = c.createBiquadFilter(), g = c.createGain(), g2 = c.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(f, now);
+    o2.type = 'sawtooth'; o2.frequency.setValueAtTime(f * 2, now);
+    filt.type = 'lowpass'; filt.frequency.setValueAtTime(f * 5, now);
+    filt.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.55);
+    g2.gain.value = 0.25;
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(vol, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    o1.connect(filt); o2.connect(g2).connect(filt); filt.connect(g).connect(c.destination);
+    o1.start(now); o2.start(now); o1.stop(now + 0.9); o2.stop(now + 0.9);
+  }
+  function playFlute(pitchRatio, loudIdx){
+    if (muted) return;
+    const c = ensure(), now = c.currentTime, f = 293.66 * pitchRatio, vol = [0.10, 0.26, 0.48][loudIdx];
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+    o1.type = 'sine'; o1.frequency.setValueAtTime(f, now);
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2, now);
+    g2.gain.value = 0.14;
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(vol, now + 0.045);
+    g.gain.setValueAtTime(vol * 0.85, now + 0.35); g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    o1.connect(g); o2.connect(g2).connect(g); g.connect(c.destination);
+    o1.start(now); o2.start(now); o1.stop(now + 0.72); o2.stop(now + 0.72);
+  }
+  function playGlass(pitchRatio, loudIdx){
+    if (muted) return;
+    const c = ensure(), now = c.currentTime, f = 523.25 * pitchRatio, vol = [0.10, 0.26, 0.50][loudIdx];
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+    o1.type = 'sine'; o1.frequency.setValueAtTime(f, now);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.75, now);
+    g2.gain.setValueAtTime(0.18, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(vol, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+    o1.connect(g); o2.connect(g2).connect(g); g.connect(c.destination);
+    o1.start(now); o2.start(now); o1.stop(now + 0.85); o2.stop(now + 0.85);
+  }
+  return {
+    toggleMute: () => { muted = !muted; return muted; },
+    tap:   () => beep(520, 0.06, 'sine', 0.09),
+    right: () => { beep(660, 0.10, 'sine', 0.14); setTimeout(() => beep(880, 0.13, 'sine', 0.14), 85); },
+    wrong: () => beep(190, 0.20, 'triangle', 0.14),
+    done:  () => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,0.18,'sine',0.15), i*115)); },
+    playPluck, playFlute, playGlass
+  };
+})();
+
+/* ==================== 全屏控制 ==================== */
+const StageFs = (() => {
+  let pseudo = false;
+  const isOn = () => document.body.classList.contains('fs-active') || document.body.classList.contains('fs-pseudo');
+  function apply(on){
+    document.body.classList.toggle('fs-active', on && !pseudo);
+    document.body.classList.toggle('fs-pseudo', on && pseudo);
+    $('btnFs').textContent = isOn() ? '⤡ 退出全屏' : '⛶ 全屏';
+  }
+  function enter(){
+    pseudo = false;
+    const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    if (!req){ pseudo = true; apply(true); return; }
+    Promise.resolve(req.call(document.documentElement)).then(() => apply(true)).catch(() => { pseudo = true; apply(true); });
+  }
+  function exit(){
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else { pseudo = false; apply(false); }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement){ pseudo = false; apply(true); }
+    else if (!document.body.classList.contains('fs-pseudo')) apply(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fs-pseudo')){ pseudo = false; apply(false); } });
+  return { toggle: () => (isOn() ? exit() : enter()) };
+})();
+
+const PanelFs = (() => {
+  let cur = null;
+  function enter(panel){
+    if (!panel || cur) return;
+    cur = panel; panel.classList.add('panel-fullscreen');
+    const ex = panel.querySelector('.panel-exit'); if (ex) ex.style.display = 'inline-flex';
+  }
+  function exit(){
+    if (!cur) return;
+    cur.classList.remove('panel-fullscreen');
+    const ex = cur.querySelector('.panel-exit'); if (ex) ex.style.display = '';
+    cur = null;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) exit(); });
+  return { toggle: p => (cur === p ? exit() : (exit(), enter(p))), exit };
+})();
+
+/* ==================== 教材数据模型 ==================== */
+const INSTRUMENTS = {
+  pipa: {
+    id: 'pipa', name: '土琵琶', kind: '弦乐器 · 拨弦发声',
+    purpose: '用木盒和橡皮筋制作一个土琵琶，能演奏强弱和高低不同的声音。',
+    principle: '用力拨弦振幅大、声音强；弦越短、越细、越紧，振动越快，音高越高。',
+    materials: '木盒、木条、粗细不同的橡皮筋 4 根、弦枕、铁钉 4 颗、螺丝钉与垫圈 4 套。',
+    stepsText: '1. 固定木条与木盒成琴柄；2. 在木盒圆孔下方弦枕上钉 4 个铁钉；3. 琴柄头部钉螺丝钉与垫圈；4. 绷上 4 根粗细不同的橡皮筋。',
+    slots: ['琴弦振动', '用力拨动琴弦', '弦越短、越细、越紧'],
+    distractor: '把木盒涂成红色',
+    parts: [
+      { id: 0, name: '木盒面板', fn: '共鸣箱，放大拨弦声音' },
+      { id: 1, name: '琴柄木条', fn: '支撑琴弦并方便按弦' },
+      { id: 2, name: '弦枕与铁钉', fn: '铁钉钉在弦枕上固定弦尾' },
+      { id: 3, name: '螺丝钉与垫圈', fn: '调弦松紧并保护橡皮筋' },
+      { id: 4, name: '4根橡皮筋', fn: '振动发声，粗细产生高低差异' }
+    ]
+  },
+  can: {
+    id: 'can', name: '音乐罐', kind: '管乐器 · 吹气发声',
+    purpose: '用易拉罐和吸管做一个音乐罐，能靠改变空气柱长短吹出不同音高。',
+    principle: '用力吹气振动幅度大、声音强；管内空气柱越短，振动越快，音高越高。',
+    materials: '易拉罐、吸管、小刀、剪子、胶布。',
+    stepsText: '1. 在易拉罐侧面上切一个方孔；2. 在孔上方粘上一根吸管；3. 在方孔相对一侧钻一排圆孔。',
+    slots: ['管内空气柱振动', '用力向吸管吹气', '空气柱越短'],
+    distractor: '把易拉罐捏扁',
+    parts: [
+      { id: 0, name: '易拉罐罐身', fn: '形成封闭空气柱腔体' },
+      { id: 1, name: '侧面方孔', fn: '气流撞击孔边产生振动' },
+      { id: 2, name: '吹口吸管', fn: '把吹入的气流对准方孔' },
+      { id: 3, name: '一排圆孔', fn: '按放手指改变空气柱长短' }
+    ]
+  },
+  bottle: {
+    id: 'bottle', name: '音乐瓶', kind: '打击乐器 · 敲击发声',
+    purpose: '用 7 个相同的玻璃瓶装入不同高度的水，做一套打击乐器。',
+    principle: '用力敲击振动幅度大、声音强；敲击瓶身时，水柱越短，振动越快，音高越高。',
+    materials: '7 个相同的玻璃瓶、水、木棍。',
+    stepsText: '1. 排好 7 个相同玻璃瓶；2. 贴上 1~7 编号；3. 依次倒入由多到少的水柱；4. 用木棍敲击校音。',
+    slots: ['瓶身和水柱振动', '用木棍用力敲击', '水柱越短'],
+    distractor: '把玻璃瓶排成圆圈',
+    parts: [
+      { id: 0, name: '7个玻璃瓶', fn: '保证只让水柱长短不同' },
+      { id: 1, name: '编号标尺', fn: '对应记录每个瓶的音高' },
+      { id: 2, name: '阶梯水柱', fn: '水柱越短振动越快、音越高' },
+      { id: 3, name: '敲击木棍', fn: '敲击瓶壁引发振动发声' }
+    ]
+  }
+};
+
+/* 12 道教材紧扣题库：每次随机抽取 6 题，且每题选项顺序也随机打乱！ */
+const BATTLE_BANK = [
+  { q: '演奏自制的“土琵琶”时，怎样才能让它发出更强的声音？', opts: ['用更大的力拨动琴弦', '把琴弦调得更细一些', '把木盒涂成鲜艳的颜色'], ans: 0, inst: 'pipa', exp: '物体振动的幅度越大，声音越强。用力拨弦增大振幅，声音变强。' },
+  { q: '吹响易拉罐“音乐罐”时，主要是靠什么振动发声？', opts: ['吸管外壳振动', '管内空气柱振动', '金属罐底振动'], ans: 1, inst: 'can', exp: '管乐器靠管内的空气柱振动发出声音。' },
+  { q: '“音乐罐”里的空气柱越短，吹出的音高会怎样变化？', opts: ['振动变慢，音高变低', '音高不会发生变化', '振动变快，音高变高'], ans: 2, inst: 'can', exp: '空气柱越短，振动越快，发出的音高越高。' },
+  { q: '用木棍敲击 7 个装水量不同的相同玻璃瓶时，哪个瓶发出的声音最高？', opts: ['装水最多的 1 号瓶', '装半瓶水的 4 号瓶', '装水最少的 7 号瓶'], ans: 2, inst: 'bottle', exp: '敲击玻璃瓶时，水柱越短振动越快，发出的音高越高。' },
+  { q: '在“土琵琶”设计图中，用来固定橡皮筋尾部的 4 个铁钉钉在哪里？', opts: ['钉在圆孔下方的弦枕上', '钉在木盒背面的底部', '钉在琴柄最顶端'], ans: 0, inst: 'pipa', exp: '教材设计方案明确：在木盒圆孔下方的弦枕上钉 4 个铁钉。' },
+  { q: '拧紧“土琵琶”琴柄头部的螺丝钉把橡皮筋拉紧后，声音有什么变化？', opts: ['振动变快，音高变高', '振动变慢，音高变低', '只是声音变小'], ans: 0, inst: 'pipa', exp: '同一根弦绷得越紧，振动越快，发出的声音就越高。' },
+  { q: '土琵琶上安装 4 根粗细不同的橡皮筋，哪一根拨动时音高最高？', opts: ['最粗的那一根', '最细的那一根', '4 根音高完全相同'], ans: 1, inst: 'pipa', exp: '在松紧和长短相同时，弦越细振动越快，音高越高。' },
+  { q: '弹拨土琵琶同一根琴弦，按住琴弦使振动部分变短，音高会怎样？', opts: ['音高变低', '音高变高', '音高不变'], ans: 1, inst: 'pipa', exp: '按弦使有效振动弦长变短，振动加快，音高升高。' },
+  { q: '制作土琵琶时，在螺丝钉上套一个垫圈主要有什么作用？', opts: ['保护橡皮筋不被割断', '只是为了装饰好看', '让声音变得更低'], ans: 0, inst: 'pipa', exp: '为了保护橡皮筋，可以在螺丝钉上套个垫圈再固定。' },
+  { q: '设计一件能演奏优美旋律的小乐器，必须同时做到哪两点？', opts: ['颜色漂亮、体积很大', '能变强弱、能变高低', '只能发声、声音固定'], ans: 1, inst: 'pipa', exp: '一件乐器必须能使声音的强弱和高低发生变化，才能演奏乐曲。' },
+  { q: '用木棍用力敲击音乐瓶比轻轻敲击的声音更强，是因为什么？', opts: ['瓶内水柱变短了', '物体振动的幅度更大', '瓶子数量增加了'], ans: 1, inst: 'bottle', exp: '用力敲击增大了物体振动的幅度，声音就变强。' },
+  { q: '土琵琶木盒面板上挖一个大圆孔，拨弦后起什么作用？', opts: ['形成共鸣，使声音更大', '用来收纳多余橡皮筋', '使琴弦变得更短'], ans: 0, inst: 'pipa', exp: '挖圆孔的木盒起到共鸣箱作用，能把拨弦的声音放大。' }
+];
+const BATTLE_COUNT = 6;
+
+function shuffleArr(arr){
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/* 抽 6 题 + 每题 A/B/C 选项位置也随机打乱，防止背答案 */
+function buildRandomBattleDeck(){
+  return shuffleArr(BATTLE_BANK).slice(0, BATTLE_COUNT).map(q => {
+    const tagged = q.opts.map((txt, idx) => ({ txt, isAns: idx === q.ans }));
+    const shuffledOpts = shuffleArr(tagged);
+    return {
+      q: q.q,
+      inst: q.inst,
+      exp: q.exp,
+      opts: shuffledOpts.map(o => o.txt),
+      ans: shuffledOpts.findIndex(o => o.isAns)
+    };
+  });
+}
+
+/* ==================== 全局状态 ==================== */
+const state = {
+  instId: 'pipa',
+  propInstId: 'pipa',
+  step: 0,
+  step1Placed: [null, null, null],
+  step1Done: false,
+  pickedWord: null,
+  builtCount: 0,
+  pickedPart: null,
+  force: 1,
+  pipaFret: 0,
+  pipaTension: 1,
+  canHoles: [true, true, true, true, true],
+  bottleWater: [6, 5, 4, 3, 2, 1, 0],
+  bottleFocus: 0,
+  malletBusy: false,
+  strengthFlags: { weak: false, strong: false },
+  pitchSet: new Set(),
+  records: [],
+  step3Done: false,
+  ensembleTimer: null,
+  vib: { amp: 0, speed: 6, phase: 0, decay: 0 },
+
+  battleDeck: [],
+  battleIdx: 0,
+  p1Score: 0, p2Score: 0,
+  p1Locked: false, p2Locked: false,
+  roundResolved: false, battleDone: false
+};
+
+/* ==================== 导航 ==================== */
+function updateNav(){
+  document.querySelectorAll('.step-pill').forEach(btn => {
+    const s = Number(btn.dataset.step);
+    btn.classList.toggle('active', s === state.step);
+    const done = (s === 0 && state.step1Done) ||
+                 (s === 1 && state.builtCount >= INSTRUMENTS[state.instId].parts.length) ||
+                 (s === 2 && state.step3Done) ||
+                 (s === 4 && state.battleDone);
+    btn.classList.toggle('done', done);
+    const labels = ['① 选型定规', '② 绘制图纸', '③ 试音检验', '④ 设计方案', '⑤ 对战检测'];
+    btn.textContent = (done ? '✓ ' : '') + labels[s];
+  });
+  document.querySelectorAll('.step-view').forEach((v, i) => v.classList.toggle('active', i === state.step));
+  $('btnSidePrev').disabled = state.step === 0;
+  $('btnSideNext').disabled = state.step === 4;
+}
+
+function goStep(s){
+  stopEnsemble();
+  state.step = Math.max(0, Math.min(4, s));
+  if (state.step === 1) renderStep2();
+  if (state.step === 2){ renderStep3Controls(); renderPlaySvg(); renderStep3Right(); }
+  if (state.step === 3){ state.propInstId = state.instId; renderStep4Proposal(); }
+  if (state.step === 4){ if (!state.battleDeck.length) state.battleDeck = buildRandomBattleDeck(); renderBattle(); }
+  updateNav();
+}
+
+/* ==================== 环节 1：原型卡片（铁钉居中钉在弦枕上） ==================== */
+function miniThumbSvg(id){
+  if (id === 'pipa'){
+    return `<svg viewBox="0 0 240 240">
+      <ellipse cx="122" cy="212" rx="68" ry="12" fill="rgba(59,35,18,.15)"/>
+      <rect x="108" y="18" width="24" height="96" rx="6" fill="#9A602A" stroke="#5C3818" stroke-width="3"/>
+      <rect x="64" y="102" width="112" height="106" rx="18" fill="#C98845" stroke="#5C3818" stroke-width="3.5"/>
+      <circle cx="120" cy="146" r="24" fill="#3B2312" stroke="#6E4420" stroke-width="3"/>
+      <!-- 弦枕木条 + 4颗铁钉钉在弦枕正上方 -->
+      <rect x="82" y="180" width="76" height="16" rx="4" fill="#6E4420" stroke="#3B2312" stroke-width="2"/>
+      ${[96, 112, 128, 144].map((x, i) => `<line x1="${112 + i * 5.3}" y1="30" x2="${x}" y2="188" stroke="#F8E2B0" stroke-width="${4.5 - i * 0.8}"/>`).join('')}
+      ${[96, 112, 128, 144].map(x => `<circle cx="${x}" cy="188" r="4.5" fill="#CBD5E1" stroke="#374151" stroke-width="1.8"/>`).join('')}
+      <circle cx="105" cy="30" r="5" fill="#E3B152" stroke="#5C3818" stroke-width="2"/>
+      <circle cx="135" cy="30" r="5" fill="#E3B152" stroke="#5C3818" stroke-width="2"/>
+    </svg>`;
+  }
+  if (id === 'can'){
+    return `<svg viewBox="0 0 240 240">
+      <ellipse cx="120" cy="212" rx="56" ry="12" fill="rgba(59,35,18,.15)"/>
+      <rect x="76" y="72" width="88" height="134" rx="14" fill="#D54D38" stroke="#5C1D13" stroke-width="3.5"/>
+      <ellipse cx="120" cy="74" rx="44" ry="10" fill="#D9DFE6" stroke="#6B7280" stroke-width="3"/>
+      <rect x="92" y="96" width="32" height="18" rx="3" fill="#2A1C16" stroke="#F3D9B1" stroke-width="2"/>
+      <rect x="102" y="22" width="12" height="76" rx="4" fill="#FDE68A" stroke="#92400E" stroke-width="2.5"/>
+      <rect x="94" y="64" width="28" height="14" rx="3" fill="#BAE6FD" opacity="0.9" stroke="#0369A1" stroke-width="2"/>
+      <circle cx="144" cy="118" r="6" fill="#2A1C16"/><circle cx="144" cy="138" r="6" fill="#2A1C16"/>
+      <circle cx="144" cy="158" r="6" fill="#2A1C16"/><circle cx="144" cy="178" r="6" fill="#2A1C16"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 240 240">
+    <ellipse cx="120" cy="208" rx="95" ry="12" fill="rgba(59,35,18,.14)"/>
+    ${[0,1,2,3,4].map(i => {
+      const x = 36 + i * 36, wh = 72 - i * 13, wy = 194 - wh;
+      return `<rect x="${x}" y="96" width="28" height="102" rx="6" fill="#E8F4FA" stroke="#28587B" stroke-width="3"/>
+              <rect x="${x+9}" y="74" width="10" height="22" rx="3" fill="#E8F4FA" stroke="#28587B" stroke-width="3"/>
+              <rect x="${x+3}" y="${wy}" width="22" height="${wh}" rx="3" fill="#3B9AE1" opacity="0.82"/>`;
+    }).join('')}
+    <line x1="186" y1="54" x2="220" y2="128" stroke="#8C5A2B" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="184" cy="52" r="10" fill="#B45309" stroke="#543114" stroke-width="2.5"/>
+  </svg>`;
+}
+
+function renderStep1(){
+  const wrap = $('instCards');
+  wrap.innerHTML = Object.values(INSTRUMENTS).map(inst => `
+    <div class="inst-card ${inst.id === state.instId ? 'selected' : ''}" data-inst="${inst.id}">
+      <div class="inst-svg-box">${miniThumbSvg(inst.id)}</div>
+      <div class="inst-name">${inst.name}</div>
+      <div class="inst-type">${inst.kind}</div>
+      <div class="inst-audio-tag">🔊 轻触选定并试听</div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.inst-card').forEach(c => c.onclick = () => selectInstrument(c.dataset.inst));
+  renderStep1Matching();
+}
+
+function selectInstrument(id){
+  const changed = state.instId !== id;
+  state.instId = id; state.propInstId = id;
+  if (id === 'pipa') [1, 1.25, 1.5, 2].forEach((r, i) => setTimeout(() => AudioEngine.playPluck(r, 1), i * 105));
+  else if (id === 'can') [1, 1.125, 1.33, 1.5].forEach((r, i) => setTimeout(() => AudioEngine.playFlute(r, 1), i * 115));
+  else [1, 1.125, 1.25, 1.5, 1.66].forEach((r, i) => setTimeout(() => AudioEngine.playGlass(r, 1), i * 105));
+  if (changed){
+    state.step1Placed = [null, null, null]; state.step1Done = false; state.pickedWord = null;
+    state.builtCount = 0; state.pickedPart = null;
+    state.strengthFlags = { weak: false, strong: false }; state.pitchSet = new Set(); state.records = []; state.step3Done = false;
+  }
+  renderStep1(); updateNav();
+}
+
+function renderStep1Matching(){
+  const inst = INSTRUMENTS[state.instId];
+  $('step1MatchTitle').textContent = `明确「${inst.name}」的发声与变音规律`;
+  const slotEls = $('step1Slots').querySelectorAll('.dropzone');
+  slotEls.forEach((z, idx) => { const val = state.step1Placed[idx]; z.textContent = val ? `✓ ${val}` : '待匹配'; z.classList.toggle('filled', !!val); });
+
+  const raw = [...inst.slots, inst.distractor];
+  const orderMap = { pipa: [1, 3, 0, 2], can: [2, 0, 3, 1], bottle: [3, 1, 2, 0] };
+  const cards = orderMap[state.instId].map(i => raw[i]);
+
+  const pool = $('step1Pool');
+  pool.innerHTML = cards.map(txt => {
+    const used = state.step1Placed.includes(txt), isDist = txt === inst.distractor;
+    const cls = ['word-card', used ? 'used' : '', (state.step1Done && isDist) ? 'excluded' : '', state.pickedWord === txt ? 'picked' : ''].join(' ');
+    return `<div class="${cls}" data-word="${txt}">${(state.step1Done && isDist) ? `✕ ${txt}（无关）` : txt}</div>`;
+  }).join('');
+
+  pool.querySelectorAll('.word-card').forEach(el => el.onclick = () => {
+    if (el.classList.contains('used') || el.classList.contains('excluded')) return;
+    AudioEngine.tap(); state.pickedWord = (state.pickedWord === el.dataset.word) ? null : el.dataset.word; renderStep1Matching();
+  });
+  slotEls.forEach(z => z.onclick = () => { if (state.pickedWord) tryPlaceWord(state.pickedWord, Number(z.dataset.slot), z); });
+
+  const st = $('step1Status');
+  if (state.step1Done){ st.textContent = `✓ ${inst.name}靠「${inst.slots[0]}」；${inst.slots[1]}声强，${inst.slots[2]}音高！`; st.classList.add('show'); }
+  else st.classList.remove('show');
+}
+
+function tryPlaceWord(word, slotIdx, zoneEl){
+  const inst = INSTRUMENTS[state.instId];
+  if (state.step1Placed[slotIdx]) return;
+  if (word === inst.slots[slotIdx]){
+    state.step1Placed[slotIdx] = word; state.pickedWord = null; AudioEngine.right();
+    if (state.step1Placed.every(Boolean)){ state.step1Done = true; AudioEngine.done(); showToast('设计规律匹配完成！'); }
+    renderStep1Matching(); updateNav();
+  } else {
+    AudioEngine.wrong();
+    if (zoneEl){ zoneEl.classList.remove('shake'); void zoneEl.offsetWidth; zoneEl.classList.add('shake'); }
+    showToast(word === inst.distractor ? '这个条件不会改变声音的强弱或高低' : '再想一想它对应哪一条规律');
+  }
+}
+
+/* ==================== Pointer 拖拽 ==================== */
+function initPointerDrag(containerId, cardSelector, zoneSelector, onDrop){
+  const container = $(containerId);
+  container.addEventListener('pointerdown', e => {
+    const el = e.target.closest(cardSelector);
+    if (!el || el.classList.contains('used') || el.classList.contains('done') || el.classList.contains('excluded')) return;
+    const startX = e.clientX, startY = e.clientY, r = el.getBoundingClientRect();
+    let moved = false, ghost = null;
+    el.setPointerCapture(e.pointerId);
+
+    const onMove = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8){
+        moved = true; ghost = el.cloneNode(true); ghost.classList.add('ghost');
+        ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+        document.body.appendChild(ghost); el.classList.add('dragging');
+      }
+      if (moved && ghost){
+        ghost.style.left = (ev.clientX - r.width / 2) + 'px';
+        ghost.style.top  = (ev.clientY - r.height / 2) + 'px';
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const z = under && under.closest(zoneSelector);
+        document.querySelectorAll(zoneSelector).forEach(n => n.classList.toggle('hot', n === z));
+      }
+    };
+    const cleanup = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (ghost){ ghost.remove(); ghost = null; }
+      el.classList.remove('dragging');
+      document.querySelectorAll(zoneSelector).forEach(n => n.classList.remove('hot'));
+    };
+    const onUp = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      const was = moved; cleanup(ev);
+      if (was){
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const z = under && under.closest(zoneSelector);
+        if (z) onDrop(el, z);
+      }
+    };
+    const onCancel = ev => cleanup(ev);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+}
+
+/* ==================== 环节 2：零件模型 SVG（铁钉在弦枕正上方） ==================== */
+function partModelIconSvg(instId, pid){
+  if (instId === 'pipa'){
+    return [
+      `<svg viewBox="0 0 80 60"><rect x="10" y="10" width="60" height="40" rx="7" fill="#C98845" stroke="#543114" stroke-width="2.5"/><circle cx="34" cy="30" r="12" fill="#2A170B" stroke="#E5B073" stroke-width="2"/></svg>`,
+      `<svg viewBox="0 0 80 60"><rect x="8" y="20" width="64" height="20" rx="5" fill="#AC6C2F" stroke="#543114" stroke-width="2.5"/><circle cx="62" cy="25" r="2.5" fill="#E2E8F0"/><circle cx="62" cy="35" r="2.5" fill="#E2E8F0"/></svg>`,
+      /* 4 颗铁钉直接钉在弦枕木条中央！ */
+      `<svg viewBox="0 0 80 60"><rect x="30" y="8" width="20" height="44" rx="4" fill="#693C14" stroke="#3B2312" stroke-width="2.5"/><circle cx="40" cy="15" r="4" fill="#CBD5E1" stroke="#374151" stroke-width="1.8"/><circle cx="40" cy="25" r="4" fill="#CBD5E1" stroke="#374151" stroke-width="1.8"/><circle cx="40" cy="35" r="4" fill="#CBD5E1" stroke="#374151" stroke-width="1.8"/><circle cx="40" cy="45" r="4" fill="#CBD5E1" stroke="#374151" stroke-width="1.8"/></svg>`,
+      `<svg viewBox="0 0 80 60"><circle cx="28" cy="30" r="14" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/><circle cx="28" cy="30" r="9" fill="#E3B152" stroke="#78350F" stroke-width="2"/><line x1="22" y1="26" x2="34" y2="34" stroke="#78350F" stroke-width="2.5"/><circle cx="56" cy="20" r="9" fill="#CBD5E1" stroke="#475569" stroke-width="2"/><circle cx="56" cy="20" r="6" fill="#E3B152" stroke="#78350F" stroke-width="1.5"/><circle cx="56" cy="42" r="9" fill="#CBD5E1" stroke="#475569" stroke-width="2"/><circle cx="56" cy="42" r="6" fill="#E3B152" stroke="#78350F" stroke-width="1.5"/></svg>`,
+      `<svg viewBox="0 0 80 60"><line x1="8" y1="15" x2="72" y2="15" stroke="#D97706" stroke-width="6" stroke-linecap="round"/><line x1="8" y1="26" x2="72" y2="26" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/><line x1="8" y1="36" x2="72" y2="36" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/><line x1="8" y1="45" x2="72" y2="45" stroke="#FCD34D" stroke-width="2" stroke-linecap="round"/></svg>`
+    ][pid];
+  }
+  if (instId === 'can'){
+    return [
+      `<svg viewBox="0 0 80 60"><rect x="14" y="14" width="52" height="32" rx="7" fill="#D54D38" stroke="#54170F" stroke-width="2.5"/><ellipse cx="16" cy="30" rx="5" ry="15" fill="#D1D5DB" stroke="#4B5563" stroke-width="2"/><ellipse cx="64" cy="30" rx="5" ry="15" fill="#D1D5DB" stroke="#4B5563" stroke-width="2"/></svg>`,
+      `<svg viewBox="0 0 80 60"><rect x="14" y="10" width="52" height="40" rx="6" fill="#D54D38" stroke="#54170F" stroke-width="2"/><rect x="28" y="18" width="24" height="24" rx="4" fill="#1E1410" stroke="#FDE68A" stroke-width="2.5"/></svg>`,
+      `<svg viewBox="0 0 80 60"><rect x="14" y="20" width="52" height="12" rx="4" transform="rotate(-14 40 26)" fill="#FDE68A" stroke="#92400E" stroke-width="2.5"/><rect x="36" y="22" width="18" height="22" rx="3" fill="#BAE6FD" opacity="0.9" stroke="#0284C7" stroke-width="2"/></svg>`,
+      `<svg viewBox="0 0 80 60"><rect x="8" y="18" width="64" height="24" rx="6" fill="#C2412D" stroke="#54170F" stroke-width="2"/><circle cx="18" cy="30" r="4.5" fill="#18120F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="30" cy="30" r="4.5" fill="#18120F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="42" cy="30" r="4.5" fill="#18120F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="54" cy="30" r="4.5" fill="#18120F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="66" cy="30" r="4.5" fill="#18120F" stroke="#FDE68A" stroke-width="1.5"/></svg>`
+    ][pid];
+  }
+  return [
+    `<svg viewBox="0 0 80 60">${[12,32,52].map(x=>`<rect x="${x}" y="18" width="16" height="32" rx="3" fill="#E8F4FA" stroke="#1E4E75" stroke-width="2"/><rect x="${x+5}" y="10" width="6" height="8" fill="#E8F4FA" stroke="#1E4E75" stroke-width="2"/>`).join('')}</svg>`,
+    `<svg viewBox="0 0 80 60"><rect x="8" y="18" width="18" height="24" rx="4" fill="#FFFDF6" stroke="#7C4D25" stroke-width="2"/><rect x="31" y="18" width="18" height="24" rx="4" fill="#FFFDF6" stroke="#7C4D25" stroke-width="2"/><rect x="54" y="18" width="18" height="24" rx="4" fill="#FFFDF6" stroke="#7C4D25" stroke-width="2"/><text x="17" y="36" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">1</text><text x="40" y="36" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">2</text><text x="63" y="36" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">3</text></svg>`,
+    `<svg viewBox="0 0 80 60"><rect x="12" y="12" width="14" height="38" rx="3" fill="#3B9AE1" stroke="#1E4E75" stroke-width="2"/><rect x="33" y="24" width="14" height="26" rx="3" fill="#3B9AE1" stroke="#1E4E75" stroke-width="2"/><rect x="54" y="36" width="14" height="14" rx="3" fill="#3B9AE1" stroke="#1E4E75" stroke-width="2"/></svg>`,
+    `<svg viewBox="0 0 80 60"><line x1="20" y1="22" x2="66" y2="44" stroke="#8C5A2B" stroke-width="7" stroke-linecap="round"/><circle cx="18" cy="21" r="9" fill="#B45309" stroke="#543114" stroke-width="2.5"/></svg>`
+  ][pid];
+}
+
+function buildInstrumentSvg(instId, builtCount){
+  const show = idx => idx < builtCount;
+  const next = idx => idx === builtCount;
+
+  if (instId === 'pipa'){
+    return `
+      <defs>
+        <linearGradient id="pWoodBox" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0%" stop-color="#DFA563"/><stop offset="50%" stop-color="#C17D3B"/><stop offset="100%" stop-color="#8B511E"/></linearGradient>
+        <linearGradient id="pNeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C98746"/><stop offset="100%" stop-color="#7D491B"/></linearGradient>
+      </defs>
+      <g opacity="${builtCount >= 5 ? 0.15 : 0.45}">
+        <rect x="82" y="196" width="230" height="80" rx="10" fill="none" stroke="#28587B" stroke-width="3" stroke-dasharray="10 8"/>
+        <rect x="310" y="126" width="330" height="220" rx="22" fill="none" stroke="#28587B" stroke-width="3" stroke-dasharray="10 8"/>
+      </g>
+      ${show(0) ? `<g>
+        <rect x="310" y="138" width="330" height="218" rx="22" fill="#7D491B" stroke="#543114" stroke-width="3"/>
+        <rect x="310" y="126" width="330" height="218" rx="22" fill="url(#pWoodBox)" stroke="#543114" stroke-width="3.5"/>
+        <circle cx="444" cy="235" r="56" fill="#543114"/><circle cx="444" cy="235" r="49" fill="#2A170B" stroke="#E5B073" stroke-width="3"/>
+        <line x1="516" y1="144" x2="554" y2="86" stroke="#28587B" stroke-width="2.5"/><circle cx="516" cy="144" r="5" fill="#28587B"/>
+        <text x="562" y="92" font-size="22" font-weight="900" fill="#28587B">面板（共鸣孔）</text>
+      </g>` : next(0) ? `<rect x="310" y="126" width="330" height="218" rx="22" fill="rgba(40,88,123,.10)" stroke="#28587B" stroke-width="4" stroke-dasharray="12 8"/>` : ''}
+      ${show(1) ? `<g>
+        <rect x="82" y="196" width="242" height="78" rx="10" fill="url(#pNeck)" stroke="#543114" stroke-width="3.5"/>
+        <line x1="310" y1="196" x2="310" y2="274" stroke="#3B2312" stroke-width="3.5"/>
+        <circle cx="292" cy="214" r="4.5" fill="#D4D4D8"/><circle cx="292" cy="256" r="4.5" fill="#D4D4D8"/>
+        <line x1="190" y1="196" x2="190" y2="112" stroke="#28587B" stroke-width="2.5"/><circle cx="190" cy="196" r="5" fill="#28587B"/>
+        <text x="150" y="100" font-size="22" font-weight="900" fill="#28587B">琴柄</text>
+      </g>` : next(1) ? `<rect x="82" y="196" width="244" height="78" rx="10" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+
+      <!-- 弦枕(x=548..576) + 4颗铁钉居中钉在弦枕正上方(cx=562)！ -->
+      ${show(2) ? `<g>
+        <rect x="548" y="172" width="28" height="126" rx="6" fill="#693C14" stroke="#3B2312" stroke-width="3"/>
+        ${[194,221,248,275].map(y=>`<circle cx="562" cy="${y}" r="8.5" fill="#CBD5E1" stroke="#374151" stroke-width="2.5"/><circle cx="559" cy="${y-2}" r="2.2" fill="#FFFFFF"/>`).join('')}
+        <line x1="562" y1="298" x2="532" y2="386" stroke="#28587B" stroke-width="2.5"/><circle cx="562" cy="298" r="5" fill="#28587B"/>
+        <text x="498" y="416" font-size="22" font-weight="900" fill="#28587B">弦枕</text>
+        <line x1="570" y1="248" x2="646" y2="386" stroke="#28587B" stroke-width="2.5"/><circle cx="570" cy="248" r="5" fill="#28587B"/>
+        <text x="614" y="416" font-size="22" font-weight="900" fill="#28587B">铁钉（钉在弦枕上）</text>
+      </g>` : next(2) ? `<rect x="544" y="168" width="36" height="134" rx="10" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+
+      ${show(3) ? `<g>
+        ${[198,222,246,270].map(y=>`<circle cx="114" cy="${y}" r="11" fill="#CBD5E1" stroke="#475569" stroke-width="2"/><circle cx="114" cy="${y}" r="7.5" fill="#E3B152" stroke="#78350F" stroke-width="2"/>`).join('')}
+        <line x1="114" y1="282" x2="96" y2="386" stroke="#28587B" stroke-width="2.5"/>
+        <text x="26" y="416" font-size="22" font-weight="900" fill="#28587B">螺丝钉与垫圈</text>
+      </g>` : next(3) ? `<rect x="92" y="182" width="44" height="106" rx="10" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+
+      <!-- 4 根琴弦终点严格连接到弦枕上的 4 颗铁钉(x=562)！ -->
+      ${show(4) ? `<g>
+        ${[{y1:198,y2:194,w:7.5,c:'#F59E0B'},{y1:222,y2:221,w:5.5,c:'#FBBF24'},{y1:246,y2:248,w:4,c:'#FCD34D'},{y1:270,y2:275,w:2.6,c:'#FDE68A'}].map(s=>`<line x1="114" y1="${s.y1}" x2="562" y2="${s.y2}" stroke="${s.c}" stroke-width="${s.w}" stroke-linecap="round"/>`).join('')}
+        <line x1="352" y1="274" x2="316" y2="388" stroke="#B83A28" stroke-width="2.5"/>
+        <text x="218" y="418" font-size="22" font-weight="900" fill="#B83A28">4根粗细不同的橡皮筋</text>
+      </g>` : ''}
+    `;
+  }
+  if (instId === 'can'){
+    return `
+      <defs><linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8A2316"/><stop offset="30%" stop-color="#DF5E46"/><stop offset="100%" stop-color="#6B1B11"/></linearGradient></defs>
+      <rect x="170" y="166" width="440" height="172" rx="22" fill="none" stroke="#28587B" stroke-width="3" stroke-dasharray="10 8" opacity="${builtCount>=4?0.15:0.45}"/>
+      ${show(0) ? `<g><rect x="170" y="166" width="440" height="172" rx="22" fill="url(#cBody)" stroke="#54170F" stroke-width="3.5"/><ellipse cx="176" cy="252" rx="18" ry="84" fill="#D1D5DB" stroke="#4B5563" stroke-width="3"/><ellipse cx="604" cy="252" rx="18" ry="84" fill="#D1D5DB" stroke="#4B5563" stroke-width="3"/><line x1="480" y1="338" x2="520" y2="412" stroke="#28587B" stroke-width="2.5"/><text x="492" y="442" font-size="22" font-weight="900" fill="#28587B">易拉罐</text></g>` : next(0) ? `<rect x="170" y="166" width="440" height="172" rx="22" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="12 8"/>` : ''}
+      ${show(1) ? `<g><rect x="218" y="216" width="58" height="72" rx="6" fill="#21120E" stroke="#F6D5A0" stroke-width="3"/><line x1="246" y1="288" x2="210" y2="410" stroke="#B83A28" stroke-width="2.5"/><text x="166" y="442" font-size="22" font-weight="900" fill="#B83A28">侧面方孔</text></g>` : next(1) ? `<rect x="218" y="216" width="58" height="72" rx="6" fill="rgba(184,58,40,.14)" stroke="#B83A28" stroke-width="4" stroke-dasharray="8 6"/>` : ''}
+      ${show(2) ? `<g><rect x="108" y="124" width="128" height="24" rx="6" transform="rotate(24 180 150)" fill="#FDE68A" stroke="#92400E" stroke-width="3"/><rect x="170" y="140" width="44" height="44" rx="4" fill="#E0F2FE" opacity="0.88" stroke="#0284C7" stroke-width="2.5"/><line x1="158" y1="126" x2="158" y2="66" stroke="#28587B" stroke-width="2.5"/><text x="86" y="54" font-size="22" font-weight="900" fill="#28587B">吸管（胶布粘牢）</text></g>` : next(2) ? `<rect x="104" y="114" width="136" height="58" rx="10" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+      ${show(3) ? `<g>${[336,392,448,504,560].map((cx,i)=>`<circle cx="${cx}" cy="252" r="17" fill="#1F120E" stroke="#F6D5A0" stroke-width="3"/><text x="${cx}" y="294" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFDF7">${i+1}</text>`).join('')}<line x1="448" y1="234" x2="460" y2="86" stroke="#28587B" stroke-width="2.5"/><text x="390" y="72" font-size="22" font-weight="900" fill="#28587B">一排圆孔（改变空气柱长短）</text></g>` : next(3) ? `<rect x="310" y="220" width="276" height="64" rx="14" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+    `;
+  }
+  return `
+    <defs><linearGradient id="bWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60B6F7"/><stop offset="100%" stop-color="#1E6EB8"/></linearGradient></defs>
+    <rect x="64" y="378" width="672" height="28" rx="8" fill="#B57A42" stroke="#543114" stroke-width="3"/>
+    ${show(0) ? [0,1,2,3,4,5,6].map(i=>{const x=86+i*92; return `<path d="M${x+20},140 L${x+44},140 L${x+44},178 L${x+62},202 L${x+62},376 L${x+2},376 L${x+2},202 L${x+20},178 Z" fill="rgba(224,244,255,.72)" stroke="#1E4E75" stroke-width="3.2"/><rect x="${x+16}" y="132" width="32" height="10" rx="4" fill="#CBE7F8" stroke="#1E4E75" stroke-width="2.5"/>`; }).join('') + `<text x="182" y="84" font-size="22" font-weight="900" fill="#28587B">7个相同的玻璃瓶</text>`
+      : next(0) ? `<rect x="76" y="132" width="648" height="248" rx="16" fill="rgba(40,88,123,.10)" stroke="#28587B" stroke-width="4" stroke-dasharray="12 8"/>` : ''}
+    ${show(1) ? [0,1,2,3,4,5,6].map(i=>{const x=86+i*92; return `<rect x="${x+16}" y="390" width="32" height="32" rx="8" fill="#FFFDF6" stroke="#7C4D25" stroke-width="2.5"/><text x="${x+32}" y="413" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">${i+1}</text>`; }).join('') + `<text x="400" y="458" text-anchor="middle" font-size="22" font-weight="900" fill="#28587B">编号 1 ~ 7</text>`
+      : next(1) ? `<rect x="86" y="388" width="628" height="40" rx="10" fill="rgba(40,88,123,.14)" stroke="#28587B" stroke-width="3" stroke-dasharray="10 6"/>` : ''}
+    ${show(2) ? [0,1,2,3,4,5,6].map(i=>{const x=86+i*92, wh=152-i*20, wy=373-wh; return `<rect x="${x+5}" y="${wy}" width="54" height="${wh}" rx="3" fill="url(#bWater)" opacity="0.86"/><path d="M${x+5},${wy} Q${x+32},${wy+7} ${x+59},${wy}" fill="none" stroke="#E0F2FE" stroke-width="3"/>`; }).join('') + `<text x="498" y="84" font-size="22" font-weight="900" fill="#28587B">水柱由高到低</text>`
+      : next(2) ? `<rect x="92" y="214" width="614" height="160" rx="12" fill="rgba(40,88,123,.12)" stroke="#28587B" stroke-width="4" stroke-dasharray="10 6"/>` : ''}
+    ${show(3) ? `<line x1="596" y1="106" x2="736" y2="176" stroke="#8C5A2B" stroke-width="10" stroke-linecap="round"/><circle cx="592" cy="104" r="14" fill="#B45309" stroke="#543114" stroke-width="3"/><text x="646" y="218" font-size="22" font-weight="900" fill="#B83A28">木棍</text>` : ''}
+  `;
+}
+
+function renderStep2(){
+  const inst = INSTRUMENTS[state.instId];
+  $('blueprintTitle').textContent = `${inst.name}结构设计图`;
+  $('step2Progress').textContent = `${state.builtCount} / ${inst.parts.length}`;
+  $('blueprintSvg').innerHTML = buildInstrumentSvg(state.instId, state.builtCount);
+
+  const tray = $('step2Parts');
+  tray.innerHTML = inst.parts.map(p => {
+    const done = p.id < state.builtCount, isNext = p.id === state.builtCount;
+    const cls = ['part-card', done ? 'done' : '', isNext ? 'next-hint' : '', state.pickedPart === p.id ? 'picked' : ''].join(' ');
+    return `
+      <div class="${cls}" data-part="${p.id}">
+        <span class="part-step-num">${done ? '✓' : p.id + 1}</span>
+        <div class="part-model-svg">${partModelIconSvg(state.instId, p.id)}</div>
+        <div class="part-label">${p.name}</div>
+      </div>`;
+  }).join('');
+
+  tray.querySelectorAll('.part-card').forEach(c => {
+    c.onclick = () => {
+      const pid = Number(c.dataset.part); if (pid < state.builtCount) return;
+      AudioEngine.tap(); state.pickedPart = (state.pickedPart === pid) ? null : pid; renderStep2();
+    };
+  });
+  $('blueprintStage').onclick = () => { if (state.pickedPart !== null) tryBuildPart(state.pickedPart); };
+
+  const rows = inst.parts.slice(0, state.builtCount);
+  $('step2TableBody').innerHTML = rows.length
+    ? rows.map(p => `<tr class="row-ok"><td>第${p.id + 1}步</td><td>${p.name}</td><td>${p.fn}</td></tr>`).join('')
+    : `<tr><td colspan="3" class="empty-cell">图纸还没有装入零件模型</td></tr>`;
+}
+
+function tryBuildPart(partId){
+  const inst = INSTRUMENTS[state.instId];
+  if (partId !== state.builtCount){
+    AudioEngine.wrong(); showToast(`按制作顺序，先装第 ${state.builtCount + 1} 步：${inst.parts[state.builtCount].name}`);
+    state.pickedPart = null; renderStep2(); return;
+  }
+  state.builtCount++; state.pickedPart = null; AudioEngine.right();
+  if (state.builtCount >= inst.parts.length){ AudioEngine.done(); showToast(`${inst.name}设计图装配完成！`); }
+  renderStep2(); updateNav();
+}
+
+/* ==================== 环节 3：试音检验台（铁钉在弦枕上） ==================== */
+function renderStep3Controls(){
+  $('forceBtns').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.force) === state.force));
+  const bar = $('instrumentTuneBar');
+  if (state.instId === 'pipa'){
+    bar.innerHTML = `<span class="ctrl-label">按弦：</span>
+      ${['全长','上段','中段'].map((t,i)=>`<button class="seg-btn ${state.pipaFret===i?'active':''}" data-fret="${i}">${t}</button>`).join('')}
+      <span class="ctrl-label">松紧：</span>
+      ${['松','中','紧'].map((t,i)=>`<button class="seg-btn ${state.pipaTension===i?'active':''}" data-ten="${i}">${t}</button>`).join('')}`;
+    bar.querySelectorAll('[data-fret]').forEach(b => b.onclick = () => { state.pipaFret = Number(b.dataset.fret); AudioEngine.tap(); renderStep3Controls(); renderPlaySvg(); });
+    bar.querySelectorAll('[data-ten]').forEach(b => b.onclick = () => { state.pipaTension = Number(b.dataset.ten); AudioEngine.tap(); renderStep3Controls(); renderPlaySvg(); });
+  } else if (state.instId === 'can'){
+    bar.innerHTML = `<button class="seg-btn" id="btnCanAllClose">全按(低)</button><button class="seg-btn" id="btnCanMidOpen">开2孔</button><button class="seg-btn" id="btnCanAllOpen">全松(高)</button><button class="btn btn-primary btn-sm" id="btnBlowCan">🌬️ 吹响</button>`;
+    bar.querySelector('#btnCanAllClose').onclick = () => { state.canHoles=[true,true,true,true,true]; AudioEngine.tap(); renderPlaySvg(); };
+    bar.querySelector('#btnCanMidOpen').onclick  = () => { state.canHoles=[true,true,true,false,false]; AudioEngine.tap(); renderPlaySvg(); };
+    bar.querySelector('#btnCanAllOpen').onclick  = () => { state.canHoles=[false,false,false,false,false]; AudioEngine.tap(); renderPlaySvg(); };
+    bar.querySelector('#btnBlowCan').onclick     = triggerCanPlay;
+  } else {
+    bar.innerHTML = `<span class="ctrl-label">${state.bottleFocus + 1}号瓶：</span><button class="seg-btn" id="btnWUp">💧 加水</button><button class="seg-btn" id="btnWDown">🫗 减水</button><button class="btn btn-indigo btn-sm" id="btnScale">排成音阶</button>`;
+    bar.querySelector('#btnWUp').onclick   = () => { state.bottleWater[state.bottleFocus]=Math.min(6,state.bottleWater[state.bottleFocus]+1); AudioEngine.tap(); renderPlaySvg(); };
+    bar.querySelector('#btnWDown').onclick = () => { state.bottleWater[state.bottleFocus]=Math.max(0,state.bottleWater[state.bottleFocus]-1); AudioEngine.tap(); renderPlaySvg(); };
+    bar.querySelector('#btnScale').onclick = () => { state.bottleWater=[6,5,4,3,2,1,0]; AudioEngine.right(); renderPlaySvg(); showToast('已排成七声音阶'); };
+  }
+}
+
+function renderPlaySvg(){
+  const svg = $('playSvg');
+  if (state.instId === 'pipa'){
+    const fretX = [170, 250, 326][state.pipaFret], strW = [8, 6, 4.2, 2.8], strCols = ['#F59E0B', '#FBBF24', '#FCD34D', '#FDE68A'];
+    const screwAngle = [-30, 0, 35][state.pipaTension];
+    const nailX = 626; // 铁钉严格位于弦枕(x=612..640)正上方！
+    svg.innerHTML = `
+      <rect x="64" y="96" width="290" height="162" rx="14" fill="#9A602A" stroke="#543114" stroke-width="3.5"/>
+      <rect x="348" y="42" width="356" height="270" rx="26" fill="#C17D3B" stroke="#543114" stroke-width="4"/>
+      <circle cx="496" cy="177" r="68" fill="#2A170B" stroke="#E5B073" stroke-width="4"/>
+      <!-- 弦枕木条（加宽以清晰承载4颗铁钉） -->
+      <rect x="612" y="88" width="28" height="178" rx="6" fill="#543114" stroke="#3B2312" stroke-width="2.5"/>
+      ${[116,156,196,236].map(y=>`<g transform="translate(96,${y})"><circle r="13" fill="#CBD5E1" stroke="#475569" stroke-width="2"/><g transform="rotate(${screwAngle})"><circle r="9" fill="#E3B152" stroke="#78350F" stroke-width="2.5"/><line x1="-6" y1="0" x2="6" y2="0" stroke="#78350F" stroke-width="2.5"/></g></g><circle cx="${nailX}" cy="${y}" r="9" fill="#CBD5E1" stroke="#374151" stroke-width="2.5"/>`).join('')}
+      <g class="pipa-waves" opacity="0"><circle cx="496" cy="177" r="78" fill="none" stroke="#F59E0B" stroke-width="4"/><circle cx="496" cy="177" r="98" fill="none" stroke="#D97706" stroke-width="2.5"/></g>
+      ${state.pipaFret>0 ? `<rect x="${fretX-10}" y="82" width="22" height="190" rx="8" fill="#B83A28" stroke="#54170F" stroke-width="3"/><text x="${fretX}" y="66" text-anchor="middle" font-size="20" font-weight="900" fill="#B83A28">按弦</text>` : ''}
+      ${[116,156,196,236].map((y,i)=>`<g class="pipa-hit" data-str="${i}" style="cursor:pointer"><rect x="110" y="${y-20}" width="516" height="40" fill="transparent"/><path class="p-str" data-idx="${i}" d="M96,${y} Q361,${y} ${nailX},${y}" fill="none" stroke="${strCols[i]}" stroke-width="${strW[i]}" stroke-linecap="round"/><text x="150" y="${y-10}" font-size="20" font-weight="900" fill="#FFFDF7">${i+1}弦</text></g>`).join('')}
+      <text x="496" y="338" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">直接拨动任意一根琴弦试奏</text>`;
+    svg.querySelectorAll('.pipa-hit').forEach(g => g.onpointerdown = () => triggerPipaPlay(Number(g.dataset.str)));
+    return;
+  }
+  if (state.instId === 'can'){
+    const firstOpen = state.canHoles.indexOf(false), holeXs = [320,386,452,518,584];
+    const airEnd = firstOpen === -1 ? 632 : holeXs[firstOpen], ratio = Math.round(((airEnd - 200) / 432) * 100);
+    svg.innerHTML = `
+      <rect x="150" y="96" width="510" height="196" rx="24" fill="#BA3826" stroke="#54170F" stroke-width="4"/>
+      <rect x="196" y="132" width="440" height="72" rx="12" fill="#1E293B" stroke="#F6D5A0" stroke-width="3"/>
+      <rect x="200" y="136" width="${Math.max(40,airEnd-200)}" height="64" rx="8" fill="rgba(56,189,248,.38)"/>
+      <text x="${200+Math.max(40,airEnd-200)/2}" y="176" text-anchor="middle" font-size="20" font-weight="900" fill="#E0F2FE">空气柱(${ratio}%)</text>
+      <rect x="184" y="136" width="38" height="60" rx="5" fill="#18120F" stroke="#FDE68A" stroke-width="2.5"/>
+      <rect x="64" y="72" width="128" height="24" rx="6" transform="rotate(20 120 84)" fill="#FDE68A" stroke="#92400E" stroke-width="3"/>
+      <rect x="142" y="88" width="38" height="36" rx="4" fill="#BAE6FD" opacity="0.88" stroke="#0284C7" stroke-width="2"/>
+      <path class="air-stream" d="M166,118 L206,154" stroke="#7DD3FC" stroke-width="6" stroke-linecap="round" opacity="0"/>
+      ${holeXs.map((cx,i)=>{const c=state.canHoles[i]; return `<g class="can-hole-hit" data-hole="${i}" style="cursor:pointer"><circle cx="${cx}" cy="246" r="32" fill="transparent"/><circle cx="${cx}" cy="246" r="22" fill="${c?'#D97706':'#1E1410'}" stroke="#FDE68A" stroke-width="3.5"/><text x="${cx}" y="253" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFDF7">${c?'按':'开'}</text><text x="${cx}" y="324" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">孔${i+1}</text></g>`;}).join('')}
+      <text x="410" y="64" text-anchor="middle" font-size="20" font-weight="900" fill="#28587B">点指孔切换「按 / 开」，再按「吹响」</text>`;
+    svg.querySelectorAll('.can-hole-hit').forEach(g => g.onpointerdown = () => { const i=Number(g.dataset.hole); state.canHoles[i]=!state.canHoles[i]; AudioEngine.tap(); renderPlaySvg(); });
+    return;
+  }
+  svg.innerHTML = `
+    <rect x="44" y="294" width="672" height="24" rx="8" fill="#8C5A2B" stroke="#543114" stroke-width="3"/>
+    ${[0,1,2,3,4,5,6].map(i=>{
+      const x=68+i*90, lvl=state.bottleWater[i], wh=16+lvl*22, wy=290-wh, f=i===state.bottleFocus;
+      return `<g class="bottle-hit" data-bot="${i}" style="cursor:pointer">
+        <rect x="${x-6}" y="76" width="84" height="260" rx="12" fill="${f?'rgba(217,119,6,.12)':'transparent'}" stroke="${f?'#D97706':'transparent'}" stroke-width="3"/>
+        <path d="M${x+22},94 L${x+50},94 L${x+50},126 L${x+68},148 L${x+68},292 L${x+4},292 L${x+4},148 L${x+22},126 Z" fill="rgba(224,244,255,.78)" stroke="#1E4E75" stroke-width="3.2"/>
+        <rect x="${x+18}" y="86" width="36" height="10" rx="4" fill="#CBE7F8" stroke="#1E4E75" stroke-width="2.5"/>
+        <rect x="${x+7}" y="${wy}" width="58" height="${wh}" rx="3" fill="#3B9AE1" opacity="0.86"/>
+        <path d="M${x+7},${wy} Q${x+36},${wy+6} ${x+65},${wy}" fill="none" stroke="#E0F2FE" stroke-width="3"/>
+        <text x="${x+36}" y="336" text-anchor="middle" font-size="20" font-weight="900" fill="#543114">${i+1}号</text>
+      </g>`;
+    }).join('')}
+    <g class="mallet-grp" transform="translate(${104+state.bottleFocus*90},56) rotate(-22)"><line x1="0" y1="0" x2="72" y2="-36" stroke="#6E4420" stroke-width="9" stroke-linecap="round"/><circle cx="0" cy="0" r="12" fill="#B45309" stroke="#543114" stroke-width="2.5"/></g>`;
+  svg.querySelectorAll('.bottle-hit').forEach(g => g.onpointerdown = () => triggerBottlePlay(Number(g.dataset.bot)));
+}
+
+function triggerPipaPlay(strIdx){
+  const ratio = [1.0,1.25,1.5,1.875][strIdx] * [1.0,1.25,1.5][state.pipaFret] * [0.89,1.0,1.12][state.pipaTension];
+  AudioEngine.playPluck(ratio, state.force);
+  const svg = $('playSvg'), pEl = svg.querySelector(`.p-str[data-idx="${strIdx}"]`), waves = svg.querySelector('.pipa-waves');
+  const ys = [116,156,196,236][strIdx], xStart = [96,250,326][state.pipaFret], nailX = 626, xMid = (xStart+nailX)/2, swing = [10,18,28][state.force], t0 = performance.now();
+  if (waves) waves.setAttribute('opacity', '0.9');
+  (function anim(now){
+    const dt = (now - t0) / 1000;
+    if (dt > 0.7 || !pEl){ if (pEl) pEl.setAttribute('d', `M96,${ys} Q361,${ys} ${nailX},${ys}`); if (waves) waves.setAttribute('opacity','0'); return; }
+    const env = Math.exp(-dt * 4.5), dy = Math.sin(dt * 45 * ratio) * swing * env;
+    pEl.setAttribute('d', `M96,${ys} L${xStart},${ys} Q${xMid},${ys+dy} ${nailX},${ys}`);
+    if (waves) waves.setAttribute('opacity', String((0.9 * env).toFixed(2)));
+    requestAnimationFrame(anim);
+  })(t0);
+  const pitchTag = ratio < 1.25 ? '低' : (ratio < 1.8 ? '中' : '高');
+  recordSoundEvent(`${strIdx+1}弦·${['全长','上段','中段'][state.pipaFret]}·${['松','中','紧'][state.pipaTension]}`, ratio, pitchTag, ratio >= 1.8 ? '振动快' : (ratio < 1.25 ? '振动慢' : '振动中'));
+}
+
+function triggerCanPlay(){
+  const c = state.canHoles.filter(Boolean).length, ratio = [2.0,1.78,1.5,1.33,1.18,1.0][c];
+  AudioEngine.playFlute(ratio, state.force);
+  const st = $('playSvg').querySelector('.air-stream');
+  if (st){ st.setAttribute('opacity','0.95'); setTimeout(() => st && st.setAttribute('opacity','0'), 500); }
+  const pitchTag = ratio <= 1.2 ? '低' : (ratio < 1.65 ? '中' : '高');
+  recordSoundEvent(`按${c}孔（气柱${['最短','很短','较短','较长','长','最长'][c]}）`, ratio, pitchTag, c >= 4 ? '振动慢' : (c <= 1 ? '振动快' : '振动中'));
+}
+
+function triggerBottlePlay(botIdx){
+  if (state.malletBusy) return;
+  state.bottleFocus = botIdx; renderStep3Controls(); renderPlaySvg();
+  const lvl = state.bottleWater[botIdx], ratio = [1.875,1.667,1.5,1.333,1.25,1.125,1.0][lvl];
+  state.malletBusy = true;
+  const tx = 140 + botIdx * 90, ty = 176, t0 = performance.now(); let struck = false;
+  (function swing(now){
+    const el = $('playSvg').querySelector('.mallet-grp');
+    if (!el){ state.malletBusy = false; return; }
+    const dt = now - t0;
+    if (dt < 95){ const p=dt/95; el.setAttribute('transform',`translate(${tx+20},${ty-40-p*26}) rotate(${-10-p*25})`); requestAnimationFrame(swing); }
+    else if (dt < 175){ const p=(dt-95)/80; el.setAttribute('transform',`translate(${tx+20-p*22},${ty-66+p*66}) rotate(${-35+p*35})`); requestAnimationFrame(swing); }
+    else {
+      if (!struck){
+        struck = true; AudioEngine.playGlass(ratio, state.force);
+        const pitchTag = lvl >= 5 ? '低' : (lvl >= 2 ? '中' : '高');
+        recordSoundEvent(`${botIdx+1}号瓶（水柱${['最短','很短','较短','适中','较长','很长','最长'][lvl]}）`, ratio, pitchTag, lvl <= 1 ? '振动快' : (lvl >= 5 ? '振动慢' : '振动中'));
+      }
+      if (dt < 310){ const p=(dt-175)/135; el.setAttribute('transform',`translate(${tx+p*18},${ty-p*36}) rotate(${-p*20})`); requestAnimationFrame(swing); }
+      else state.malletBusy = false;
+    }
+  })(t0);
+}
+
+function recordSoundEvent(partDesc, pitchRatio, pitchTag, vibText){
+  const fNames = ['轻力','中力','大力'], lNames = ['弱','适中','强'], f = state.force;
+  state.vib.amp = [14, 28, 46][f]; state.vib.speed = 4.2 * pitchRatio; state.vib.decay = 1.0;
+  $('readLoudness').textContent = `声音${lNames[f]}（${fNames[f]}）`;
+  $('readPitch').textContent = `音高：${pitchTag}（${partDesc}）`;
+  $('readVib').textContent = `振动：振幅${['小','中','大'][f]} · ${vibText}`;
+  if (f === 0) state.strengthFlags.weak = true;
+  if (f === 2) state.strengthFlags.strong = true;
+  state.pitchSet.add(pitchTag);
+
+  const key = partDesc + '|' + fNames[f], row = { key, part: partDesc, force: fNames[f], vib: `振幅${['小','中','大'][f]}·${vibText}`, res: `${lNames[f]}·${pitchTag}音` };
+  const idx = state.records.findIndex(r => r.key === key);
+  if (idx >= 0) state.records.splice(idx, 1);
+  state.records.push(row);
+  if (state.records.length > 4) state.records.shift();
+
+  if (state.strengthFlags.weak && state.strengthFlags.strong && state.pitchSet.has('低') && state.pitchSet.has('高') && !state.step3Done){
+    state.step3Done = true; AudioEngine.done(); showToast('强弱与高低检验均已达标！');
+  }
+  renderStep3Right(); updateNav();
+}
+
+function renderStep3Right(){
+  const sOk = state.strengthFlags.weak && state.strengthFlags.strong, pOk = state.pitchSet.has('低') && state.pitchSet.has('高');
+  $('chkStrength').classList.toggle('pass', sOk); $('chkStrength').textContent = (sOk ? '✓ ' : '○ ') + '声音强弱能变化';
+  $('chkPitch').classList.toggle('pass', pOk);    $('chkPitch').textContent = (pOk ? '✓ ' : '○ ') + '声音高低能变化';
+  $('recTableBody').innerHTML = state.records.length
+    ? state.records.map(r => `<tr class="row-ok"><td>${r.part}</td><td>${r.force}</td><td>${r.vib}</td><td>${r.res}</td></tr>`).join('')
+    : `<tr><td colspan="4" class="empty-cell">还没有试音记录，请操演左侧乐器</td></tr>`;
+  const v = $('step3Verdict');
+  if (state.step3Done){ v.textContent = '🎉 检验通过：振幅决定强弱，振动快慢决定音高！'; v.classList.add('show'); }
+  else v.classList.remove('show');
+}
+
+function stopEnsemble(){ if (state.ensembleTimer){ clearInterval(state.ensembleTimer); state.ensembleTimer = null; } }
+function startEnsemble(){
+  if (state.ensembleTimer){ stopEnsemble(); return; }
+  state.force = 1; renderStep3Controls();
+  const seq = [0,0,4,4,5,5,4]; let idx = 0;
+  function playNote(s){
+    if (state.instId === 'pipa'){
+      const cfg = [{str:0,fret:0},{str:0,fret:1},{str:1,fret:0},{str:1,fret:1},{str:2,fret:0},{str:2,fret:1},{str:3,fret:0}][s];
+      state.pipaFret = cfg.fret; renderStep3Controls(); renderPlaySvg(); triggerPipaPlay(cfg.str);
+    } else if (state.instId === 'can'){
+      const pats = [[true,true,true,true,true],[true,true,true,true,false],[true,true,true,false,false],[true,true,false,false,false],[true,false,false,false,false],[false,false,false,false,false],[false,false,false,false,false]];
+      state.canHoles = pats[s]; renderPlaySvg(); triggerCanPlay();
+    } else { state.bottleWater=[6,5,4,3,2,1,0]; triggerBottlePlay(s); }
+  }
+  showToast('正在演奏《小星星》选段');
+  playNote(seq[idx++]);
+  state.ensembleTimer = setInterval(() => { if (idx >= seq.length) stopEnsemble(); else playNote(seq[idx++]); }, 460);
+}
+
+/* ==================== Canvas 振动观察窗 ==================== */
+function initVibCanvas(){
+  const canvas = $('vibCanvas'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+  function resize(){
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width || 300; H = r.height || 140;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(canvas); resize();
+  let last = performance.now();
+  (function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.vib.decay > 0){ state.vib.decay = Math.max(0, state.vib.decay - dt * 0.85); state.vib.phase += dt * state.vib.speed * 7.5; }
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, H / 2); ctx.lineTo(W - 16, H / 2); ctx.stroke();
+    const amp = state.vib.amp * state.vib.decay;
+    ctx.strokeStyle = amp > 2 ? '#FBBF24' : '#94A3B8'; ctx.lineWidth = 4; ctx.beginPath();
+    for (let x = 20; x <= W - 20; x += 6){
+      const t = (x - 20) / Math.max(1, W - 40), y = H / 2 + Math.sin(t * Math.PI * (state.vib.speed * 0.6) + state.vib.phase) * amp * Math.sin(t * Math.PI);
+      if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#E2E8F0'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+    ctx.fillText('振动观察窗', 16, 28);
+    requestAnimationFrame(loop);
+  })(last);
+}
+
+/* ==================== 环节 4：纯设计方案 ==================== */
+function renderStep4Proposal(){
+  const inst = INSTRUMENTS[state.propInstId];
+  $('propName').textContent = `${inst.name}设计方案`;
+  $('propSwitchBar').innerHTML = Object.values(INSTRUMENTS).map(it =>
+    `<button class="seg-btn ${it.id === state.propInstId ? 'active' : ''}" data-pid="${it.id}">${it.name}</button>`
+  ).join('');
+  $('propSwitchBar').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
+    state.propInstId = b.dataset.pid; AudioEngine.tap(); renderStep4Proposal();
+  });
+  $('propPurpose').textContent = inst.purpose;
+  $('propPrinciple').textContent = inst.principle;
+  $('propMaterials').textContent = inst.materials;
+  $('propSteps').textContent = inst.stepsText;
+  $('propVerdict').textContent = '能通过改变用力大小控制声音强弱，也能通过改变振动部分控制声音高低。';
+  $('propThumbSvg').innerHTML = buildInstrumentSvg(inst.id, inst.parts.length);
+}
+
+/* ==================== 环节 5：双人对战检测（随机6题 + 乱序选项） ==================== */
+function renderBattle(){
+  if (!state.battleDeck.length) state.battleDeck = buildRandomBattleDeck();
+  $('p1Score').textContent = state.p1Score; $('p2Score').textContent = state.p2Score;
+  if (state.battleDone){
+    $('battleRound').textContent = '对战结束'; $('battleQText').textContent = '';
+    $('battleSvgWrap').style.display = 'none';
+    const w = $('battleWinnerBanner'); w.style.display = 'block';
+    w.textContent = state.p1Score > state.p2Score ? '🏆 1号同学获胜！' : (state.p2Score > state.p1Score ? '🏆 2号同学获胜！' : '🤝 势均力敌，平局！');
+    $('battleExplain').textContent = `最终比分 ${state.p1Score} ： ${state.p2Score}`;
+    $('battleExplain').className = 'battle-explain ok';
+    $('btnBattleNext').style.display = 'none';
+    $('p1Opts').innerHTML = ''; $('p2Opts').innerHTML = '';
+    return;
+  }
+  $('battleSvgWrap').style.display = 'flex'; $('battleWinnerBanner').style.display = 'none';
+  $('battleRound').textContent = `第 ${state.battleIdx + 1} / ${state.battleDeck.length} 题`;
+  const qObj = state.battleDeck[state.battleIdx];
+  $('battleQText').textContent = `${state.battleIdx + 1}. ${qObj.q}`;
+  $('battleSvgWrap').innerHTML = miniThumbSvg(qObj.inst);
+  $('p1Status').className = 'player-status'; $('p1Status').textContent = '准备抢答';
+  $('p2Status').className = 'player-status'; $('p2Status').textContent = '准备抢答';
+  $('battleExplain').className = 'battle-explain'; $('battleExplain').textContent = '随机抽 6 题且选项乱序，双人抢答';
+  $('btnBattleNext').style.display = 'none';
+
+  const letters = ['A','B','C'];
+  ['p1','p2'].forEach(pKey => {
+    const box = $(pKey + 'Opts');
+    box.innerHTML = qObj.opts.map((txt, idx) => `<button class="battle-opt-btn" data-player="${pKey}" data-idx="${idx}">${letters[idx]}. ${txt}</button>`).join('');
+    box.querySelectorAll('.battle-opt-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); handleBattleTap(btn.dataset.player, Number(btn.dataset.idx), btn); });
+    });
+  });
+}
+
+function handleBattleTap(player, idx, btn){
+  if (state.roundResolved || state.battleDone) return;
+  if ((player === 'p1' && state.p1Locked) || (player === 'p2' && state.p2Locked)) return;
+  const qObj = state.battleDeck[state.battleIdx];
+  if (idx === qObj.ans){
+    state.roundResolved = true; btn.classList.add('opt-right');
+    if (player === 'p1'){ state.p1Score++; $('p1Score').textContent = state.p1Score; $('p1Status').className = 'player-status win-round'; $('p1Status').textContent = '✓ 抢答成功 +1'; $('p2Status').textContent = '对方已抢答成功'; }
+    else { state.p2Score++; $('p2Score').textContent = state.p2Score; $('p2Status').className = 'player-status win-round'; $('p2Status').textContent = '✓ 抢答成功 +1'; $('p1Status').textContent = '对方已抢答成功'; }
+    document.querySelectorAll('.battle-opt-btn').forEach(b => { if (b !== btn) b.classList.add('opt-dim'); });
+    AudioEngine.right();
+    $('battleExplain').className = 'battle-explain ok'; $('battleExplain').textContent = qObj.exp;
+    $('btnBattleNext').textContent = state.battleIdx === state.battleDeck.length - 1 ? '查看最终胜负 🏆' : '下一题 →';
+    $('btnBattleNext').style.display = 'inline-flex';
+  } else {
+    btn.classList.add('opt-wrong'); AudioEngine.wrong();
+    if (player === 'p1'){ state.p1Locked = true; $('p1Status').className = 'player-status lock-round'; $('p1Status').textContent = '✗ 本题已锁定'; }
+    else { state.p2Locked = true; $('p2Status').className = 'player-status lock-round'; $('p2Status').textContent = '✗ 本题已锁定'; }
+    if (state.p1Locked && state.p2Locked){
+      state.roundResolved = true;
+      $('battleExplain').textContent = `正确答案是 ${['A','B','C'][qObj.ans]}：${qObj.exp}`;
+      $('btnBattleNext').textContent = state.battleIdx === state.battleDeck.length - 1 ? '查看最终胜负 🏆' : '下一题 →';
+      $('btnBattleNext').style.display = 'inline-flex';
+    }
+  }
+}
+
+function fireConfetti(){
+  const cv = $('confettiCanvas'), ctx = cv.getContext('2d');
+  cv.width = window.innerWidth; cv.height = window.innerHeight; cv.style.display = 'block';
+  const cols = ['#D97706','#B83A28','#2A7B4C','#28587B','#FBBF24'];
+  const pcs = Array.from({ length: 85 }, () => ({ x:Math.random()*cv.width, y:-20-Math.random()*140, vx:(Math.random()-0.5)*6, vy:3+Math.random()*5, w:10+Math.random()*10, h:8+Math.random()*8, c:cols[Math.floor(Math.random()*cols.length)], rot:Math.random()*Math.PI }));
+  let f = 0;
+  (function step(){
+    f++; ctx.clearRect(0, 0, cv.width, cv.height);
+    pcs.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; p.rot+=0.08; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if (f < 130) requestAnimationFrame(step); else cv.style.display = 'none';
+  })();
+}
+
+/* ==================== 复位与初始化 ==================== */
+function resetBattle(){
+  state.battleDeck = buildRandomBattleDeck();
+  state.battleIdx = 0; state.p1Score = 0; state.p2Score = 0;
+  state.p1Locked = false; state.p2Locked = false; state.roundResolved = false; state.battleDone = false;
+  renderBattle(); updateNav();
+}
+
+function resetAll(){
+  stopEnsemble();
+  state.step = 0; state.step1Placed = [null,null,null]; state.step1Done = false; state.pickedWord = null;
+  state.builtCount = 0; state.pickedPart = null;
+  state.force = 1; state.pipaFret = 0; state.pipaTension = 1;
+  state.canHoles = [true,true,true,true,true]; state.bottleWater = [6,5,4,3,2,1,0]; state.bottleFocus = 0;
+  state.strengthFlags = { weak:false, strong:false }; state.pitchSet = new Set(); state.records = []; state.step3Done = false;
+  PanelFs.exit(); resetBattle(); renderStep1(); updateNav();
+  showToast('已重置设计工坊');
+}
+
+function init(){
+  $('stepNav').querySelectorAll('.step-pill').forEach(b => b.onclick = () => goStep(Number(b.dataset.step)));
+  $('btnSidePrev').onclick = () => goStep(state.step - 1);
+  $('btnSideNext').onclick = () => goStep(state.step + 1);
+
+  $('btnPrinciple').onclick = () => { AudioEngine.tap(); $('modalPrinciple').classList.add('show'); };
+  $('closePrinciple').onclick = () => $('modalPrinciple').classList.remove('show');
+  $('modalPrinciple').onclick = e => { if (e.target === $('modalPrinciple')) $('modalPrinciple').classList.remove('show'); };
+  $('btnMute').onclick = () => { const m = AudioEngine.toggleMute(); $('btnMute').textContent = m ? '🔇 已静音' : '🔊 声音开'; };
+  $('btnFs').onclick = () => StageFs.toggle();
+  $('btnResetAll').onclick = resetAll;
+
+  $('btnResetStep2').onclick = () => { state.builtCount = 0; state.pickedPart = null; AudioEngine.tap(); renderStep2(); updateNav(); };
+
+  $('forceBtns').querySelectorAll('.seg-btn').forEach(b => {
+    b.onclick = () => { state.force = Number(b.dataset.force); AudioEngine.tap(); renderStep3Controls(); };
+  });
+  $('btnEnsemble').onclick = startEnsemble;
+  $('btnClearRec').onclick = () => { state.records=[]; state.strengthFlags={weak:false,strong:false}; state.pitchSet=new Set(); state.step3Done=false; AudioEngine.tap(); renderStep3Right(); updateNav(); };
+
+  $('btnProposalFs').onclick = () => PanelFs.toggle($('proposalPanel'));
+  $('btnProposalExit').onclick = () => PanelFs.exit();
+
+  $('btnBattleNext').onclick = () => {
+    if (state.battleIdx < state.battleDeck.length - 1){
+      state.battleIdx++; state.p1Locked = false; state.p2Locked = false; state.roundResolved = false;
+      AudioEngine.tap(); renderBattle();
+    } else {
+      state.battleDone = true; AudioEngine.done(); fireConfetti(); renderBattle(); updateNav();
+    }
+  };
+  $('btnBattleRestart').onclick = () => { AudioEngine.tap(); resetBattle(); };
+
+  initPointerDrag('step1Pool', '.word-card', '#step1Slots .dropzone', (el, z) => tryPlaceWord(el.dataset.word, Number(z.dataset.slot), z));
+  initPointerDrag('step2Parts', '.part-card', '#blueprintStage', el => tryBuildPart(Number(el.dataset.part)));
+
+  state.battleDeck = buildRandomBattleDeck();
+  renderStep1();
+  initVibCanvas();
+  updateNav();
+}
+
+init();
+</script>
+
+<!-- ================= 开物AI科学 · 版权模块（单击显示 / 双击打开官网） ================= -->
+<style id="kaiming-copyright-style">
+  #kaiming-copyright {
+    position: fixed;
+    bottom: 26px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    pointer-events: none;
+    z-index: 999999;
+    transition: opacity 0.45s ease;
+    opacity: 0;
+    display: none;
+  }
+  #kaiming-copyright .inner {
+    display: inline-block;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #eafaf2;
+    padding: 9px 26px;
+    border-radius: 60px;
+    /* 原稿为 14px；此处改为 16px 以符合本机 verify_html.py 的「字号不得小于 16px」硬规则 */
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    border: 1px solid rgba(255, 245, 210, 0.3);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    white-space: nowrap;
+  }
+</style>
+<div id="kaiming-copyright">
+  <div class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</div>
+</div>
+<script id="kaiming-copyright-script">
+(function () {
+  "use strict";
+
+  /* 目标：单击标题 → 显示版权 3.5 秒；双击标题 → 打开 www.kaiwuaiscience.com */
+
+  const HOMEPAGE = "https://www.kaiwuaiscience.com";
+  const SHOW_MS = 3500;      // 版权显示时长
+  const DBL_WINDOW = 280;    // 双击判定的时间窗（毫秒）
+  const FADE_MS = 450;       // 淡出时长，与 CSS transition 一致
+
+  function bindCopyright() {
+    // 首选 #mainTitle（注入脚本会保证它存在）；后三个选择器是手写粘贴时的兜底
+    const title = document.querySelector(".topbar .title-text") || document.getElementById("mainTitle") ||
+                  document.querySelector("h1, .title, .page-title, .main-title");
+    const box = document.getElementById("kaiming-copyright");
+    if (!title || !box) return;
+
+    title.style.cursor = "pointer";
+    title.style.userSelect = "none";
+    title.style.webkitUserSelect = "none";
+
+    let clickTimer = null;
+    let hideTimer = null;
+    let seq = 0;   // 每次显示/隐藏都 +1，用来作废在飞的定时器
+
+    function showCopyright() {
+      const my = ++seq;
+      if (hideTimer) clearTimeout(hideTimer);
+      box.style.display = "block";
+      /* 强制重绘，让 0 → 1 的淡入真的发生。
+         这里刻意不用 requestAnimationFrame：rAF 在页面不产生新帧时（后台标签页、
+         无头渲染、大屏久置）不保证触发——一旦它晚于下方的隐藏定时器回调，
+         就会把 opacity 又设成 1，导致版权条永久停在屏幕上。 */
+      void box.offsetHeight;
+      box.style.opacity = "1";
+      hideTimer = setTimeout(function () {
+        if (my !== seq) return;      // 期间又被点过，交给新的那一次收尾
+        box.style.opacity = "0";
+        setTimeout(function () {
+          if (my === seq) box.style.display = "none";
+        }, FADE_MS);
+      }, SHOW_MS);
+    }
+
+    function hideCopyright() {
+      const my = ++seq;              // 作废所有在飞的定时器，避免"淡出到一半又被点亮"卡住
+      if (hideTimer) clearTimeout(hideTimer);
+      if (box.style.display !== "block") return;
+      box.style.opacity = "0";
+      setTimeout(function () {
+        if (my === seq) box.style.display = "none";
+      }, FADE_MS);
+    }
+
+    function openHomepage() {
+      // 双击时隐藏版权，并跳转官网
+      hideCopyright();
+      window.open(HOMEPAGE, "_blank", "noopener,noreferrer");
+    }
+
+    title.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (e.target.closest && e.target.closest("button, a, #titleEmoji")) return;
+      if (clickTimer) return;   // 已在等待双击窗口，忽略这次单击
+      clickTimer = setTimeout(function () {
+        clickTimer = null;
+        showCopyright();        // 确认是单击
+      }, DBL_WINDOW);
+    });
+
+    title.addEventListener("dblclick", function (e) {
+      e.stopPropagation();
+      if (e.target.closest && e.target.closest("button, a, #titleEmoji")) return;
+      if (clickTimer) {         // 取消挂起的单击
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      openHomepage();
+    });
+
+    // 点击页面其它地方，立即隐藏版权
+    document.addEventListener("click", function (e) {
+      if (title.contains(e.target)) return;
+      hideCopyright();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindCopyright);
+  } else {
+    bindCopyright();
+  }
+})();
+</script>
+<!-- ================= 开物AI科学 · 版权模块 结束 ================= -->
+</body>
+</html>

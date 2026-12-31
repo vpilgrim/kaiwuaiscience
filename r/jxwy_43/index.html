@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>郭守敬与《授时历》</title>
+<style>
+  :root{
+    --bg-top:#F5EDE0; --bg-bot:#E6D6B8; --paper:#FFFDF7; --paper-alt:#F8F0DF;
+    --ink:#362010; --ink-soft:#6B4A2E; --border:#D2B990;
+    --wood:#7A4B24; --wood-dark:#4F2E12; --seal:#B83A28;
+    --amber:#D97706; --amber-soft:#FEF3C7;
+    --indigo:#1E486D; --indigo-soft:#EAF3FA;
+    --green:#267849; --green-soft:#E8F6EE; --red:#C53929; --red-soft:#FDECEC;
+    --fs-key:48px; --fs-title:36px; --fs-body:24px; --fs-sub:20px;
+    --shadow-card:0 8px 24px rgba(59,35,18,.11);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; user-select:none; -webkit-user-select:none; }
+  html,body{
+    width:100%; height:100%; overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    font-size:var(--fs-body); color:var(--ink);
+    background:linear-gradient(155deg,var(--bg-top) 0%,var(--bg-bot) 100%);
+    touch-action:manipulation;
+  }
+
+  .app{
+    position:fixed; inset:0; z-index:1;
+    padding:36px 48px 46px;
+    display:flex; flex-direction:column; gap:14px; overflow:hidden;
+  }
+  body.fs-pseudo .app, body.fs-active .app{ padding:20px 36px 26px; }
+
+  .topbar{
+    flex:0 0 auto; height:68px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--paper); border:2px solid var(--border); border-radius:18px;
+    padding:8px 18px; box-shadow:var(--shadow-card);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+  .seal-badge{
+    width:46px; height:46px; border-radius:10px; background:linear-gradient(135deg,#1E486D,#122B44); color:#FDE68A;
+    font-size:26px; font-weight:900; display:flex; align-items:center; justify-content:center;
+    border:2px solid #D97706;
+  }
+  .title-text{ font-size:var(--fs-title); font-weight:900; color:var(--wood-dark); line-height:1.1; }
+
+  .step-nav{ display:flex; align-items:center; gap:12px; flex:1 1 auto; justify-content:center; }
+  .step-pill{
+    min-height:48px; min-width:64px; padding:6px 16px; border-radius:999px;
+    border:2px solid var(--border); background:var(--paper-alt); color:var(--ink-soft);
+    font-family:inherit; font-size:21px; font-weight:800; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .step-pill:active{ transform:scale(.97); }
+  .step-pill.active{ background:linear-gradient(135deg,#1E486D,#14314B); border-color:#0F2338; color:#FFFDF7; }
+  .step-pill.done{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .step-pill.active.done{ background:linear-gradient(135deg,#267849,#1B5A36); border-color:#134227; color:#FFFDF7; }
+
+  .tools-bar{ display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+
+  .btn{
+    min-height:48px; min-width:64px; padding:8px 16px; border-radius:14px;
+    border:2px solid var(--border); background:var(--paper); color:var(--ink);
+    font-family:inherit; font-size:22px; font-weight:800; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    box-shadow:0 3px 8px rgba(72,42,16,.08);
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn:disabled{ opacity:.38; cursor:not-allowed; transform:none; }
+  .btn-primary{ background:linear-gradient(135deg,#D97706,#B45309); border-color:#92400E; color:#FFFDF7; }
+  .btn-indigo{ background:linear-gradient(135deg,#1E486D,#14314B); border-color:#0F2338; color:#FFFDF7; }
+  .btn-sm{ min-height:48px; padding:6px 14px; font-size:20px; }
+
+  .side-nav-btn{
+    position:fixed; top:54%; transform:translateY(-50%); z-index:70;
+    width:64px; height:96px; border-radius:32px;
+    border:2px solid rgba(122,75,36,.45);
+    background:rgba(255,253,247,.84); color:var(--wood-dark);
+    font-size:44px; font-weight:900; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 20px rgba(54,32,16,.20);
+  }
+  .side-nav-btn:active{ transform:translateY(-50%) scale(.94); }
+  .side-nav-btn:disabled{ opacity:.22; cursor:default; }
+  .side-prev{ left:10px; }
+  .side-next{ right:10px; }
+
+  .main-stage{ flex:1 1 0; min-height:0; position:relative; overflow:hidden; }
+  .step-view{ display:none; width:100%; height:100%; overflow:hidden; }
+  .step-view.active{ display:grid; gap:16px; }
+  .grid-65-35{ grid-template-columns:65fr 35fr; }
+  .grid-68-32{ grid-template-columns:68fr 32fr; }
+  .grid-62-38{ grid-template-columns:62fr 38fr; }
+  .grid-battle{ grid-template-columns:1fr 1.15fr 1fr; }
+
+  .panel{
+    position:relative; height:100%; min-height:0;
+    background:var(--paper); border:2px solid var(--border); border-radius:20px;
+    padding:16px 20px; box-shadow:var(--shadow-card);
+    display:flex; flex-direction:column; gap:12px; overflow:hidden;
+  }
+  .panel-head{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding-bottom:8px; border-bottom:2px dashed #DFC9A4;
+  }
+  .panel-title{ font-size:28px; font-weight:900; color:var(--wood-dark); white-space:nowrap; }
+  .ctrl-group{ display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
+
+  .seg-btn{
+    min-height:48px; min-width:64px; padding:6px 14px; border-radius:12px;
+    border:2px solid var(--border); background:var(--paper); color:var(--ink);
+    font-family:inherit; font-size:20px; font-weight:800; cursor:pointer; white-space:nowrap;
+  }
+  .seg-btn.active{ background:var(--indigo); border-color:#0F2338; color:#FFFDF7; }
+
+  .canvas-stage{
+    flex:1 1 0; min-height:0; border:2px solid #1C3554; border-radius:16px;
+    background:#0B182C; overflow:hidden; position:relative; touch-action:none;
+  }
+  .canvas-stage.light{
+    border-color:var(--border);
+    background:linear-gradient(180deg,#FCF7EA 0%,#F2E4C8 100%);
+  }
+  .canvas-stage canvas{ width:100%; height:100%; display:block; }
+
+  .sub-strip{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--paper-alt); border:2px solid var(--border); border-radius:12px; padding:6px 12px;
+  }
+
+  .slots-wrap{ display:flex; flex-direction:column; gap:16px; flex:0 0 auto; margin-top:6px; }
+  .slot-row{ display:grid; grid-template-columns:138px 1fr; align-items:center; gap:10px; }
+  .slot-label{ font-size:22px; font-weight:900; color:var(--wood-dark); }
+  .dropzone{
+    min-height:68px; border:3px dashed #B9986B; border-radius:14px; background:var(--paper-alt);
+    padding:8px 14px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:800; color:var(--ink-soft); cursor:pointer; text-align:center;
+  }
+  .dropzone.hot{ border-color:var(--indigo); background:var(--indigo-soft); }
+  .dropzone.filled{ border-style:solid; border-color:var(--green); background:var(--green-soft); color:var(--green); }
+  .dropzone.shake{ animation:shakeErr .36s ease; border-color:var(--red); background:var(--red-soft); }
+
+  .word-pool{ display:grid; grid-template-columns:1fr 1fr; gap:14px; flex:0 0 auto; margin-top:8px; }
+  .word-card{
+    min-height:74px; padding:10px 12px; border-radius:14px; border:3px solid #C5A472;
+    background:linear-gradient(180deg,#FFFFFF,#FAF0DB);
+    font-size:22px; font-weight:800; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    cursor:grab; touch-action:none; box-shadow:0 3px 10px rgba(72,42,16,.10);
+  }
+  .word-card.picked{ border-color:var(--amber); background:var(--amber-soft); transform:scale(1.03); }
+  .word-card.used{ opacity:.30; pointer-events:none; }
+  .word-card.excluded{ opacity:.66; pointer-events:none; background:#F1EBE0; border-style:dashed; color:#7A6855; }
+  .word-card.dragging{ opacity:.35; }
+
+  .verdict-box{
+    margin-top:auto; padding:12px 16px; border-radius:14px;
+    background:var(--green-soft); border:2px solid var(--green);
+    color:var(--green); font-size:22px; font-weight:900; display:none; align-items:center;
+  }
+  .verdict-box.show{ display:flex; }
+
+  .timeline-list{ display:flex; flex-direction:column; gap:12px; flex:1 1 0; min-height:0; justify-content:space-evenly; }
+  .tl-item{
+    border:2px solid var(--border); border-radius:14px; background:var(--paper-alt);
+    padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer;
+  }
+  .tl-item.active{ border-color:var(--amber); background:var(--amber-soft); }
+  .tl-year{
+    min-width:94px; padding:6px 10px; border-radius:10px; background:var(--wood); color:#FFFDF7;
+    font-size:20px; font-weight:900; text-align:center;
+  }
+  .tl-item.active .tl-year{ background:var(--seal); }
+  .tl-main{ font-size:22px; font-weight:900; color:var(--wood-dark); }
+  .tl-sub{ font-size:20px; font-weight:700; color:var(--ink-soft); }
+
+  .method-cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; flex:0 0 auto; }
+  .method-card{
+    min-height:84px; padding:10px; border-radius:14px; border:2px solid var(--border);
+    background:var(--paper-alt); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:4px;
+  }
+  .method-head{ font-size:21px; font-weight:900; color:var(--indigo); }
+  .method-sub{ font-size:20px; font-weight:700; color:var(--ink-soft); }
+
+  .precision-box{
+    flex:1 1 0; min-height:0; border:2px solid #1C3554; border-radius:16px;
+    background:#0F1E33; overflow:hidden; position:relative;
+  }
+  .precision-box canvas{ width:100%; height:100%; display:block; }
+
+  .cloze-box{
+    border:2px solid var(--border); border-radius:16px; background:var(--paper-alt);
+    padding:18px 20px; font-size:24px; font-weight:800; line-height:2.15; color:var(--ink);
+  }
+  .cloze-slot{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:136px; min-height:48px; padding:2px 12px; margin:0 4px;
+    border-radius:10px; border:3px dashed #B9986B; background:#FFFDF7;
+    color:var(--ink-soft); font-size:22px; font-weight:900; cursor:pointer; vertical-align:middle;
+  }
+  .cloze-slot.hot{ border-color:var(--indigo); background:var(--indigo-soft); }
+  .cloze-slot.filled{ border-style:solid; border-color:var(--green); background:var(--green-soft); color:var(--green); }
+  .cloze-slot.shake{ animation:shakeErr .36s ease; border-color:var(--red); background:var(--red-soft); }
+
+  .battle-side{
+    height:100%; min-height:0; border-radius:20px; border:3px solid var(--border);
+    background:var(--paper); padding:18px 20px;
+    display:flex; flex-direction:column; gap:14px; box-shadow:var(--shadow-card); overflow:hidden;
+  }
+  .battle-p1{ border-color:#DC685A; background:linear-gradient(180deg,#FFFDF9 0%,#FDF0ED 100%); }
+  .battle-p2{ border-color:#4A86B5; background:linear-gradient(180deg,#FFFDF9 0%,#ECF4FA 100%); }
+  .player-head{ display:flex; align-items:center; justify-content:space-between; padding-bottom:10px; border-bottom:2px dashed var(--border); }
+  .player-tag{ font-size:28px; font-weight:900; padding:6px 16px; border-radius:12px; color:#FFFDF7; }
+  .p1-tag{ background:var(--seal); } .p2-tag{ background:var(--indigo); }
+  .battle-score{ font-size:var(--fs-key); font-weight:900; color:var(--wood-dark); line-height:1; }
+  .player-status{
+    min-height:50px; border-radius:12px; padding:8px 14px;
+    background:rgba(255,255,255,.78); border:2px solid var(--border);
+    font-size:22px; font-weight:800; color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .player-status.win-round{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .player-status.lock-round{ background:var(--red-soft); border-color:var(--red); color:var(--red); }
+
+  .battle-opts{ flex:1 1 0; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+  .battle-opt-btn{
+    min-height:80px; padding:12px 18px; border-radius:16px; border:3px solid var(--border);
+    background:var(--paper); color:var(--ink); font-family:inherit; font-size:23px; font-weight:800;
+    text-align:left; cursor:pointer; touch-action:none;
+    display:flex; align-items:center; gap:10px; box-shadow:0 4px 10px rgba(59,35,18,.08);
+  }
+  .battle-opt-btn:active{ transform:scale(.97); }
+  .battle-opt-btn.opt-right{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .battle-opt-btn.opt-wrong{ background:var(--red-soft); border-color:var(--red); color:var(--red); animation:shakeErr .36s ease; }
+  .battle-opt-btn.opt-dim{ opacity:.42; pointer-events:none; }
+
+  .battle-center{
+    height:100%; min-height:0; border-radius:20px; border:3px solid var(--wood);
+    background:var(--paper); padding:20px 24px;
+    display:flex; flex-direction:column; justify-content:space-between; gap:14px;
+    box-shadow:var(--shadow-card); overflow:hidden;
+  }
+  .battle-round-bar{ display:flex; align-items:center; justify-content:space-between; }
+  .round-pill{ font-size:22px; font-weight:900; color:var(--indigo); background:var(--indigo-soft); padding:6px 16px; border-radius:999px; }
+  .battle-q-text{ font-size:30px; font-weight:900; color:var(--wood-dark); line-height:1.4; }
+  .battle-visual{
+    flex:1 1 0; min-height:0; border:2px dashed var(--border); border-radius:16px;
+    background:#0F1E33; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden;
+  }
+  .battle-visual svg{ width:100%; height:100%; max-height:250px; }
+  .battle-explain{
+    min-height:72px; padding:12px 16px; border-radius:14px;
+    background:var(--amber-soft); border:2px solid var(--amber);
+    color:var(--wood-dark); font-size:22px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+  .battle-explain.ok{ background:var(--green-soft); border-color:var(--green); color:var(--green); }
+  .battle-winner-banner{ font-size:var(--fs-key); font-weight:900; color:var(--seal); text-align:center; line-height:1.25; }
+  .battle-ctrl-row{ display:flex; align-items:center; justify-content:center; gap:14px; flex:0 0 auto; }
+
+  .ghost{ position:fixed; z-index:200; pointer-events:none; opacity:.94; transform:rotate(-1.5deg) scale(1.04); box-shadow:0 14px 32px rgba(0,0,0,.25); }
+  .toast{
+    position:fixed; left:50%; top:112px; transform:translateX(-50%) translateY(-10px);
+    z-index:220; pointer-events:none; background:rgba(15,30,51,.95); color:#FDE68A;
+    border:2px solid #D97706; font-size:24px; font-weight:800; padding:12px 26px; border-radius:999px;
+    opacity:0; transition:opacity .22s, transform .22s;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #confettiCanvas{ position:fixed; inset:0; z-index:210; pointer-events:none; display:none; }
+  @keyframes shakeErr{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  @media (max-height:840px){
+    .app{ padding:16px 32px 22px; gap:10px; }
+    .topbar{ height:58px; }
+    .panel{ padding:12px 16px; gap:8px; }
+    .slot-row .dropzone, .word-card{ min-height:58px; }
+    .battle-opt-btn{ min-height:64px; }
+  }
+  @media (max-width:1460px){
+    .title-text{ font-size:30px; }
+    .step-pill{ font-size:20px; padding:6px 10px; }
+  }
+
+  /* ==================== 开物AI科学 版权标识 ==================== */
+  #kaiming-copyright{
+    position:fixed; left:0; right:0; bottom:10px;
+    text-align:center; pointer-events:none; z-index:300;
+    opacity:0; display:none; transform:translateY(6px);
+    font-size:0; line-height:0;              /* 消除行盒撑高，胶囊高度精确可控 */
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  #kaiming-copyright .inner{
+    display:inline-block; padding:5px 18px; border-radius:999px;
+    background:rgba(59,35,18,.88); color:#FBF3E2;
+    font-size:clamp(13px,1.6vh,19px); font-weight:700; letter-spacing:.5px;
+    line-height:1.35;
+    white-space:nowrap; box-shadow:0 6px 18px rgba(72,42,16,.22);
+    backdrop-filter:blur(6px);
+  }
+  /* 伪全屏 / 真全屏时 .app 底部留白收到 26px，版权条改用薄胶囊贴底，避免压住面板 */
+  body.fs-pseudo #kaiming-copyright, body.fs-active #kaiming-copyright{ bottom:2px; }
+  body.fs-pseudo #kaiming-copyright .inner, body.fs-active #kaiming-copyright .inner{ padding:1px 14px; font-size:13px; line-height:1.35; }
+
+  /* 矮屏（1366×768 白板）底部原本只留 22px：不动内边距，只把胶囊压薄贴底，零占用正文高度 */
+  @media (max-height:840px){
+    #kaiming-copyright{ bottom:1px; }
+    #kaiming-copyright .inner{ padding:1px 14px; font-size:13px; line-height:1.35; }
+  }
+
+  /* 标题可点：单击显示版权，双击访问官网 */
+  .title-text{ cursor:pointer; transition:color .22s ease, text-shadow .22s ease, transform .18s ease; }
+  .title-text:hover{ color:var(--seal); text-shadow:0 0 14px rgba(184,58,40,.35); }
+  .title-text:active{ transform:scale(.985); }
+
+  @media print{
+    #kaiming-copyright{ display:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="appRoot">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal-badge">历</div>
+      <div class="title-text" id="main-title" title="单击显示版权 · 双击访问官网">郭守敬与《授时历》</div>
+    </div>
+
+    <nav class="step-nav" id="stepNav">
+      <button class="step-pill active" data-step="0">① 回归年剧场</button>
+      <button class="step-pill" data-step="1">② 测天重器</button>
+      <button class="step-pill" data-step="2">③ 规律之树</button>
+      <button class="step-pill" data-step="3">④ 精度与归纳</button>
+      <button class="step-pill" data-step="4">⑤ 对战检测</button>
+    </nav>
+
+    <div class="tools-bar">
+      <button class="btn btn-sm" id="btnMute">🔊 声音开</button>
+      <button class="btn btn-sm" id="btnFs">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <!-- ========== 环节 1：回归年 60fps 剧场 ========== -->
+    <section class="step-view grid-65-35 active" id="step0">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">四季日影与平闰对齐</div>
+          <div class="ctrl-group" id="seasonBtns">
+            <button class="seg-btn active" data-day="0">❄️ 冬至</button>
+            <button class="seg-btn" data-day="91">🌱 春分</button>
+            <button class="seg-btn" data-day="183">☀️ 夏至</button>
+            <button class="btn btn-primary btn-sm" id="btnSunDemo">▶ 漫游</button>
+            <button class="btn btn-indigo btn-sm" id="btnLeapDemo">📅 4年平闰</button>
+          </div>
+        </div>
+        <div class="canvas-stage" id="cosmosWrap">
+          <canvas id="cosmosCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">核心概念</div></div>
+        <div class="slots-wrap" id="step1Slots">
+          <div class="slot-row"><div class="slot-label">南北往返：</div><div class="dropzone" data-slot="0">待匹配</div></div>
+          <div class="slot-row"><div class="slot-label">公历节气：</div><div class="dropzone" data-slot="1">待匹配</div></div>
+          <div class="slot-row"><div class="slot-label">制历关键：</div><div class="dropzone" data-slot="2">待匹配</div></div>
+        </div>
+        <div class="word-pool" id="step1Pool"></div>
+        <div class="verdict-box" id="step1Verdict"></div>
+      </div>
+    </section>
+
+    <!-- ========== 环节 2：测天重器 ========== -->
+    <section class="step-view grid-68-32" id="step1">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">天文重器与测验</div>
+          <div class="ctrl-group" id="astroTabs">
+            <button class="seg-btn active" data-tab="0">📐 四丈高表</button>
+            <button class="seg-btn" data-tab="1">🔭 转动简仪</button>
+            <button class="seg-btn" data-tab="2">🗺️ 四海测验</button>
+          </div>
+        </div>
+        <div class="sub-strip" id="astroSubCtrl"></div>
+        <div class="canvas-stage" id="astroWrap">
+          <canvas id="astroCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">《授时历》足迹</div></div>
+        <div class="timeline-list" id="timelineList"></div>
+      </div>
+    </section>
+
+    <!-- ========== 环节 3：规律之树 ========== -->
+    <section class="step-view grid-65-35" id="step2">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="treeTitle">规律之树</div>
+          <button class="btn btn-indigo btn-sm" id="btnToggleTree">🌱 收获之树</button>
+        </div>
+        <div class="canvas-stage light">
+          <canvas id="treeCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">规律归位</div></div>
+        <div class="slots-wrap" id="treeSlotsWrap"></div>
+        <div class="word-pool" id="treePool"></div>
+        <div class="verdict-box" id="treeVerdict"></div>
+      </div>
+    </section>
+
+    <!-- ========== 环节 4：精度与归纳 ========== -->
+    <section class="step-view grid-62-38" id="step3">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">古今精度比拼</div></div>
+        <div class="method-cards" id="methodCards"></div>
+        <div class="precision-box">
+          <canvas id="precisionCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">结论填空</div></div>
+        <div class="cloze-box" id="clozeBox">
+          太阳往返一次是<span class="cloze-slot" data-c="0">待填</span>，约<span class="cloze-slot" data-c="1">待填</span>天。
+          郭守敬改进<span class="cloze-slot" data-c="2">待填</span>与高表，开展<span class="cloze-slot" data-c="3">待填</span>，编成《授时历》。
+        </div>
+        <div class="word-pool" id="clozePool"></div>
+        <div class="verdict-box" id="step4Verdict"></div>
+      </div>
+    </section>
+
+    <!-- ========== 环节 5：双人对战检测（12题随机抽6题） ========== -->
+    <section class="step-view grid-battle" id="step4">
+      <div class="battle-side battle-p1">
+        <div class="player-head">
+          <span class="player-tag p1-tag">1号同学</span>
+          <span class="battle-score" id="p1Score">0</span>
+        </div>
+        <div class="player-status" id="p1Status">准备抢答</div>
+        <div class="battle-opts" id="p1Opts"></div>
+      </div>
+
+      <div class="battle-center">
+        <div class="battle-round-bar">
+          <span class="round-pill" id="battleRound">第 1 / 6 题</span>
+          <button class="btn btn-sm" id="btnBattleRestart">🔄 再战一局</button>
+        </div>
+        <div class="battle-q-text" id="battleQText"></div>
+        <div class="battle-visual" id="battleSvgWrap"></div>
+        <div class="battle-winner-banner" id="battleWinnerBanner" style="display:none"></div>
+        <div class="battle-explain" id="battleExplain">双人同时抢答，先答对得 1 分</div>
+        <div class="battle-ctrl-row">
+          <button class="btn btn-primary" id="btnBattleNext" style="display:none">下一题 →</button>
+        </div>
+      </div>
+
+      <div class="battle-side battle-p2">
+        <div class="player-head">
+          <span class="player-tag p2-tag">2号同学</span>
+          <span class="battle-score" id="p2Score">0</span>
+        </div>
+        <div class="player-status" id="p2Status">准备抢答</div>
+        <div class="battle-opts" id="p2Opts"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="side-nav-btn side-prev" id="btnSidePrev" aria-label="上一环节">‹</button>
+<button class="side-nav-btn side-next" id="btnSideNext" aria-label="下一环节">›</button>
+
+<div class="toast" id="toastEl"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function showToast(msg, ms = 1800){
+  const el = $('toastEl');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ==================== Web Audio 合成音效 ==================== */
+const AudioEngine = (() => {
+  let ctx = null, muted = false;
+  function ensure(){
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function beep(freq = 560, dur = 0.12, type = 'sine', gainVal = 0.14){
+    if (muted) return;
+    const c = ensure(), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+  }
+  return {
+    toggleMute: () => { muted = !muted; return muted; },
+    tap:   () => beep(520, 0.06, 'sine', 0.08),
+    right: () => { beep(660, 0.10, 'sine', 0.14); setTimeout(() => beep(880, 0.13, 'sine', 0.14), 85); },
+    wrong: () => beep(190, 0.20, 'triangle', 0.14),
+    done:  () => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f,0.18,'sine',0.15), i*115)); }
+  };
+})();
+
+/* ==================== 全屏控制 ==================== */
+const StageFs = (() => {
+  let pseudo = false;
+  const isOn = () => document.body.classList.contains('fs-active') || document.body.classList.contains('fs-pseudo');
+  function apply(on){
+    document.body.classList.toggle('fs-active', on && !pseudo);
+    document.body.classList.toggle('fs-pseudo', on && pseudo);
+    $('btnFs').textContent = isOn() ? '⤡ 退出全屏' : '⛶ 全屏';
+  }
+  function enter(){
+    pseudo = false;
+    const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    if (!req){ pseudo = true; apply(true); return; }
+    Promise.resolve(req.call(document.documentElement)).then(() => apply(true)).catch(() => { pseudo = true; apply(true); });
+  }
+  function exit(){
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else { pseudo = false; apply(false); }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement){ pseudo = false; apply(true); }
+    else if (!document.body.classList.contains('fs-pseudo')) apply(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fs-pseudo')){ pseudo = false; apply(false); } });
+  return { toggle: () => (isOn() ? exit() : enter()) };
+})();
+
+/* ==================== 数据定义 ==================== */
+const STEP1_DATA = {
+  slots: ['回归年(365.2422天)', '阳历', '测准一年长度'],
+  cards: ['阳历', '阴历', '测准一年长度', '回归年(365.2422天)'],
+  distractor: '阴历'
+};
+
+const TIMELINE_DATA = [
+  { yr: '1276年', main: '受命改历', sub: '旧历与季节脱节' },
+  { yr: '造重器', main: '高表与简仪', sub: '拉长日影、提精度' },
+  { yr: '14官27点', main: '四海测验', sub: '北上上都，南下南海' },
+  { yr: '1280年', main: '《授时历》', sub: '365.2425日，早公历300余年' },
+  { yr: '1981年', main: '月球留名', sub: '“郭守敬环形山”' }
+];
+
+const TREE_ITEMS = [
+  { id: 0, unit: '人造彩虹', phenom: '晴天喷水雾', law: '背对太阳看水雾' },
+  { id: 1, unit: '冷与热',   phenom: '固液气遇冷热', law: '热胀冷缩' },
+  { id: 2, unit: '太阳影子', phenom: '一天影长变化', law: '早晚长、中午短' },
+  { id: 3, unit: '声音变化', phenom: '拨弦与吹敲', law: '振幅强弱·快慢高低' }
+];
+
+const METHOD_DATA = [
+  { title: '① 找问题', sub: '旧历季节偏' },
+  { title: '② 造重器', sub: '四丈高表简仪' },
+  { title: '③ 实测验', sub: '14官27测点' },
+  { title: '④ 定新历', sub: '《授时历》' }
+];
+
+const CLOZE_ANSWERS = ['回归年', '365.2422', '简仪', '四海测验'];
+const CLOZE_POOL = ['简仪', '365.2422', '四海测验', '回归年'];
+
+const BATTLE_BANK = [
+  { q: '太阳往返南北一次的时间称为什么？', opts: ['一个回归年', '一个公历月', '一个平年'], ans: 0, icon: 'sun', exp: '太阳正午南北往返一次为一个回归年。' },
+  { q: '1 个回归年的长度大约是多少天？', opts: ['365 天整', '365.2422 天', '366 天整'], ans: 1, icon: 'sun', exp: '1 回归年约 365.2422 天，故设平年与闰年。' },
+  { q: '制定准确历法的关键是什么？', opts: ['测准一年的长度', '每月都定 30 天', '只看月亮圆缺'], ans: 0, icon: 'tower', exp: '测准一年长度才能使历法与季节合拍。' },
+  { q: '公历每 400 年设置多少个闰年？', opts: ['100 个', '97 个', '50 个'], ans: 1, icon: 'sun', exp: '400 年设 97 个闰年，平均 365.2425 天。' },
+  { q: '公历和二十四节气都属于哪种历法？', opts: ['阳历', '阴历', '星历'], ans: 0, icon: 'sun', exp: '依太阳回归年制定的历法都属于阳历。' },
+  { q: '郭守敬在河南登封建造了哪座测影建筑？', opts: ['登封观星台', '北京天坛', '大雁塔'], ans: 0, icon: 'tower', exp: '登封观星台即郭守敬建造的四丈高表。' },
+  { q: '为什么把前代矮圭表加高成“四丈高表”？', opts: ['为了登高望远', '拉长影子提高精度', '为了美观气派'], ans: 1, icon: 'tower', exp: '高表拉长影子，相邻几天刻度差更清楚。' },
+  { q: '14 名历官赴全国 27 个测点测量的行动叫？', opts: ['丝路测绘', '四海测验', '观星大典'], ans: 1, icon: 'map', exp: '这次全国大测量史称“四海测验”。' },
+  { q: '1280 年《授时历》比欧洲公历早了多久？', opts: ['3 个多世纪', '10 年', '晚了 100 年'], ans: 0, icon: 'tower', exp: '公历 1582 年颁行，晚于《授时历》300 多年。' },
+  { q: '1981 年月球背面被命名为纪念郭守敬的是？', opts: ['郭守敬月海', '郭守敬环形山', '郭守敬山脉'], ans: 1, icon: 'moon', exp: '月球背面一座环形山命名为“郭守敬环形山”。' },
+  { q: '“规律之树”上现象和规律分别写在哪里？', opts: ['现象写树枝，规律写树干', '全部写树根', '规律写树叶'], ans: 0, icon: 'tree', exp: '现象贴树枝，总结出的规律汇入树干。' },
+  { q: '下列哪项属于《冷与热》单元的核心规律？', opts: ['物体一般热胀冷缩', '影长整天不变', '不振动也能发声'], ans: 0, icon: 'tree', exp: '固、液、气体受热膨胀、遇冷收缩。' }
+];
+const BATTLE_COUNT = 6;
+
+/* ==================== 全局状态 ==================== */
+const state = {
+  step: 0,
+  dayFloat: 0, targetDay: 0, autoOrbit: false, leapAnim: false, leapElapsed: 0,
+  step1Placed: [null, null, null], step1Done: false, pickedWord1: null,
+
+  astroTab: 0, tallTable: true, jingfuOn: true, compareTwoDays: false,
+  lensNormX: 0.68, jianyiDeg: 42, mapStation: 1, mapPulseT: 0, timelineIdx: 3,
+
+  treeMode: 'law', treePlaced: [null, null, null, null], pickedTree: null, treeDone: false, sapParticles: [],
+  clozePlaced: [null, null, null, null], pickedCloze: null, clozeDone: false,
+
+  battleDeck: [], battleIdx: 0, p1Score: 0, p2Score: 0,
+  p1Locked: false, p2Locked: false, roundResolved: false, battleDone: false
+};
+
+function pickRandomBattleDeck(){
+  const pool = [...BATTLE_BANK];
+  for (let i = pool.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, BATTLE_COUNT);
+}
+
+/* ==================== 导航 ==================== */
+function updateNav(){
+  document.querySelectorAll('.step-pill').forEach(b => {
+    const s = Number(b.dataset.step);
+    b.classList.toggle('active', s === state.step);
+    const done = (s === 0 && state.step1Done) || (s === 2 && state.treeDone) || (s === 3 && state.clozeDone) || (s === 4 && state.battleDone);
+    b.classList.toggle('done', done);
+    const names = ['① 回归年剧场','② 测天重器','③ 规律之树','④ 精度与归纳','⑤ 对战检测'];
+    b.textContent = (done ? '✓ ' : '') + names[s];
+  });
+  document.querySelectorAll('.step-view').forEach((v, i) => v.classList.toggle('active', i === state.step));
+  $('btnSidePrev').disabled = state.step === 0;
+  $('btnSideNext').disabled = state.step === 4;
+}
+
+function goStep(s){
+  state.step = Math.max(0, Math.min(4, s));
+  if (state.step === 0) renderStep1UI();
+  if (state.step === 1) renderStep2UI();
+  if (state.step === 2) renderStep3UI();
+  if (state.step === 3) renderStep4UI();
+  if (state.step === 4){ if (!state.battleDeck.length) state.battleDeck = pickRandomBattleDeck(); renderBattle(); }
+  updateNav();
+}
+
+/* ==================== Pointer 拖拽 ==================== */
+function initPointerDrag(containerId, cardSelector, zoneSelector, onDrop){
+  const container = $(containerId);
+  container.addEventListener('pointerdown', e => {
+    const el = e.target.closest(cardSelector);
+    if (!el || el.classList.contains('used') || el.classList.contains('excluded')) return;
+    const startX = e.clientX, startY = e.clientY, r = el.getBoundingClientRect();
+    let moved = false, ghost = null;
+    el.setPointerCapture(e.pointerId);
+
+    const onMove = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8){
+        moved = true; ghost = el.cloneNode(true); ghost.classList.add('ghost');
+        ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+        document.body.appendChild(ghost); el.classList.add('dragging');
+      }
+      if (moved && ghost){
+        ghost.style.left = (ev.clientX - r.width / 2) + 'px';
+        ghost.style.top  = (ev.clientY - r.height / 2) + 'px';
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const z = under && under.closest(zoneSelector);
+        document.querySelectorAll(zoneSelector).forEach(n => n.classList.toggle('hot', n === z));
+      }
+    };
+    const cleanup = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (ghost){ ghost.remove(); ghost = null; }
+      el.classList.remove('dragging');
+      document.querySelectorAll(zoneSelector).forEach(n => n.classList.remove('hot'));
+    };
+    const onUp = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      const was = moved; cleanup(ev);
+      if (was){
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const z = under && under.closest(zoneSelector);
+        if (z) onDrop(el, z);
+      }
+    };
+    const onCancel = ev => cleanup(ev);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+}
+
+/* ==================== Canvas 1：严格共线光学的回归年剧场 ==================== */
+function initCosmosCanvas(){
+  const cv = $('cosmosCanvas'), ctx = cv.getContext('2d');
+  let W = 700, H = 500;
+  const stars = Array.from({ length: 75 }, () => ({
+    x: Math.random(), y: Math.random() * 0.68, r: 1 + Math.random() * 2, ph: Math.random() * 6.28
+  }));
+  const motes = Array.from({ length: 30 }, () => ({
+    x: Math.random(), y: Math.random() * 0.72, spd: 0.03 + Math.random() * 0.05, sz: 3 + Math.random() * 3.5, ph: Math.random() * 6.28
+  }));
+
+  function resize(){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width || 700; H = r.height || 500;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+
+  let dragging = false;
+  cv.addEventListener('pointerdown', e => { dragging = true; state.autoOrbit = false; state.leapAnim = false; cv.setPointerCapture(e.pointerId); scrub(e); });
+  cv.addEventListener('pointermove', e => { if (dragging) scrub(e); });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  function scrub(e){
+    const r = cv.getBoundingClientRect(), u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    state.targetDay = u * 365.2422; state.dayFloat = state.targetDay;
+  }
+
+  let last = performance.now();
+  (function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.step === 0){
+      if (state.leapAnim){
+        state.leapElapsed += dt;
+        if (state.leapElapsed > 9.5) state.leapAnim = false;
+      } else if (state.autoOrbit){
+        state.targetDay = (state.targetDay + dt * 45) % 365.2422;
+        state.dayFloat = state.targetDay;
+      } else {
+        let diff = state.targetDay - state.dayFloat;
+        if (Math.abs(diff) > 180) state.dayFloat = state.targetDay;
+        else state.dayFloat += diff * Math.min(1, dt * 8);
+      }
+
+      const groundY = H * 0.76;
+      const sf = (1 - Math.cos((state.dayFloat / 365.2422) * Math.PI * 2)) * 0.5; // 0冬至 -> 1夏至
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, sf > 0.5 ? '#102C4C' : '#091426');
+      skyGrad.addColorStop(1, sf > 0.5 ? '#2B618C' : '#18304F');
+      ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, groundY);
+
+      stars.forEach(s => {
+        ctx.fillStyle = `rgba(255,248,220,${(0.35 + 0.55 * Math.sin(now * 0.0025 + s.ph)).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.28); ctx.fill();
+      });
+
+      const d = state.dayFloat;
+      const mCol = d < 60 || d > 310 ? 'rgba(235,248,255,0.82)' : d < 145 ? 'rgba(253,186,216,0.85)' : d < 235 ? 'rgba(253,230,138,0.75)' : 'rgba(245,158,11,0.85)';
+      motes.forEach(m => {
+        m.y = (m.y + m.spd * dt) % 0.74;
+        ctx.fillStyle = mCol;
+        ctx.beginPath(); ctx.arc((m.x + Math.sin(now * 0.001 + m.ph) * 0.02) * W, m.y * H, m.sz, 0, 6.28); ctx.fill();
+      });
+
+      const gGrad = ctx.createLinearGradient(0, groundY, 0, H);
+      gGrad.addColorStop(0, '#5A432C'); gGrad.addColorStop(1, '#2D2014');
+      ctx.fillStyle = gGrad; ctx.fillRect(0, groundY, W, H - groundY);
+
+      /* ---------- 严格共线光学：圆心在立柱顶端 (topX, topY) ---------- */
+      const winterAlt = 0.44;   // 约 25°（冬至正午太阳低）
+      const summerAlt = 1.12;   // 约 64°（夏至正午太阳高）
+      const alt = winterAlt + sf * (summerAlt - winterAlt);
+
+      const gnomonX = W * 0.34;
+      const maxShadowWinter = W * 0.50;
+      const poleH = Math.min(H * 0.25, maxShadowWinter * Math.tan(winterAlt));
+      const topX = gnomonX, topY = groundY - poleH;
+
+      // 太阳轨道弧半径（严格保证太阳在左上天空内，不碰顶栏文字与左边框）
+      const arcR = Math.max(80, Math.min(gnomonX - 78, topY - 96));
+
+      // Canvas 原生极角：Math.PI 为正左方，Math.PI + alt 为左上方抬高 alt 弧度！
+      const angStart = Math.PI + winterAlt;
+      const angEnd   = Math.PI + summerAlt;
+      const curSunAng = Math.PI + alt;
+
+      const sunX = topX + Math.cos(curSunAng) * arcR;
+      const sunY = topY + Math.sin(curSunAng) * arcR;
+
+      // 影长：直接从杆顶沿太阳倾角射向 groundY
+      const shadowLen = poleH / Math.tan(alt);
+      const tipX = topX + shadowLen;
+
+      // 左侧太阳实际运行虚线弧（太阳严格坐在这条弧上！）
+      ctx.strokeStyle = 'rgba(253,230,138,0.42)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.arc(topX, topY, arcR, angStart, angEnd); ctx.stroke(); ctx.setLineDash([]);
+
+      // 弧线两端节点标记（冬至 / 夏至）
+      const wX = topX + Math.cos(angStart) * arcR, wY = topY + Math.sin(angStart) * arcR;
+      const sX = topX + Math.cos(angEnd) * arcR,   sY = topY + Math.sin(angEnd) * arcR;
+      ctx.fillStyle = '#BAE6FD'; ctx.beginPath(); ctx.arc(wX, wY, 5, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FDE68A'; ctx.beginPath(); ctx.arc(sX, sY, 5, 0, 6.28); ctx.fill();
+      ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = '#BAE6FD'; ctx.fillText('冬至(低·南)', Math.max(12, wX - 106), wY + 26);
+      ctx.fillStyle = '#FDE68A'; ctx.fillText('夏至(高·北)', sX - 50, sY - 14);
+
+      // 太阳发光
+      const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 54);
+      halo.addColorStop(0, 'rgba(254,240,138,0.96)'); halo.addColorStop(0.42, 'rgba(245,158,11,0.42)'); halo.addColorStop(1, 'rgba(245,158,11,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sunX, sunY, 54, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(sunX, sunY, 19, 0, 6.28); ctx.fill();
+
+      // 单条绝对直线阳光：太阳 -> 严格穿过杆顶 (topX, topY) -> 直达地面影尖 (tipX, groundY)
+      ctx.strokeStyle = 'rgba(254,240,138,0.82)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(sunX, sunY); ctx.lineTo(tipX, groundY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 石质圭尺（底座紧贴 groundY）
+      const rulerLen = maxShadowWinter + 28;
+      ctx.fillStyle = '#D6C7AE'; ctx.fillRect(gnomonX, groundY, rulerLen, 16);
+      for (let k = 0; k <= 10; k++){
+        const kx = gnomonX + (k / 10) * maxShadowWinter;
+        ctx.fillStyle = '#6B5237'; ctx.fillRect(kx, groundY, 2, 9);
+      }
+      // 影子实体与影尖圆点
+      ctx.fillStyle = '#0F172A'; ctx.fillRect(gnomonX, groundY + 1, shadowLen, 12);
+      ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(tipX, groundY + 7, 7, 0, 6.28); ctx.fill();
+
+      // 立表杆（顶面严格对准 topY）
+      ctx.fillStyle = '#E5B073'; ctx.fillRect(gnomonX - 6, topY, 12, poleH);
+      ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2; ctx.strokeRect(gnomonX - 6, topY, 12, poleH);
+
+      /* ---------- 右侧嵌入：公转节气盘 + 2月平闰动态日历卡 ---------- */
+      const dialX = W * 0.80, dialY = H * 0.28, dialR = Math.min(W, H) * 0.175;
+      ctx.fillStyle = 'rgba(12,26,46,0.84)'; ctx.beginPath(); ctx.arc(dialX, dialY, dialR + 14, 0, 6.28); ctx.fill();
+      ctx.strokeStyle = '#D97706'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(dialX, dialY, dialR, 0, 6.28); ctx.stroke();
+      ctx.strokeStyle = '#4ADE80'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(dialX, dialY - dialR - 6); ctx.lineTo(dialX, dialY - dialR + 10); ctx.stroke();
+
+      let curAng = -Math.PI / 2 + (state.dayFloat / 365.2422) * Math.PI * 2;
+      let yrText = '2023 年（平年）', febDays = '2月 28 天', leapHint = '1回归年 ≈ 365.2422 天';
+      let isLeapCard = false;
+
+      if (state.leapAnim){
+        const yrIdx = Math.min(3, Math.floor(state.leapElapsed / 2.2));
+        const yrFrac = Math.min(1, (state.leapElapsed - yrIdx * 2.2) / 1.8);
+        const curGap = yrIdx * 0.2422 + (yrIdx === 3 ? -yrIdx * 0.2422 : 0.2422) * yrFrac;
+        const lagDeg = (curGap / 365.2422) * Math.PI * 2 * 38;
+        curAng = -Math.PI / 2 + yrFrac * Math.PI * 2 - lagDeg;
+        isLeapCard = yrIdx === 3;
+        yrText = isLeapCard ? '2024 年（闰年）' : `第 ${yrIdx + 1} 年（平年）`;
+        febDays = isLeapCard ? '2月 29 天 (+1)' : '2月 28 天';
+        leapHint = isLeapCard ? '闰日补齐偏差，误差归零！' : `少算约 ${(yrIdx + 1) * 6} 小时`;
+
+        if (lagDeg > 0.02){
+          ctx.strokeStyle = isLeapCard && yrFrac > 0.85 ? '#4ADE80' : '#F87171';
+          ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(dialX, dialY, dialR - 8, -Math.PI/2 - lagDeg, -Math.PI/2); ctx.stroke();
+        }
+      }
+
+      const px = dialX + Math.cos(curAng) * dialR, py = dialY + Math.sin(curAng) * dialR;
+      ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(dialX, dialY); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(px, py, 9, 0, 6.28); ctx.fill();
+
+      const cardW = 216, cardH = 82, cardX = dialX - cardW / 2, cardY = dialY + dialR + 22;
+      ctx.fillStyle = isLeapCard ? '#FEF3C7' : '#FFFDF7';
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = isLeapCard ? '#D97706' : '#D2B990'; ctx.lineWidth = 3;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+      ctx.fillStyle = '#4F2E12'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+      ctx.fillText(yrText, cardX + 14, cardY + 31);
+      ctx.fillStyle = isLeapCard ? '#B83A28' : '#1E486D'; ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
+      ctx.fillText(febDays, cardX + 14, cardY + 66);
+
+      ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+      ctx.fillText(leapHint, 22, 36);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+      ctx.fillText(`第 ${Math.round(state.dayFloat)} 天`, 22, 68);
+    }
+    requestAnimationFrame(loop);
+  })(last);
+}
+
+/* ==================== Canvas 2：严格平行直线的四丈高表 / 简仪 / 四海测验 ==================== */
+function initAstroCanvas(){
+  const cv = $('astroCanvas'), ctx = cv.getContext('2d');
+  let W = 700, H = 400;
+  function resize(){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width || 700; H = r.height || 400;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+
+  let dragMode = null;
+  cv.addEventListener('pointerdown', e => { dragMode = state.astroTab; cv.setPointerCapture(e.pointerId); handleP(e); });
+  cv.addEventListener('pointermove', e => { if (dragMode !== null) handleP(e); });
+  window.addEventListener('pointerup', () => { dragMode = null; });
+  function handleP(e){
+    const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+    if (state.astroTab === 0) state.lensNormX = Math.max(0.26, Math.min(0.88, u));
+    else if (state.astroTab === 1) state.jianyiDeg = Math.round(15 + (1 - Math.max(0.05, Math.min(0.95, v))) * 62);
+  }
+
+  let last = performance.now();
+  (function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.step === 1){
+      state.mapPulseT += dt;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0D1E33'; ctx.fillRect(0, 0, W, H);
+
+      if (state.astroTab === 0){
+        const gY = H * 0.78, rulerY = gY - 8;
+        ctx.fillStyle = '#3B2F22'; ctx.fillRect(0, gY, W, H - gY);
+
+        /* 严格平行光几何：矮表与四丈高表共享同一颗太阳的高度角 alt */
+        const edgeX = W * 0.22;                     // 圭表横梁/杆前沿 = 量天尺零点
+        const hTall = Math.min(H * 0.44, W * 0.30); // 四丈高表高度
+        const maxShadowTall = W * 0.46;             // 高表在当前太阳角度下的影长
+        const tanAlt = hTall / maxShadowTall;       // 统一平行阳光斜率！
+        const alt = Math.atan(tanAlt);              // 统一太阳高度角（绝不随表高变化）
+
+        const hCur = state.tallTable ? hTall : hTall * 0.42;
+        const topY = rulerY - hCur;
+        const shadowLen = hCur / tanAlt;            // 严格共线公式：s = h / tan(alt)
+        const tipX = edgeX + shadowLen;
+
+        // 昨天对比（太阳高度角降低约 3.4° 示意两日影长差）
+        const altPrev = Math.max(0.22, alt - 0.06);
+        const shadowPrev = hCur / Math.tan(altPrev);
+        const prevTipX = Math.min(W - 30, edgeX + shadowPrev);
+
+        // 画石台 / 矮表（前沿严格对齐 edgeX）
+        if (state.tallTable){
+          ctx.fillStyle = '#78716C';
+          ctx.beginPath();
+          ctx.moveTo(edgeX - 76, gY); ctx.lineTo(edgeX, gY);
+          ctx.lineTo(edgeX, topY); ctx.lineTo(edgeX - 58, topY);
+          ctx.closePath(); ctx.fill();
+          // 顶部横梁伸出零点对齐 edgeX
+          ctx.fillStyle = '#57534E'; ctx.fillRect(edgeX - 66, topY - 12, 72, 12);
+          ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(edgeX, topY, 4, 0, 6.28); ctx.fill();
+        } else {
+          ctx.fillStyle = '#9A602A'; ctx.fillRect(edgeX - 16, topY, 16, hCur + 8);
+          ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(edgeX, topY, 4, 0, 6.28); ctx.fill();
+        }
+
+        // 量天尺石槽（从 edgeX 起）
+        const rulerW = W * 0.68;
+        ctx.fillStyle = '#E7E5E4'; ctx.fillRect(edgeX, rulerY, rulerW, 14);
+        for (let i = 0; i <= 24; i++){
+          const x = edgeX + (i / 24) * rulerW;
+          ctx.fillStyle = '#57534E'; ctx.fillRect(x, rulerY, 2, i % 4 === 0 ? 10 : 6);
+        }
+
+        // 逆推直线光束起点至画布左上天空（绝不折弯！）
+        const backDist = Math.min((topY - 26) / Math.sin(alt), (edgeX - 24) / Math.cos(alt));
+        const sunX = edgeX - backDist * Math.cos(alt);
+        const sunY = topY - backDist * Math.sin(alt);
+
+        // 主太阳平行直线光线：(sunX, sunY) -> 穿过 (edgeX, topY) -> 直达 (tipX, rulerY)
+        ctx.strokeStyle = 'rgba(253,230,138,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(sunX, sunY); ctx.lineTo(tipX, rulerY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 光线起端绘制小太阳标记
+        ctx.fillStyle = 'rgba(254,240,138,0.3)'; ctx.beginPath(); ctx.arc(sunX, sunY, 24, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(sunX, sunY, 12, 0, 6.28); ctx.fill();
+
+        // 地面真实影子
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(edgeX, rulerY + 2, shadowLen, 9);
+
+        if (state.compareTwoDays){
+          ctx.strokeStyle = 'rgba(245,158,11,0.68)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+          ctx.beginPath(); ctx.moveTo(edgeX, topY); ctx.lineTo(prevTipX, rulerY); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#F59E0B'; ctx.fillRect(prevTipX, rulerY - 12, 3, 24);
+          ctx.fillStyle = '#4ADE80'; ctx.fillRect(tipX, rulerY - 12, 3, 24);
+        }
+
+        // 铜制小孔景符：严格垂直卡在主直线光束上，距地面 28px！
+        if (state.jingfuOn){
+          const jfDist = 28;
+          const jfX = tipX - jfDist / tanAlt;
+          const jfY = rulerY - jfDist;
+          ctx.save(); ctx.translate(jfX, jfY); ctx.rotate(alt + Math.PI / 2);
+          ctx.fillStyle = '#D97706'; ctx.fillRect(-16, -3, 32, 6);
+          ctx.fillStyle = '#FEF3C7'; ctx.fillRect(-2, -3, 4, 6); // 中心小孔透光
+          ctx.restore();
+        }
+
+        // 可拖动放大镜视场
+        const lensX = state.lensNormX * W, lensY = rulerY - 6;
+        ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lensX, lensY, 22, 0, 6.28); ctx.stroke();
+        const zX = W * 0.78, zY = H * 0.32, zR = Math.min(W, H) * 0.23;
+
+        ctx.save(); ctx.beginPath(); ctx.arc(zX, zY, zR, 0, 6.28); ctx.clip();
+        ctx.fillStyle = '#F5F0E1'; ctx.fillRect(zX - zR, zY - zR, zR * 2, zR * 2);
+        const offsetPx = (tipX - lensX) * 2.5;
+        ctx.fillStyle = '#78716C';
+        for (let k = -8; k <= 8; k++) ctx.fillRect(zX + offsetPx + k * 24, zY + 10, 3, 26);
+
+        if (state.jingfuOn){
+          ctx.fillStyle = 'rgba(15,23,42,0.75)'; ctx.fillRect(zX - zR, zY - 8, zR + offsetPx, 24);
+          ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.ellipse(zX + offsetPx, zY + 4, 14, 7, 0, 0, 6.28); ctx.fill();
+          ctx.strokeStyle = '#B83A28'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(zX + offsetPx, zY - 26); ctx.lineTo(zX + offsetPx, zY + 34); ctx.stroke();
+        } else {
+          const bg = ctx.createLinearGradient(zX + offsetPx - 42, 0, zX + offsetPx + 42, 0);
+          bg.addColorStop(0, 'rgba(15,23,42,0.85)'); bg.addColorStop(1, 'rgba(15,23,42,0)');
+          ctx.fillStyle = bg; ctx.fillRect(zX - zR, zY - 12, zR + offsetPx + 42, 30);
+        }
+        if (state.compareTwoDays){
+          const dPx = (prevTipX - tipX) * 2.5;
+          ctx.fillStyle = '#D97706'; ctx.fillRect(zX + offsetPx + dPx, zY - 30, 4, 62);
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(zX, zY, zR, 0, 6.28); ctx.stroke();
+
+        ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+        ctx.fillText(state.jingfuOn ? '景符：聚出清晰太阳像' : '无景符：影边发虚', zX - zR + 6, zY + zR + 28);
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillText('平行阳光直照表顶 · 拖动圆圈放大读数', 20, 34);
+      } else if (state.astroTab === 1){
+        const cx = W * 0.48, cy = H * 0.55, R = Math.min(W, H) * 0.34;
+        [{ deg: 25, name: '冬至太阳' }, { deg: 42, name: '北极星' }, { deg: 68, name: '夏至太阳' }].forEach(t => {
+          const rad = -t.deg * Math.PI / 180, sx = cx + Math.cos(rad) * (R + 48), sy = cy + Math.sin(rad) * (R + 48);
+          const locked = Math.abs(state.jianyiDeg - t.deg) <= 3;
+          ctx.fillStyle = locked ? '#4ADE80' : '#FBBF24'; ctx.beginPath(); ctx.arc(sx, sy, locked ? 11 : 7, 0, 6.28); ctx.fill();
+          ctx.font = 'bold 20px "Microsoft YaHei", sans-serif'; ctx.fillText(t.name, sx + 14, sy + 6);
+        });
+        ctx.strokeStyle = '#92400E'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(cx - R * 0.65, H * 0.92); ctx.lineTo(cx, cy); ctx.lineTo(cx + R * 0.65, H * 0.92); ctx.stroke();
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.28); ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-state.jianyiDeg * Math.PI / 180);
+        ctx.fillStyle = '#E3B152'; ctx.fillRect(-R * 0.95, -9, R * 1.9, 18);
+        ctx.fillStyle = '#4ADE80'; ctx.fillRect(R * 0.86, -6, 12, 12);
+        ctx.restore();
+        ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+        ctx.fillText(`上下拖动转动窥管 · 仰角 ${state.jianyiDeg}°`, 20, 36);
+      } else {
+        const pts = [
+          { x: 0.42, y: 0.22, name: '上都（北）', dayRatio: 0.66 },
+          { x: 0.38, y: 0.50, name: '阳城·登封', dayRatio: 0.54 },
+          { x: 0.40, y: 0.80, name: '南海（南）', dayRatio: 0.49 }
+        ];
+        for (let k = 0; k < 18; k++){
+          const bx = W * (0.18 + ((k * 37) % 45) / 100), by = H * (0.16 + ((k * 53) % 70) / 100);
+          ctx.fillStyle = 'rgba(125,211,252,0.65)'; ctx.beginPath(); ctx.arc(bx, by, 3 + 2 * Math.sin(state.mapPulseT * 3 + k), 0, 6.28); ctx.fill();
+        }
+        const cyX = pts[1].x * W, cyY = pts[1].y * H;
+        [pts[0], pts[2]].forEach(p => {
+          const px = p.x * W, py = p.y * H, t = (state.mapPulseT * 0.6) % 1;
+          ctx.strokeStyle = 'rgba(251,191,36,0.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cyX, cyY); ctx.lineTo(px, py); ctx.stroke();
+          ctx.fillStyle = '#FDE047'; ctx.beginPath(); ctx.arc(cyX + (px - cyX) * t, cyY + (py - cyY) * t, 6, 0, 6.28); ctx.fill();
+        });
+        pts.forEach((p, i) => {
+          const sel = i === state.mapStation;
+          ctx.fillStyle = sel ? '#EF4444' : '#F59E0B'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, sel ? 14 : 9, 0, 6.28); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif'; ctx.fillText(p.name, p.x * W + 18, p.y * H + 7);
+        });
+        const cur = pts[state.mapStation], dx = W * 0.78, dy = H * 0.50, dr = Math.min(W, H) * 0.24;
+        ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.moveTo(dx, dy);
+        ctx.arc(dx, dy, dr, -Math.PI/2, -Math.PI/2 + cur.dayRatio * Math.PI * 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+        ctx.fillText(`${cur.name} 昼夜`, dx - 76, dy + dr + 30);
+      }
+    }
+    requestAnimationFrame(loop);
+  })(last);
+}
+
+/* ==================== Canvas 3：会生长的“规律之树” ==================== */
+function initTreeCanvas(){
+  const cv = $('treeCanvas'), ctx = cv.getContext('2d');
+  let W = 600, H = 400;
+  function resize(){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width || 600; H = r.height || 400;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+  const branchNodes = [{ x:0.24, y:0.25 }, { x:0.76, y:0.25 }, { x:0.22, y:0.58 }, { x:0.78, y:0.58 }];
+
+  let last = performance.now();
+  (function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.step === 2){
+      ctx.clearRect(0, 0, W, H);
+      const tx = W * 0.5, base = H * 0.92, sway = Math.sin(now * 0.0018) * 6;
+      ctx.fillStyle = '#7A4B24';
+      ctx.beginPath(); ctx.moveTo(tx - 38, base); ctx.quadraticCurveTo(tx - 24, H * 0.60, tx - 22, H * 0.32);
+      ctx.lineTo(tx + 22, H * 0.32); ctx.quadraticCurveTo(tx + 24, H * 0.60, tx + 38, base); ctx.closePath(); ctx.fill();
+
+      branchNodes.forEach((bn, i) => {
+        const bx = bn.x * W + sway * (i % 2 ? 0.6 : -0.6), by = bn.y * H;
+        ctx.strokeStyle = '#7A4B24'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(tx, H * (i < 2 ? 0.42 : 0.62)); ctx.lineTo(bx, by); ctx.stroke();
+
+        const placed = state.treeMode === 'harvest' || !!state.treePlaced[i];
+        ctx.fillStyle = placed ? '#3B9658' : '#7AA887';
+        ctx.beginPath(); ctx.ellipse(bx, by, W * 0.19, H * 0.14, 0, 0, 6.28); ctx.fill();
+        ctx.strokeStyle = '#215B34'; ctx.lineWidth = 3; ctx.stroke();
+
+        if (state.treeMode === 'law'){
+          if (i === 0 && placed){
+            ['#EF4444','#F59E0B','#10B981','#3B82F6'].forEach((c, ci) => { ctx.strokeStyle=c; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(bx, by+18, 26-ci*4, Math.PI, 0); ctx.stroke(); });
+          } else if (i === 1 && placed){
+            ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(bx, by - 2, 13 + Math.sin(now*0.004)*6, 0, 6.28); ctx.fill();
+          } else if (i === 2 && placed){
+            ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, by+14); ctx.lineTo(bx+Math.sin(now*0.003)*24, by+14); ctx.stroke();
+          } else if (i === 3 && placed){
+            ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 3; ctx.beginPath();
+            for (let k=-26; k<=26; k+=4){ const wy=by+Math.sin(k*0.25+now*0.015)*8; if(k===-26)ctx.moveTo(bx+k,wy); else ctx.lineTo(bx+k,wy); }
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#FFFDF7'; ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+          ctx.fillText(TREE_ITEMS[i].unit + (placed ? ' ✓' : ''), bx - 48, by - 22);
+        } else {
+          const hNames = ['科学观念', '科学思维', '探究实践', '态度责任'];
+          ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+          ctx.fillText(hNames[i], bx - 52, by + 8);
+        }
+      });
+
+      const cnt = state.treePlaced.filter(Boolean).length;
+      ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+      ctx.fillText(state.treeMode === 'harvest' ? '收获之树' : `规律(${cnt}/4)`, tx - 46, H * 0.80);
+
+      state.sapParticles = state.sapParticles.filter(p => p.t < 1);
+      state.sapParticles.forEach(p => {
+        p.t += dt * 1.1;
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath(); ctx.arc(p.sx + (tx - p.sx)*p.t, p.sy + (H*0.78 - p.sy)*p.t, 6*(1-p.t*0.4), 0, 6.28); ctx.fill();
+      });
+    }
+    requestAnimationFrame(loop);
+  })(last);
+}
+
+/* ==================== Canvas 4：古今历法精度比拼 ==================== */
+function initPrecisionCanvas(){
+  const cv = $('precisionCanvas'), ctx = cv.getContext('2d');
+  let W = 500, H = 300;
+  function resize(){
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width || 500; H = r.height || 300;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+
+  (function loop(now){
+    if (state.step === 3){
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+      ctx.fillText('一年长度测定精度对比', 20, 36);
+      const bars = [
+        { name: '《大明历》旧历', val: '误差较大', pct: 0.56, col: '#EF4444' },
+        { name: '1280 郭守敬《授时历》', val: '365.2425 日', pct: 0.95, col: '#F59E0B' },
+        { name: '1582 欧洲公历', val: '365.2425 日', pct: 0.95, col: '#60A5FA' },
+        { name: '现代测定回归年', val: '365.2422 日', pct: 0.99, col: '#4ADE80' }
+      ];
+      const pulse = 0.97 + 0.03 * Math.sin(now * 0.004);
+      bars.forEach((b, i) => {
+        const y = 66 + i * 62;
+        ctx.fillStyle = '#E2E8F0'; ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+        ctx.fillText(`${b.name}（${b.val}）`, 20, y + 18);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(20, y + 26, W - 40, 18);
+        ctx.fillStyle = b.col; ctx.fillRect(20, y + 26, (W - 40) * b.pct * pulse, 18);
+      });
+    }
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+
+/* ==================== UI 渲染 ==================== */
+function renderStep1UI(){
+  const slots = $('step1Slots').querySelectorAll('.dropzone');
+  slots.forEach((z, i) => { const v = state.step1Placed[i]; z.textContent = v ? `✓ ${v}` : '待匹配'; z.classList.toggle('filled', !!v); });
+  const pool = $('step1Pool');
+  pool.innerHTML = STEP1_DATA.cards.map(c => {
+    const used = state.step1Placed.includes(c), isD = c === STEP1_DATA.distractor;
+    return `<div class="word-card ${used?'used':''} ${(state.step1Done&&isD)?'excluded':''} ${state.pickedWord1===c?'picked':''}" data-word="${c}">${(state.step1Done&&isD)?`✕ ${c}`:c}</div>`;
+  }).join('');
+  pool.querySelectorAll('.word-card').forEach(el => el.onclick = () => {
+    if (el.classList.contains('used') || el.classList.contains('excluded')) return;
+    AudioEngine.tap(); state.pickedWord1 = state.pickedWord1 === el.dataset.word ? null : el.dataset.word; renderStep1UI();
+  });
+  slots.forEach(z => z.onclick = () => { if (state.pickedWord1) tryPlaceStep1(state.pickedWord1, Number(z.dataset.slot), z); });
+  const v = $('step1Verdict');
+  if (state.step1Done){ v.textContent = '✓ 核心概念匹配完成！'; v.classList.add('show'); } else v.classList.remove('show');
+}
+
+function tryPlaceStep1(word, slotIdx, zEl){
+  if (state.step1Placed[slotIdx]) return;
+  if (word === STEP1_DATA.slots[slotIdx]){
+    state.step1Placed[slotIdx] = word; state.pickedWord1 = null; AudioEngine.right();
+    if (state.step1Placed.every(Boolean)){ state.step1Done = true; AudioEngine.done(); showToast('匹配完成！'); }
+    renderStep1UI(); updateNav();
+  } else {
+    AudioEngine.wrong();
+    if (zEl){ zEl.classList.remove('shake'); void zEl.offsetWidth; zEl.classList.add('shake'); }
+    showToast(word === STEP1_DATA.distractor ? '阴历看月相，阳历看太阳' : '再想一想对应关系');
+  }
+}
+
+function renderStep2UI(){
+  $('astroTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.tab) === state.astroTab));
+  const sub = $('astroSubCtrl');
+  if (state.astroTab === 0){
+    sub.innerHTML = `
+      <div class="ctrl-group">
+        <button class="seg-btn ${!state.tallTable?'active':''}" id="bShort">矮圭表</button>
+        <button class="seg-btn ${state.tallTable?'active':''}" id="bTall">四丈高表</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="seg-btn ${state.jingfuOn?'active':''}" id="bJingfu">🔍 景符：${state.jingfuOn?'开':'关'}</button>
+        <button class="seg-btn ${state.compareTwoDays?'active':''}" id="bCmp">连测两天</button>
+      </div>`;
+    sub.querySelector('#bShort').onclick  = () => { state.tallTable=false; state.lensNormX=0.41; AudioEngine.tap(); renderStep2UI(); };
+    sub.querySelector('#bTall').onclick   = () => { state.tallTable=true;  state.lensNormX=0.68; AudioEngine.right(); renderStep2UI(); };
+    sub.querySelector('#bJingfu').onclick = () => { state.jingfuOn=!state.jingfuOn; AudioEngine.tap(); renderStep2UI(); };
+    sub.querySelector('#bCmp').onclick    = () => { state.compareTwoDays=!state.compareTwoDays; AudioEngine.tap(); renderStep2UI(); };
+  } else if (state.astroTab === 1){
+    sub.innerHTML = `<div class="ctrl-group">
+      <button class="seg-btn" id="bStar1">冬至太阳</button>
+      <button class="seg-btn" id="bStar2">北极星</button>
+      <button class="seg-btn" id="bStar3">夏至太阳</button>
+    </div>`;
+    sub.querySelector('#bStar1').onclick = () => { state.jianyiDeg=25; AudioEngine.right(); };
+    sub.querySelector('#bStar2').onclick = () => { state.jianyiDeg=42; AudioEngine.right(); };
+    sub.querySelector('#bStar3').onclick = () => { state.jianyiDeg=68; AudioEngine.right(); };
+  } else {
+    sub.innerHTML = `<div class="ctrl-group">${['上都（北）','阳城·登封','南海（南）'].map((n,i)=>`<button class="seg-btn ${state.mapStation===i?'active':''}" data-m="${i}">${n}</button>`).join('')}</div>`;
+    sub.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { state.mapStation=Number(b.dataset.m); AudioEngine.tap(); renderStep2UI(); });
+  }
+
+  $('timelineList').innerHTML = TIMELINE_DATA.map((it, idx) => `
+    <div class="tl-item ${state.timelineIdx===idx?'active':''}" data-tl="${idx}">
+      <div class="tl-year">${it.yr}</div>
+      <div><div class="tl-main">${it.main}</div><div class="tl-sub">${it.sub}</div></div>
+    </div>`).join('');
+  $('timelineList').querySelectorAll('.tl-item').forEach(el => el.onclick = () => {
+    state.timelineIdx = Number(el.dataset.tl); AudioEngine.tap(); renderStep2UI();
+  });
+}
+
+function renderStep3UI(){
+  const harvest = state.treeMode === 'harvest';
+  $('treeTitle').textContent = harvest ? '收获之树' : '规律之树';
+  $('btnToggleTree').textContent = harvest ? '🌳 规律之树' : '🌱 收获之树';
+  $('treeSlotsWrap').innerHTML = TREE_ITEMS.map((it, i) => {
+    const val = state.treePlaced[i];
+    return `<div class="slot-row"><div class="slot-label">${it.unit}：</div><div class="dropzone ${val?'filled':''}" data-tslot="${i}">${val?'✓ '+val:it.phenom}</div></div>`;
+  }).join('');
+  const pool = $('treePool');
+  pool.innerHTML = [2,0,3,1].map(idx => {
+    const law = TREE_ITEMS[idx].law, used = state.treePlaced.includes(law);
+    return `<div class="word-card ${used?'used':''} ${state.pickedTree===law?'picked':''}" data-law="${law}">${law}</div>`;
+  }).join('');
+  pool.querySelectorAll('.word-card').forEach(el => el.onclick = () => {
+    if (el.classList.contains('used')) return;
+    AudioEngine.tap(); state.pickedTree = state.pickedTree === el.dataset.law ? null : el.dataset.law; renderStep3UI();
+  });
+  $('treeSlotsWrap').querySelectorAll('.dropzone').forEach(z => z.onclick = () => {
+    if (state.pickedTree) tryPlaceTree(state.pickedTree, Number(z.dataset.tslot), z);
+  });
+  const v = $('treeVerdict');
+  if (state.treeDone){ v.textContent = '✓ 规律之树点亮！'; v.classList.add('show'); } else v.classList.remove('show');
+}
+
+function tryPlaceTree(law, slotIdx, zEl){
+  if (state.treePlaced[slotIdx]) return;
+  if (law === TREE_ITEMS[slotIdx].law){
+    state.treePlaced[slotIdx] = law; state.pickedTree = null; AudioEngine.right();
+    const cv = $('treeCanvas'), W = cv.clientWidth || 600, H = cv.clientHeight || 400;
+    const bn = [[0.24,0.25],[0.76,0.25],[0.22,0.58],[0.78,0.58]][slotIdx];
+    for (let k = 0; k < 8; k++) state.sapParticles.push({ sx: bn[0]*W + (Math.random()-0.5)*30, sy: bn[1]*H, t: -k*0.08 });
+    if (state.treePlaced.every(Boolean)){ state.treeDone = true; AudioEngine.done(); showToast('规律之树点亮！'); }
+    renderStep3UI(); updateNav();
+  } else {
+    AudioEngine.wrong();
+    if (zEl){ zEl.classList.remove('shake'); void zEl.offsetWidth; zEl.classList.add('shake'); }
+    showToast('再对照一下现象');
+  }
+}
+
+function renderStep4UI(){
+  $('methodCards').innerHTML = METHOD_DATA.map(m => `
+    <div class="method-card"><div class="method-head">${m.title}</div><div class="method-sub">${m.sub}</div></div>`
+  ).join('');
+  const cSlots = $('clozeBox').querySelectorAll('.cloze-slot');
+  cSlots.forEach((z, i) => { z.textContent = state.clozePlaced[i] || '待填'; z.classList.toggle('filled', !!state.clozePlaced[i]); });
+  const pool = $('clozePool');
+  pool.innerHTML = CLOZE_POOL.map(w => `<div class="word-card ${state.clozePlaced.includes(w)?'used':''} ${state.pickedCloze===w?'picked':''}" data-cw="${w}">${w}</div>`).join('');
+  pool.querySelectorAll('.word-card').forEach(el => el.onclick = () => {
+    if (el.classList.contains('used')) return;
+    AudioEngine.tap(); state.pickedCloze = state.pickedCloze === el.dataset.cw ? null : el.dataset.cw; renderStep4UI();
+  });
+  cSlots.forEach(z => z.onclick = () => { if (state.pickedCloze) tryPlaceCloze(state.pickedCloze, Number(z.dataset.c), z); });
+  const v = $('step4Verdict');
+  if (state.clozeDone){ v.textContent = '✓ 核心结论归纳完成！'; v.classList.add('show'); } else v.classList.remove('show');
+}
+
+function tryPlaceCloze(word, slotIdx, zEl){
+  if (state.clozePlaced[slotIdx]) return;
+  if (word === CLOZE_ANSWERS[slotIdx]){
+    state.clozePlaced[slotIdx] = word; state.pickedCloze = null; AudioEngine.right();
+    if (state.clozePlaced.every(Boolean)){ state.clozeDone = true; AudioEngine.done(); showToast('归纳完成！'); }
+    renderStep4UI(); updateNav();
+  } else {
+    AudioEngine.wrong();
+    if (zEl){ zEl.classList.remove('shake'); void zEl.offsetWidth; zEl.classList.add('shake'); }
+    showToast('再读读前后句意');
+  }
+}
+
+/* ==================== 环节 5：双人对战 ==================== */
+function battleIconSvg(kind){
+  if (kind === 'sun')
+    return `<svg viewBox="0 0 400 200"><circle cx="136" cy="74" r="22" fill="#FBBF24"/><line x1="136" y1="74" x2="296" y2="146" stroke="#FDE68A" stroke-width="3" stroke-dasharray="6 4"/><rect x="200" y="106" width="12" height="42" fill="#E3B152"/><rect x="212" y="144" width="94" height="10" fill="#94A3B8"/><text x="200" y="180" text-anchor="middle" font-size="20" font-weight="900" fill="#BAE6FD">太阳回归年 365.2422 天</text></svg>`;
+  if (kind === 'tower')
+    return `<svg viewBox="0 0 400 200"><polygon points="80,156 154,156 138,46 96,46" fill="#78716C"/><rect x="150" y="144" width="190" height="14" rx="3" fill="#E7E5E4"/><rect x="150" y="146" width="120" height="10" fill="#F59E0B"/><text x="246" y="96" text-anchor="middle" font-size="22" font-weight="900" fill="#FDE68A">登封观星台《授时历》</text></svg>`;
+  if (kind === 'moon')
+    return `<svg viewBox="0 0 400 200"><circle cx="200" cy="86" r="60" fill="#CBD5E1"/><circle cx="182" cy="76" r="17" fill="#94A3B8"/><circle cx="226" cy="98" r="11" fill="#94A3B8"/><text x="200" y="176" text-anchor="middle" font-size="20" font-weight="900" fill="#FDE68A">郭守敬环形山</text></svg>`;
+  if (kind === 'map')
+    return `<svg viewBox="0 0 400 200"><circle cx="200" cy="44" r="9" fill="#F59E0B"/><circle cx="200" cy="90" r="12" fill="#EF4444"/><circle cx="200" cy="136" r="9" fill="#F59E0B"/><line x1="200" y1="44" x2="200" y2="136" stroke="#FDE68A" stroke-width="3" stroke-dasharray="6 4"/><text x="200" y="174" text-anchor="middle" font-size="20" font-weight="900" fill="#BAE6FD">14 历官 · 27 测点</text></svg>`;
+  return `<svg viewBox="0 0 400 200"><rect x="180" y="90" width="40" height="86" rx="6" fill="#9A602A"/><ellipse cx="200" cy="68" rx="124" ry="52" fill="#3B9658"/><text x="200" y="76" text-anchor="middle" font-size="24" font-weight="900" fill="#FFFDF7">规律之树</text></svg>`;
+}
+
+function renderBattle(){
+  if (!state.battleDeck.length) state.battleDeck = pickRandomBattleDeck();
+  $('p1Score').textContent = state.p1Score; $('p2Score').textContent = state.p2Score;
+  if (state.battleDone){
+    $('battleRound').textContent = '对战结束'; $('battleQText').textContent = '';
+    $('battleSvgWrap').style.display = 'none';
+    const w = $('battleWinnerBanner'); w.style.display = 'block';
+    w.textContent = state.p1Score > state.p2Score ? '🏆 1号同学获胜！' : (state.p2Score > state.p1Score ? '🏆 2号同学获胜！' : '🤝 平局！');
+    $('battleExplain').textContent = `比分 ${state.p1Score} ： ${state.p2Score}`;
+    $('battleExplain').className = 'battle-explain ok';
+    $('btnBattleNext').style.display = 'none';
+    $('p1Opts').innerHTML = ''; $('p2Opts').innerHTML = '';
+    return;
+  }
+  $('battleSvgWrap').style.display = 'flex'; $('battleWinnerBanner').style.display = 'none';
+  $('battleRound').textContent = `第 ${state.battleIdx + 1} / ${state.battleDeck.length} 题`;
+  const qObj = state.battleDeck[state.battleIdx];
+  $('battleQText').textContent = `${state.battleIdx + 1}. ${qObj.q}`;
+  $('battleSvgWrap').innerHTML = battleIconSvg(qObj.icon);
+  $('p1Status').className = 'player-status'; $('p1Status').textContent = '准备抢答';
+  $('p2Status').className = 'player-status'; $('p2Status').textContent = '准备抢答';
+  $('battleExplain').className = 'battle-explain'; $('battleExplain').textContent = '双人同时抢答，先答对得 1 分';
+  $('btnBattleNext').style.display = 'none';
+
+  const letters = ['A','B','C'];
+  ['p1','p2'].forEach(pKey => {
+    const box = $(pKey + 'Opts');
+    box.innerHTML = qObj.opts.map((txt, idx) => `<button class="battle-opt-btn" data-player="${pKey}" data-idx="${idx}">${letters[idx]}. ${txt}</button>`).join('');
+    box.querySelectorAll('.battle-opt-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); handleBattleTap(btn.dataset.player, Number(btn.dataset.idx), btn); });
+    });
+  });
+}
+
+function handleBattleTap(player, idx, btn){
+  if (state.roundResolved || state.battleDone) return;
+  if ((player === 'p1' && state.p1Locked) || (player === 'p2' && state.p2Locked)) return;
+  const qObj = state.battleDeck[state.battleIdx];
+  if (idx === qObj.ans){
+    state.roundResolved = true; btn.classList.add('opt-right');
+    if (player === 'p1'){ state.p1Score++; $('p1Score').textContent = state.p1Score; $('p1Status').className = 'player-status win-round'; $('p1Status').textContent = '✓ +1 分'; $('p2Status').textContent = '对方已抢答'; }
+    else { state.p2Score++; $('p2Score').textContent = state.p2Score; $('p2Status').className = 'player-status win-round'; $('p2Status').textContent = '✓ +1 分'; $('p1Status').textContent = '对方已抢答'; }
+    document.querySelectorAll('.battle-opt-btn').forEach(b => { if (b !== btn) b.classList.add('opt-dim'); });
+    AudioEngine.right();
+    $('battleExplain').className = 'battle-explain ok'; $('battleExplain').textContent = qObj.exp;
+    $('btnBattleNext').textContent = state.battleIdx === state.battleDeck.length - 1 ? '查看胜负 🏆' : '下一题 →';
+    $('btnBattleNext').style.display = 'inline-flex';
+  } else {
+    btn.classList.add('opt-wrong'); AudioEngine.wrong();
+    if (player === 'p1'){ state.p1Locked = true; $('p1Status').className = 'player-status lock-round'; $('p1Status').textContent = '✗ 已锁定'; }
+    else { state.p2Locked = true; $('p2Status').className = 'player-status lock-round'; $('p2Status').textContent = '✗ 已锁定'; }
+    if (state.p1Locked && state.p2Locked){
+      state.roundResolved = true;
+      $('battleExplain').textContent = `答案 ${['A','B','C'][qObj.ans]}：${qObj.exp}`;
+      $('btnBattleNext').textContent = state.battleIdx === state.battleDeck.length - 1 ? '查看胜负 🏆' : '下一题 →';
+      $('btnBattleNext').style.display = 'inline-flex';
+    }
+  }
+}
+
+function fireConfetti(){
+  const cv = $('confettiCanvas'), ctx = cv.getContext('2d');
+  cv.width = window.innerWidth; cv.height = window.innerHeight; cv.style.display = 'block';
+  const cols = ['#D97706','#B83A28','#2A7B4C','#28587B','#FBBF24'];
+  const pcs = Array.from({ length: 85 }, () => ({ x:Math.random()*cv.width, y:-20-Math.random()*140, vx:(Math.random()-0.5)*6, vy:3+Math.random()*5, w:10+Math.random()*10, h:8+Math.random()*8, c:cols[Math.floor(Math.random()*cols.length)], rot:Math.random()*Math.PI }));
+  let f = 0;
+  (function step(){
+    f++; ctx.clearRect(0, 0, cv.width, cv.height);
+    pcs.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; p.rot+=0.08; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if (f < 130) requestAnimationFrame(step); else cv.style.display = 'none';
+  })();
+}
+
+function resetBattle(){
+  state.battleDeck = pickRandomBattleDeck();
+  state.battleIdx = 0; state.p1Score = 0; state.p2Score = 0;
+  state.p1Locked = false; state.p2Locked = false; state.roundResolved = false; state.battleDone = false;
+  renderBattle(); updateNav();
+}
+
+function init(){
+  $('stepNav').querySelectorAll('.step-pill').forEach(b => b.onclick = () => goStep(Number(b.dataset.step)));
+  $('btnSidePrev').onclick = () => goStep(state.step - 1);
+  $('btnSideNext').onclick = () => goStep(state.step + 1);
+
+  $('btnMute').onclick = () => { const m = AudioEngine.toggleMute(); $('btnMute').textContent = m ? '🔇 已静音' : '🔊 声音开'; };
+  $('btnFs').onclick = () => StageFs.toggle();
+
+  $('seasonBtns').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
+    state.autoOrbit = false; state.leapAnim = false;
+    state.targetDay = Number(b.dataset.day);
+    $('seasonBtns').querySelectorAll('.seg-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); AudioEngine.tap();
+  });
+  $('btnSunDemo').onclick = () => { state.leapAnim = false; state.autoOrbit = !state.autoOrbit; AudioEngine.tap(); };
+  $('btnLeapDemo').onclick = () => { state.autoOrbit = false; state.leapAnim = true; state.leapElapsed = 0; AudioEngine.right(); };
+
+  $('astroTabs').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => { state.astroTab = Number(b.dataset.tab); AudioEngine.tap(); renderStep2UI(); });
+  $('btnToggleTree').onclick = () => { state.treeMode = state.treeMode === 'law' ? 'harvest' : 'law'; AudioEngine.tap(); renderStep3UI(); };
+
+  $('btnBattleNext').onclick = () => {
+    if (state.battleIdx < state.battleDeck.length - 1){
+      state.battleIdx++; state.p1Locked = false; state.p2Locked = false; state.roundResolved = false;
+      AudioEngine.tap(); renderBattle();
+    } else {
+      state.battleDone = true; AudioEngine.done(); fireConfetti(); renderBattle(); updateNav();
+    }
+  };
+  $('btnBattleRestart').onclick = () => { AudioEngine.tap(); resetBattle(); };
+
+  initPointerDrag('step1Pool', '.word-card', '#step1Slots .dropzone', (el, z) => tryPlaceStep1(el.dataset.word, Number(z.dataset.slot), z));
+  initPointerDrag('treePool', '.word-card', '#treeSlotsWrap .dropzone', (el, z) => tryPlaceTree(el.dataset.law, Number(z.dataset.tslot), z));
+  initPointerDrag('clozePool', '.word-card', '#clozeBox .cloze-slot', (el, z) => tryPlaceCloze(el.dataset.cw, Number(z.dataset.c), z));
+
+  state.battleDeck = pickRandomBattleDeck();
+  initCosmosCanvas();
+  initAstroCanvas();
+  initTreeCanvas();
+  initPrecisionCanvas();
+  renderStep1UI();
+  updateNav();
+}
+
+init();
+</script>
+
+<div id="kaiming-copyright"><span class="inner">© 2026 开物AI科学 ｜ AI 赋能 · 教育公平</span></div>
+
+<script>
+(function () {
+  var bar = document.getElementById('kaiming-copyright');
+  var title = document.getElementById('main-title');
+  if (!bar || !title) return;
+
+  var hideTimer = null;
+  var singleTimer = null;
+  var lastClickAt = 0;
+  var HOLD = 3500;   // 显示后自动淡出
+  var GAP = 250;     // 双击判定间隔
+
+  function show(ms) {
+    clearTimeout(hideTimer);
+    bar.style.display = 'block';
+    bar.style.opacity = '0';
+    bar.style.transform = 'translateY(6px)';
+    void bar.offsetWidth;                     // 强制回流，保证过渡生效
+    bar.style.opacity = '1';
+    bar.style.transform = 'translateY(0)';
+    hideTimer = setTimeout(hide, ms || HOLD);
+  }
+
+  function hide() {
+    clearTimeout(hideTimer);
+    bar.style.opacity = '0';
+    bar.style.transform = 'translateY(6px)';
+    setTimeout(function () {
+      if (bar.style.opacity === '0') bar.style.display = 'none';
+    }, 520);
+  }
+
+  title.addEventListener('click', function () {
+    var nowT = Date.now();
+    if (nowT - lastClickAt < GAP) {            // 250ms 内第二次点击 = 双击
+      lastClickAt = 0;
+      clearTimeout(singleTimer);
+      hide();
+      window.open('https://www.kaiwuaiscience.com', '_blank');
+      return;
+    }
+    lastClickAt = nowT;
+    clearTimeout(singleTimer);
+    singleTimer = setTimeout(function () { show(); }, GAP);
+  });
+
+  /* 点页面其它区域立即淡出 */
+  document.addEventListener('click', function (e) {
+    if (bar.style.display !== 'block') return;
+    if (title.contains(e.target) || bar.contains(e.target)) return;
+    hide();
+  }, true);
+})();
+</script>
+</body>
+</html>
